@@ -3,7 +3,7 @@
 // diacritic-insensitive via Unicode normalisation — never via a word list,
 // so it works for Persian, Spanish, French, Vietnamese, etc.
 import assert from 'node:assert/strict';
-import { buildProjectSwitcher, searchProjects } from '../js/switcher.js';
+import { buildProjectSwitcher, searchProjects, handleSwitcherKey, visibleProjectNames } from '../js/switcher.js';
 
 // Minimal mock DOM covering what the switcher uses.
 function mkDoc() {
@@ -175,6 +175,88 @@ function mkDoc() {
   const btn = node.querySelector('[data-switcher-new]');
   btn.dispatch('click');
   assert.equal(newed, 1);
+}
+
+// --- visibleProjectNames: Current first (if any), then filtered Recent.
+{
+  const state = {
+    current: 'Walnut',
+    projects: [{ name: 'Walnut' }, { name: 'Spice' }, { name: 'Shelf' }],
+    search: '', open: true,
+  };
+  assert.deepEqual(visibleProjectNames(state), ['Walnut', 'Spice', 'Shelf']);
+  assert.deepEqual(visibleProjectNames({ ...state, search: 'sh' }), ['Walnut', 'Shelf']);
+  assert.deepEqual(visibleProjectNames({ ...state, current: '', projects: [{ name: 'Spice' }] }), ['Spice']);
+}
+
+// --- handleSwitcherKey: Cmd/Ctrl+K toggles open, Escape closes, arrows move,
+//     Enter picks. preventDefault is returned so the host can swallow.
+{
+  const base = {
+    current: 'A',
+    projects: [{ name: 'A' }, { name: 'B' }, { name: 'C' }],
+    open: false, search: '', highlighted: 0,
+  };
+  // Cmd+K opens.
+  const r1 = handleSwitcherKey(base, { key: 'k', metaKey: true, ctrlKey: false });
+  assert.equal(r1.nextState.open, true);
+  assert.equal(r1.preventDefault, true);
+
+  // Ctrl+K also works.
+  const r2 = handleSwitcherKey(base, { key: 'K', metaKey: false, ctrlKey: true });
+  assert.equal(r2.nextState.open, true);
+
+  // Arrow down moves highlight.
+  const open = { ...base, open: true, highlighted: 0 };
+  const rDown = handleSwitcherKey(open, { key: 'ArrowDown' });
+  assert.equal(rDown.nextState.highlighted, 1);
+  assert.equal(rDown.preventDefault, true);
+
+  // Arrow down wraps.
+  const last = handleSwitcherKey({ ...open, highlighted: 2 }, { key: 'ArrowDown' });
+  assert.equal(last.nextState.highlighted, 0, 'wraps at end');
+
+  // Arrow up wraps negatively.
+  const up = handleSwitcherKey({ ...open, highlighted: 0 }, { key: 'ArrowUp' });
+  assert.equal(up.nextState.highlighted, 2, 'wraps at start');
+
+  // Enter picks the highlighted name.
+  const pick = handleSwitcherKey({ ...open, highlighted: 1 }, { key: 'Enter' });
+  assert.equal(pick.action, 'pick');
+  assert.equal(pick.pickName, 'B');
+
+  // Escape closes.
+  const esc = handleSwitcherKey(open, { key: 'Escape' });
+  assert.equal(esc.nextState.open, false);
+  assert.equal(esc.preventDefault, true);
+
+  // Closed state: arrows/Escape/Enter are no-ops.
+  const closedUp = handleSwitcherKey(base, { key: 'ArrowUp' });
+  assert.equal(closedUp.preventDefault, false);
+  assert.equal(closedUp.nextState, base);
+
+  // Empty project list + Enter = no-op (no pickName).
+  const empty = handleSwitcherKey({ ...base, open: true, current: '', projects: [] }, { key: 'Enter' });
+  assert.equal(empty.action, null);
+
+  // Unrelated keys don't swallow.
+  const other = handleSwitcherKey(open, { key: 'a' });
+  assert.equal(other.preventDefault, false);
+}
+
+// --- Rendered rows carry data-row-highlighted on the active index.
+{
+  const doc = mkDoc();
+  const node = buildProjectSwitcher(doc, {
+    current: 'A', projects: [{ name: 'A' }, { name: 'B' }, { name: 'C' }],
+    open: true, search: '', highlighted: 2,
+    onToggle: () => {}, onPick: () => {}, onNew: () => {}, onSearch: () => {},
+  });
+  const rows = node.querySelectorAll('[data-project-row]');
+  // Current (A) is index 0; B is 1; C is 2. Highlighted row should be C.
+  const highlighted = rows.filter(r => r.getAttribute('data-row-highlighted') === 'true');
+  assert.equal(highlighted.length, 1);
+  assert.equal(highlighted[0].getAttribute('data-project-row'), 'C');
 }
 
 console.log('test-switcher: all passed');

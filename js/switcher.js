@@ -35,12 +35,16 @@ function fmtAge(ts, now = Date.now()) {
   return `${Math.floor(d / 30)}mo`;
 }
 
-function row(doc, project, section, onPick) {
+function row(doc, project, section, highlighted, onPick) {
   const el = doc.createElement('button');
   el.setAttribute('data-project-row', project.name);
   el.setAttribute('data-section', section);
   el.setAttribute('type', 'button');
-  el.className = 'switcher-row' + (section === 'current' ? ' switcher-row-current' : '');
+  el.setAttribute('role', 'option');
+  if (highlighted) el.setAttribute('data-row-highlighted', 'true');
+  el.className = 'switcher-row'
+    + (section === 'current' ? ' switcher-row-current' : '')
+    + (highlighted ? ' switcher-row-highlighted' : '');
 
   const name = doc.createElement('span');
   name.className = 'switcher-row-name';
@@ -65,8 +69,50 @@ function row(doc, project, section, onPick) {
   return el;
 }
 
+// Visible-row order: Current first (if any), then the filtered Recent list.
+// handleSwitcherKey indexes highlights against this order.
+export function visibleProjectNames(state) {
+  const { current, projects = [], search = '' } = state;
+  const others = projects.filter(p => p.name !== current);
+  const recents = searchProjects(others, search).map(p => p.name);
+  const currentProject = current && projects.find(p => p.name === current);
+  return currentProject ? [current, ...recents] : recents;
+}
+
+// Pure keyboard reducer. Returns { nextState, action }, where action is
+// either null (host just re-renders), 'pick' (host opens pickName), or
+// 'preventDefault' meta telling the host to swallow the native event.
+export function handleSwitcherKey(state, ev) {
+  const key = ev.key;
+  const mod = ev.metaKey || ev.ctrlKey;
+
+  // Cmd/Ctrl+K toggles the panel from anywhere, pre-empting the browser.
+  if (mod && key && key.toLowerCase() === 'k') {
+    return { nextState: { ...state, open: !state.open, highlighted: 0 }, action: null, preventDefault: true };
+  }
+  if (!state.open) return { nextState: state, action: null, preventDefault: false };
+
+  if (key === 'Escape') {
+    return { nextState: { ...state, open: false }, action: null, preventDefault: true };
+  }
+  const names = visibleProjectNames(state);
+  if (names.length === 0) return { nextState: state, action: null, preventDefault: false };
+
+  const current = state.highlighted ?? 0;
+  if (key === 'ArrowDown') {
+    return { nextState: { ...state, highlighted: (current + 1) % names.length }, action: null, preventDefault: true };
+  }
+  if (key === 'ArrowUp') {
+    return { nextState: { ...state, highlighted: (current - 1 + names.length) % names.length }, action: null, preventDefault: true };
+  }
+  if (key === 'Enter') {
+    return { nextState: state, action: 'pick', pickName: names[current], preventDefault: true };
+  }
+  return { nextState: state, action: null, preventDefault: false };
+}
+
 export function buildProjectSwitcher(doc, state) {
-  const { current, projects = [], open, search = '',
+  const { current, projects = [], open, search = '', highlighted = 0,
           onToggle, onPick, onNew, onSearch } = state;
 
   const wrap = doc.createElement('div');
@@ -119,22 +165,25 @@ export function buildProjectSwitcher(doc, state) {
   const others = projects.filter(p => p.name !== current);
   const visible = searchProjects(others, search);
 
-  // Current section
+  // Row index runs across both sections so arrow-key nav is linear.
+  let idx = 0;
   if (current_project) {
     const header = doc.createElement('div');
     header.className = 'switcher-section-head';
     header.textContent = 'Current';
     panel.appendChild(header);
-    panel.appendChild(row(doc, current_project, 'current', onPick || (() => {})));
+    panel.appendChild(row(doc, current_project, 'current', idx === highlighted, onPick || (() => {})));
+    idx++;
   }
-
-  // Recent section
   if (visible.length > 0) {
     const header = doc.createElement('div');
     header.className = 'switcher-section-head';
     header.textContent = 'Recent';
     panel.appendChild(header);
-    for (const p of visible) panel.appendChild(row(doc, p, 'recent', onPick || (() => {})));
+    for (const p of visible) {
+      panel.appendChild(row(doc, p, 'recent', idx === highlighted, onPick || (() => {})));
+      idx++;
+    }
   }
 
   // Footer

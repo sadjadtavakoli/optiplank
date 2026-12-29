@@ -10,7 +10,7 @@ import {
 import { signInWithGoogle, signOut, initAuth, onAuthStateChanged } from './auth.js';
 import { createStorage } from './storage.js';
 import { createCompoundStorage } from './compound-storage.js';
-import { buildProjectSwitcher } from './switcher.js';
+import { buildProjectSwitcher, handleSwitcherKey, visibleProjectNames } from './switcher.js';
 
 // --- Storage: local-first, cloud mirror is optional and attached on sign-in.
 const localDriver = createStorage(window.localStorage);
@@ -145,6 +145,8 @@ const switcherState = {
   projects: [],
   open: false,
   search: '',
+  highlighted: 0,
+  _wasOpen: false,
 };
 
 async function openProject(name) {
@@ -157,22 +159,43 @@ async function openProject(name) {
   switcherState.current = name;
   switcherState.open = false;
   switcherState.search = '';
+  switcherState.highlighted = 0;
   renderSwitcher();
 }
 
 function renderSwitcher() {
+  // Preserve search focus + caret across re-renders so typing feels continuous.
+  const prevSearchEl = projectSwitcherSlot.querySelector('[data-switcher-search]');
+  const searchHadFocus = prevSearchEl && document.activeElement === prevSearchEl;
+  const caretPos = searchHadFocus ? prevSearchEl.selectionStart : null;
+  const justOpened = switcherState.open && !switcherState._wasOpen;
+
   const node = buildProjectSwitcher(document, {
     current: switcherState.current,
     projects: switcherState.projects,
     open: switcherState.open,
     search: switcherState.search,
-    onToggle: () => { switcherState.open = !switcherState.open; renderSwitcher(); },
-    onPick: (name) => { openProject(name); },
-    onNew:  () => { switcherState.open = false; switcherState.current = ''; projectName.value = ''; piecesBody.innerHTML = ''; addPieceRow(piecesBody); renderSwitcher(); },
-    onSearch: (q) => { switcherState.search = q; renderSwitcher(); },
+    highlighted: switcherState.highlighted,
+    onToggle: () => { switcherState.open = !switcherState.open; switcherState.highlighted = 0; renderSwitcher(); },
+    onPick:   (name) => { openProject(name); },
+    onNew:    () => { switcherState.open = false; switcherState.current = ''; projectName.value = ''; piecesBody.innerHTML = ''; addPieceRow(piecesBody); renderSwitcher(); },
+    onSearch: (q) => { switcherState.search = q; switcherState.highlighted = 0; renderSwitcher(); },
   });
   projectSwitcherSlot.innerHTML = '';
   projectSwitcherSlot.appendChild(node);
+
+  const nextSearch = projectSwitcherSlot.querySelector('[data-switcher-search]');
+  if (nextSearch) {
+    if (searchHadFocus) {
+      nextSearch.focus();
+      if (caretPos != null && nextSearch.setSelectionRange) {
+        try { nextSearch.setSelectionRange(caretPos, caretPos); } catch {}
+      }
+    } else if (justOpened) {
+      nextSearch.focus();
+    }
+  }
+  switcherState._wasOpen = switcherState.open;
 }
 
 async function refreshProjectList() {
@@ -211,12 +234,33 @@ document.getElementById('btn-delete-project').addEventListener('click', async ()
   await refreshProjectList();
 });
 
-// Click-outside closes the dropdown.
+// Click-outside closes the dropdown. We can't rely on `contains(ev.target)`
+// alone because re-render replaces the slot's children synchronously during
+// the click; the detached old nodes are no longer "contained." Checking
+// closest('[data-switcher-trigger]') on the detached node still walks the
+// (now orphan) parent chain, which is what we want.
 document.addEventListener('click', (ev) => {
   if (!switcherState.open) return;
   if (projectSwitcherSlot.contains(ev.target)) return;
+  if (ev.target && typeof ev.target.closest === 'function'
+      && ev.target.closest('[data-switcher-trigger]')) return;
   switcherState.open = false;
   renderSwitcher();
+});
+
+// Keyboard: Cmd/Ctrl+K anywhere opens the panel; Escape closes; arrows move
+// the highlighted row; Enter picks it.
+document.addEventListener('keydown', (ev) => {
+  const { nextState, action, preventDefault, pickName } = handleSwitcherKey(switcherState, ev);
+  if (nextState !== switcherState) {
+    switcherState.current     = nextState.current ?? switcherState.current;
+    switcherState.open        = nextState.open;
+    switcherState.search      = nextState.search ?? switcherState.search;
+    switcherState.highlighted = nextState.highlighted ?? 0;
+    renderSwitcher();
+  }
+  if (preventDefault && ev.preventDefault) ev.preventDefault();
+  if (action === 'pick' && pickName) openProject(pickName);
 });
 
 // --- Stock list save/load ---
