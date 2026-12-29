@@ -55,7 +55,7 @@ Vanilla HTML + CSS + JS. No framework, no build step. Uses [javascript-lp-solver
 
 ## Cloudflare staging
 
-The `cutwise-staging` Worker serves only the generated static assets in `dist/` and is deployed from the `master` branch using Cloudflare Workers Builds.
+The `cutwise-staging` Worker serves only the generated static assets in `dist/` and is deployed from the `main` branch using Cloudflare Workers Builds.
 
 Staging URL: https://cutwise-staging.sadjadtavakoli.workers.dev
 
