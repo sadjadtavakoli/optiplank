@@ -30,11 +30,13 @@ export function createStockItem({ name = '', type, length, width, thickness, pri
 // id so projects can reference it, and a libraries[] tag list so saved
 // filters can scope the solver's view without copying data around.
 export function createStock({ id, libraries = [], ...rest } = {}) {
-  if (id == null || id === '') throw new Error('id is required');
+  if (typeof id !== 'string' || id.trim() === '') throw new Error('id is required (non-empty string)');
   if (!Array.isArray(libraries)) throw new Error('libraries must be an array');
-  if (libraries.some(l => typeof l !== 'string')) throw new Error('libraries must be strings');
+  if (libraries.some(l => typeof l !== 'string' || l.trim() === '')) throw new Error('libraries must be non-empty strings');
   const item = createStockItem(rest);
-  return Object.freeze({ id, libraries: Object.freeze([...libraries]), ...item });
+  // Dedupe library tags so re-tagging never produces a stock with ['HD','HD'].
+  const uniqueLibs = Array.from(new Set(libraries));
+  return Object.freeze({ id, libraries: Object.freeze(uniqueLibs), ...item });
 }
 
 export function createConstraints(overrides = {}) {

@@ -49,6 +49,24 @@ export function createCompoundStorage(primary, secondary) {
     for (const name of localStock) {
       try { await sec.saveStockList(name, await primary.loadStockList(name)); } catch (e) { console.warn('push stock failed:', e); }
     }
+    // Global stocks (CW10). Defensive: either side may be an older driver
+    // that doesn't implement the stock methods — skip the leg if so.
+    if (typeof primary.listStocks === 'function' && typeof sec.listStocks === 'function') {
+      const localStockIds = await primary.listStocks();
+      let remoteStockIds = [];
+      try { remoteStockIds = await sec.listStocks(); } catch (e) { console.warn('cloud listStocks failed:', e); remoteStockIds = null; }
+      if (remoteStockIds !== null) {
+        const localStockSet = new Set(localStockIds);
+        for (const id of remoteStockIds) {
+          if (!localStockSet.has(id)) {
+            try { await primary.saveStock(await sec.loadStock(id)); } catch (e) { console.warn('pull stock failed:', e); }
+          }
+        }
+        for (const id of localStockIds) {
+          try { await sec.saveStock(await primary.loadStock(id)); } catch (e) { console.warn('push stock failed:', e); }
+        }
+      }
+    }
     // Constraints: local is canonical, push to remote.
     const localC = await primary.loadConstraints();
     if (localC) {

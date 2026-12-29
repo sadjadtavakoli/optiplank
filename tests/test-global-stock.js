@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { createStock } from '../js/models.js';
 import { createStorage } from '../js/storage.js';
+import { createCompoundStorage } from '../js/compound-storage.js';
 import { migrateToGlobalStock, resolveActiveStocks } from '../js/global-stock.js';
 
 // Minimal localStorage shim — enough for the storage driver.
@@ -30,9 +31,20 @@ function mkStore() {
   assert.equal(s.onHand, 0, 'inherits StockItem defaults');
 }
 {
-  // id is required for a stored stock
+  // id is required for a stored stock — and must be a non-empty string.
   assert.throws(() => createStock({ name: 'x', type: 'dimensional', length: 1, width: 1, thickness: 1, price: 1 }),
                 /id is required/);
+  assert.throws(() => createStock({ id: 0, name: 'x', type: 'dimensional', length: 1, width: 1, thickness: 1, price: 1 }),
+                /id is required/);
+  assert.throws(() => createStock({ id: '   ', name: 'x', type: 'dimensional', length: 1, width: 1, thickness: 1, price: 1 }),
+                /id is required/);
+}
+{
+  // libraries are deduped, not accepted as empty/whitespace strings.
+  const s = createStock({ id: 'a', name: 'x', type: 'dimensional', length: 1, width: 1, thickness: 1, price: 1, libraries: ['HD', 'HD', 'Shop'] });
+  assert.deepEqual([...s.libraries].sort(), ['HD', 'Shop']);
+  assert.throws(() => createStock({ id: 'a', name: 'x', type: 'dimensional', length: 1, width: 1, thickness: 1, price: 1, libraries: [''] }),
+                /libraries must be non-empty strings/);
 }
 {
   // libraries defaults to []
@@ -44,7 +56,7 @@ function mkStore() {
   assert.throws(() => createStock({ id: 'a', name: 'x', type: 'dimensional', length: 1, width: 1, thickness: 1, price: 1, libraries: 'nope' }),
                 /libraries must be an array/);
   assert.throws(() => createStock({ id: 'a', name: 'x', type: 'dimensional', length: 1, width: 1, thickness: 1, price: 1, libraries: [1] }),
-                /libraries must be strings/);
+                /libraries must be .*strings/);
 }
 
 // --- Storage CRUD: saveStock, loadStock, listStocks, deleteStock.
@@ -61,30 +73,30 @@ function mkStore() {
 }
 
 // --- Migration: legacy saveStockList entries become global stocks tagged
-//     with the list name. Idempotent. Items shared across lists dedup and
-//     carry BOTH library tags.
+//     with the list name. Items shared across lists dedup and carry BOTH
+//     library tags. Also works through the async compound driver.
 {
-  const store = mkStore();
-  const s = createStorage(store);
-  s.saveStockList('Home Depot', { name: 'Home Depot', items: [
+  const base = createStorage(mkStore());
+  const s = createCompoundStorage(base, null);
+  await s.saveStockList('Home Depot', { name: 'Home Depot', items: [
     { name: '1x12 Poplar', type: 'dimensional', length: 96, width: 11.25, thickness: 0.75, price: 18.40 },
     { name: '1x6 Poplar',  type: 'dimensional', length: 96, width: 5.5,   thickness: 0.75, price: 12.60 },
   ]});
-  s.saveStockList('My workshop', { name: 'My workshop', items: [
+  await s.saveStockList('My workshop', { name: 'My workshop', items: [
     { name: '1x6 Poplar',  type: 'dimensional', length: 96, width: 5.5,   thickness: 0.75, price: 12.60, onHand: 2 },
     { name: 'Walnut scrap', type: 'hardwood',   length: 24, width: 4,    thickness: 0.75, price: 0, onHand: 3 },
   ]});
 
   let counter = 0;
   const idGen = () => `mig_${++counter}`;
-  const report = migrateToGlobalStock(s, { idGen });
+  const report = await migrateToGlobalStock(s, { idGen });
   assert.equal(report.stocksCreated, 3, 'two uniques + one shared row → 3 distinct stocks');
   assert.equal(report.listsRemoved, 2);
-  assert.deepEqual(s.listStockLists(), [], 'legacy lists cleared');
+  assert.deepEqual(await s.listStockLists(), [], 'legacy lists cleared');
 
-  const ids = s.listStocks().sort();
+  const ids = (await s.listStocks()).sort();
   assert.equal(ids.length, 3);
-  const all = ids.map(i => s.loadStock(i));
+  const all = await Promise.all(ids.map(i => s.loadStock(i)));
   const shared = all.find(x => x.name === '1x6 Poplar');
   assert.ok(shared, '1x6 Poplar migrated once');
   assert.deepEqual([...shared.libraries].sort(), ['Home Depot', 'My workshop'],
@@ -92,24 +104,78 @@ function mkStore() {
   assert.equal(shared.onHand, 2, 'onHand from the list that supplied it carries over');
 }
 
-// --- Migration is idempotent: a second run with nothing to migrate is a no-op.
+// --- Merging must not violate onHand<=quantity. Two lists with the same
+//     content but different quantity + onHand pairs → merged stock keeps
+//     the higher of each, clamping quantity if needed.
 {
-  const store = mkStore();
-  const s = createStorage(store);
-  s.saveStockList('A', { name: 'A', items: [{ name: 'x', type: 'dimensional', length: 1, width: 1, thickness: 1, price: 1 }] });
-  const first = migrateToGlobalStock(s, { idGen: (() => { let n = 0; return () => `one_${++n}`; })() });
-  const second = migrateToGlobalStock(s, { idGen: () => 'should_not_be_used' });
-  assert.equal(second.stocksCreated, 0);
-  assert.equal(second.listsRemoved, 0);
-  assert.equal(s.listStocks().length, first.stocksCreated);
+  const s = createStorage(mkStore());
+  s.saveStockList('A', { name: 'A', items: [
+    { name: '1x4', type: 'dimensional', length: 72, width: 3.5, thickness: 0.75, price: 7.8, quantity: 3, onHand: 3 },
+  ]});
+  s.saveStockList('B', { name: 'B', items: [
+    { name: '1x4', type: 'dimensional', length: 72, width: 3.5, thickness: 0.75, price: 7.8, quantity: 10, onHand: 10 },
+  ]});
+  const report = await migrateToGlobalStock(s, { idGen: (() => { let n=0; return () => `m${++n}`; })() });
+  assert.equal(report.stocksCreated, 1, 'single merged stock');
+  const id = (await s.listStocks())[0];
+  const merged = await s.loadStock(id);
+  assert.equal(merged.onHand, 10, 'max onHand wins');
+  assert.equal(merged.quantity, 10, 'max quantity, clamped above onHand');
+  assert.deepEqual([...merged.libraries].sort(), ['A', 'B']);
+}
+
+// --- "Unlimited" wins when one source says null (= no cap).
+{
+  const s = createStorage(mkStore());
+  s.saveStockList('A', { name: 'A', items: [
+    { name: '1x4', type: 'dimensional', length: 72, width: 3.5, thickness: 0.75, price: 7.8, quantity: 10 },
+  ]});
+  s.saveStockList('B', { name: 'B', items: [
+    { name: '1x4', type: 'dimensional', length: 72, width: 3.5, thickness: 0.75, price: 7.8, quantity: null },
+  ]});
+  await migrateToGlobalStock(s, { idGen: (() => { let n=0; return () => `m${++n}`; })() });
+  const merged = await s.loadStock((await s.listStocks())[0]);
+  assert.equal(merged.quantity, null, 'null (unlimited) wins over a finite cap');
+}
+
+// --- Idempotence under interruption: simulate crash by half-running (save
+//     without delete), then re-run. The second pass must not duplicate.
+{
+  const s = createStorage(mkStore());
+  s.saveStockList('A', { name: 'A', items: [
+    { name: '1x4', type: 'dimensional', length: 72, width: 3.5, thickness: 0.75, price: 7.8 },
+    { name: '1x6', type: 'dimensional', length: 96, width: 5.5, thickness: 0.75, price: 12.60 },
+  ]});
+  // Pretend a previous migration finished the first stock but then crashed:
+  //   stock saved, list NOT deleted.
+  s.saveStock(createStock({
+    id: 'leftover_1',
+    name: '1x4', type: 'dimensional', length: 72, width: 3.5, thickness: 0.75, price: 7.8,
+    libraries: ['A'],
+  }));
+  const report = await migrateToGlobalStock(s, { idGen: (() => { let n=0; return () => `new_${++n}`; })() });
+  assert.equal(report.stocksCreated, 1, 'only the second item is a new stock; the first is reused');
+  const ids = (await s.listStocks()).sort();
+  assert.equal(ids.length, 2, 'no duplicate');
+  assert.ok(ids.includes('leftover_1'), 'pre-existing stock kept its id');
 }
 
 // --- Fresh install: nothing to migrate.
 {
   const s = createStorage(mkStore());
-  const report = migrateToGlobalStock(s, { idGen: () => 'x' });
+  const report = await migrateToGlobalStock(s, { idGen: () => 'x' });
   assert.equal(report.stocksCreated, 0);
   assert.equal(report.listsRemoved, 0);
+}
+
+// --- A stock-list with null items is cleaned up without crashing.
+{
+  const s = createStorage(mkStore());
+  s.saveStockList('Broken', { name: 'Broken' }); // no items
+  const report = await migrateToGlobalStock(s, { idGen: () => 'x' });
+  assert.equal(report.stocksCreated, 0);
+  assert.equal(report.listsRemoved, 1, 'broken list is still removed');
+  assert.deepEqual(s.listStockLists(), []);
 }
 
 // --- resolveActiveStocks: union of active-stock-ids AND stocks carrying any

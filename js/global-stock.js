@@ -3,64 +3,136 @@
 // tag; both filters union. Empty filters mean "every stock".
 //
 // migrateToGlobalStock() folds the legacy saveStockList storage into the
-// new global pool exactly once per stored list. Same-content items across
-// lists dedup — the merged stock carries every list's name as a tag.
+// new global pool. It is:
+//   - async (production storage is async; see compound-storage)
+//   - idempotent even under interruption: looks up existing global
+//     stocks by content and merges into them rather than duplicating
+//   - per-list atomic: the stock-list is only deleted after its items
+//     are saved, so a crash halfway leaves work for the next run
+//     without losing data or duplicating ids
 
 import { createStock } from './models.js';
 
-// Content key used only for migration dedup. Not a stock id — real ids are
-// opaque so a price edit never orphans references on a project.
+// A collision-proof content key: JSON-encoded tuple, so control chars
+// in field values can't shift one field into another.
 function contentKey(item) {
-  return [item.name, item.type, item.length, item.width, item.thickness, item.price].join('\u0001');
+  return JSON.stringify([
+    item.name ?? '',
+    item.type ?? '',
+    item.length,
+    item.width,
+    item.thickness,
+    item.price,
+  ]);
 }
 
-export function migrateToGlobalStock(storage, { idGen } = {}) {
-  const lists = storage.listStockLists();
+// quantity is a supply CAP where null means "unlimited". When merging
+// the same content from two sources, "unlimited" wins; else max.
+function mergeQuantity(a, b) {
+  if (a === null || b === null) return null;
+  return Math.max(a, b);
+}
+
+export async function migrateToGlobalStock(storage, { idGen } = {}) {
+  const lists = await storage.listStockLists();
   if (lists.length === 0) return { stocksCreated: 0, listsRemoved: 0 };
 
   const gen = idGen || (() => `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
-  const bucketByContent = new Map(); // contentKey -> { fields, libraries: Set, onHand }
+
+  // Index existing global stocks by content so a re-run after interruption
+  // merges rather than duplicates.
+  const byContent = new Map();
+  for (const id of await storage.listStocks()) {
+    const stock = await storage.loadStock(id);
+    if (stock) byContent.set(contentKey(stock), stock);
+  }
+
+  let stocksCreated = 0;
+  let listsRemoved = 0;
 
   for (const listName of lists) {
-    const list = storage.loadStockList(listName);
-    if (!list || !Array.isArray(list.items)) continue;
+    const list = await storage.loadStockList(listName);
+    if (!list || !Array.isArray(list.items)) {
+      await storage.deleteStockList(listName);
+      listsRemoved++;
+      continue;
+    }
+
+    // Collapse same-content rows within the list first so one list with
+    // duplicate entries becomes one Stock with the right merged fields.
+    const inList = new Map();
     for (const item of list.items) {
       const key = contentKey(item);
-      if (!bucketByContent.has(key)) {
-        bucketByContent.set(key, { fields: { ...item }, libraries: new Set(), onHand: item.onHand || 0 });
+      if (!inList.has(key)) {
+        inList.set(key, {
+          name: item.name ?? '',
+          type: item.type,
+          length: item.length,
+          width: item.width,
+          thickness: item.thickness,
+          price: item.price,
+          quantity: item.quantity ?? null,
+          onHand: item.onHand || 0,
+        });
+      } else {
+        const slot = inList.get(key);
+        slot.quantity = mergeQuantity(slot.quantity, item.quantity ?? null);
+        slot.onHand   = Math.max(slot.onHand, item.onHand || 0);
       }
-      const slot = bucketByContent.get(key);
-      slot.libraries.add(listName);
-      // If any list marks this content as on-hand, keep the largest count —
-      // owning more never hurts the plan.
-      if (typeof item.onHand === 'number' && item.onHand > slot.onHand) slot.onHand = item.onHand;
     }
+
+    for (const [key, fields] of inList) {
+      const existing = byContent.get(key);
+      if (existing) {
+        const mergedLibs = existing.libraries.includes(listName)
+          ? existing.libraries
+          : [...existing.libraries, listName];
+        const mergedOnHand = Math.max(existing.onHand || 0, fields.onHand);
+        let mergedQuantity = mergeQuantity(existing.quantity, fields.quantity);
+        // Clamp so createStock's onHand<=quantity invariant holds.
+        if (mergedQuantity !== null && mergedOnHand > mergedQuantity) mergedQuantity = mergedOnHand;
+        const next = createStock({
+          id: existing.id,
+          name: existing.name,
+          type: existing.type,
+          length: existing.length,
+          width: existing.width,
+          thickness: existing.thickness,
+          price: existing.price,
+          quantity: mergedQuantity,
+          onHand: mergedOnHand,
+          libraries: mergedLibs,
+        });
+        await storage.saveStock(next);
+        byContent.set(key, next);
+      } else {
+        let quantity = fields.quantity;
+        if (quantity !== null && fields.onHand > quantity) quantity = fields.onHand;
+        const fresh = createStock({
+          id: gen(),
+          name: fields.name,
+          type: fields.type,
+          length: fields.length,
+          width: fields.width,
+          thickness: fields.thickness,
+          price: fields.price,
+          quantity,
+          onHand: fields.onHand,
+          libraries: [listName],
+        });
+        await storage.saveStock(fresh);
+        byContent.set(key, fresh);
+        stocksCreated++;
+      }
+    }
+
+    // Per-list delete: interruption leaves remaining lists but never
+    // duplicates finished ones.
+    await storage.deleteStockList(listName);
+    listsRemoved++;
   }
 
-  let created = 0;
-  for (const { fields, libraries, onHand } of bucketByContent.values()) {
-    const stock = createStock({
-      id: gen(),
-      name: fields.name ?? '',
-      type: fields.type,
-      length: fields.length,
-      width: fields.width,
-      thickness: fields.thickness,
-      price: fields.price,
-      quantity: fields.quantity ?? null,
-      onHand,
-      libraries: [...libraries],
-    });
-    storage.saveStock(stock);
-    created++;
-  }
-
-  let removed = 0;
-  for (const listName of lists) {
-    storage.deleteStockList(listName);
-    removed++;
-  }
-  return { stocksCreated: created, listsRemoved: removed };
+  return { stocksCreated, listsRemoved };
 }
 
 // Union of stocks picked by direct id AND stocks that carry any active
