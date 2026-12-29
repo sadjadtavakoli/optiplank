@@ -26,6 +26,17 @@ export function createStockItem({ name = '', type, length, width, thickness, pri
   return Object.freeze({ name, type, length, width, thickness, price, quantity, onHand });
 }
 
+// CW10: a Stock is a StockItem that lives in the global pool. It carries an
+// id so projects can reference it, and a libraries[] tag list so saved
+// filters can scope the solver's view without copying data around.
+export function createStock({ id, libraries = [], ...rest } = {}) {
+  if (id == null || id === '') throw new Error('id is required');
+  if (!Array.isArray(libraries)) throw new Error('libraries must be an array');
+  if (libraries.some(l => typeof l !== 'string')) throw new Error('libraries must be strings');
+  const item = createStockItem(rest);
+  return Object.freeze({ id, libraries: Object.freeze([...libraries]), ...item });
+}
+
 export function createConstraints(overrides = {}) {
   return Object.freeze({ ...DEFAULT_CONSTRAINTS, ...overrides });
 }

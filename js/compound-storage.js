@@ -85,6 +85,22 @@ export function createCompoundStorage(primary, secondary) {
     async listStockLists() {
       return await primary.listStockLists();
     },
+
+    // CW10: global stocks. Writes mirror best-effort; reads come from primary.
+    async saveStock(stock) {
+      await primary.saveStock(stock);
+      mirror('saveStock', [stock]);
+    },
+    async loadStock(id) {
+      return await primary.loadStock(id);
+    },
+    async deleteStock(id) {
+      await primary.deleteStock(id);
+      mirror('deleteStock', [id]);
+    },
+    async listStocks() {
+      return await primary.listStocks();
+    },
     async saveConstraints(c) {
       await primary.saveConstraints(c);
       mirror('saveConstraints', [c]);

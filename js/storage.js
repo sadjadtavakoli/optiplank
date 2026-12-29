@@ -2,6 +2,8 @@ const PREFIX = 'cutwise_';
 const PROJECT_PREFIX = PREFIX + 'project_';
 const STOCK_PREFIX = PREFIX + 'stock_';
 const CONSTRAINTS_KEY = PREFIX + 'constraints';
+// CW10: individual stocks (not stock-lists) live under this prefix.
+const STOCK_ITEM_PREFIX = PREFIX + 'stockitem_';
 
 export function createStorage(localStorage) {
   return {
@@ -51,6 +53,31 @@ export function createStorage(localStorage) {
         }
       }
       return names;
+    },
+
+    saveStock(stock) {
+      if (!stock || stock.id == null) throw new Error('stock.id is required');
+      localStorage.setItem(STOCK_ITEM_PREFIX + stock.id, JSON.stringify(stock));
+    },
+
+    loadStock(id) {
+      const data = localStorage.getItem(STOCK_ITEM_PREFIX + id);
+      return data ? JSON.parse(data) : null;
+    },
+
+    deleteStock(id) {
+      localStorage.removeItem(STOCK_ITEM_PREFIX + id);
+    },
+
+    listStocks() {
+      const ids = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(STOCK_ITEM_PREFIX)) {
+          ids.push(key.slice(STOCK_ITEM_PREFIX.length));
+        }
+      }
+      return ids;
     },
 
     saveConstraints(constraints) {
