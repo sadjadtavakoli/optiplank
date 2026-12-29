@@ -108,4 +108,53 @@ import { filterStocksByLibraries, buildMyStockView } from '../js/stock-view.js';
   assert.deepEqual(view3.stocks.map(s => s.id), ['c'], 'matches type too');
 }
 
+// --- CW14 review #1: library-tag identity is NFC-insensitive so a tag
+//     typed in NFC and a tag imported in NFD match the same library row.
+{
+  const nfc = 'Caf\u00E9';           // 'Café' composed, 1 code point
+  const nfd = 'Cafe\u0301';          // 'Café' decomposed, 2 code points
+  assert.notEqual(nfc, nfd, 'different strings as far as === is concerned');
+
+  const stocks = [
+    { id: 'a', libraries: [nfd], name: 'oak',  type: 'dimensional' },
+    { id: 'b', libraries: [nfc], name: 'pine', type: 'dimensional' },
+  ];
+  const libraries = [{ name: nfc, color: '#aaa' }];
+
+  // Filter: selecting the NFC form still matches the NFD-tagged stock.
+  assert.deepEqual(
+    filterStocksByLibraries(stocks, [nfc]).map(s => s.id),
+    ['a', 'b'],
+    'NFC selection matches both NFC- and NFD-tagged stocks',
+  );
+  assert.deepEqual(
+    filterStocksByLibraries(stocks, [nfd]).map(s => s.id),
+    ['a', 'b'],
+    'NFD selection matches both too (the fold is symmetric)',
+  );
+
+  // View: single bucket, no orphan.
+  const view = buildMyStockView({ stocks, libraries, selected: [] });
+  assert.deepEqual(view.orphans, [], 'no orphan when identity folds match');
+  // Counts key is NFC (both tags fold to the same key).
+  assert.equal(view.counts[nfc], 2, 'both stocks counted under the NFC key');
+  assert.equal(Object.keys(view.counts).length, 1, 'single bucket, not split by normalisation form');
+}
+
+// --- NFC fold does NOT collapse "Café" and "Cafe" into one library
+//     (that would over-merge intentionally different libraries).
+{
+  const stocks = [
+    { id: 'a', libraries: ['Café'] },
+    { id: 'b', libraries: ['Cafe'] },
+  ];
+  const libraries = [
+    { name: 'Café', color: '#aaa' },
+    { name: 'Cafe', color: '#bbb' },
+  ];
+  const view = buildMyStockView({ stocks, libraries, selected: [] });
+  assert.equal(Object.keys(view.counts).length, 2, 'Café and Cafe stay distinct');
+  assert.deepEqual(view.orphans, []);
+}
+
 console.log('test-my-stock: all passed');
