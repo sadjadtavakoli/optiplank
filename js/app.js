@@ -15,6 +15,7 @@ import { createCalcEntry, pushCalcEntry, restoreProjectFromEntry } from './histo
 import { buildMyStockView } from './stock-view.js';
 import { renderMyStockPanel } from './stock-panel.js';
 import { renderHistoryPanel } from './history-panel.js';
+import { migrateToGlobalStock } from './global-stock.js';
 
 // --- Storage: local-first, cloud mirror is optional and attached on sign-in.
 const localDriver = createStorage(window.localStorage);
@@ -270,36 +271,59 @@ document.addEventListener('keydown', (ev) => {
 // --- CW15: My Stock + History panels wired into the top-bar buttons.
 const mystockMount = document.getElementById('mystock-mount');
 const historyMount = document.getElementById('history-mount');
-const mystockState = { selected: [], search: '' };
+// Cache the stock + library snapshots we fetched on panel-open so that
+// typing in the search box or toggling a library doesn't re-pull the
+// whole pool from storage (and the cloud mirror) on every keystroke.
+const mystockState = { selected: [], search: '', stocks: null, libraries: null };
 
-async function renderMyStock() {
-  const stocks = [];
-  for (const id of await storage.listStocks()) {
-    const s = await storage.loadStock(id);
-    if (s) stocks.push(s);
-  }
-  const libraries = [];
-  for (const name of await storage.listLibraries()) {
-    const l = await storage.loadLibrary(name);
-    if (l) libraries.push(l);
-  }
+async function reloadMyStockData() {
+  const [stockIds, libNames] = await Promise.all([
+    storage.listStocks(),
+    storage.listLibraries(),
+  ]);
+  const [stocks, libraries] = await Promise.all([
+    Promise.all(stockIds.map(id => storage.loadStock(id))),
+    Promise.all(libNames.map(n  => storage.loadLibrary(n))),
+  ]);
+  mystockState.stocks = stocks.filter(Boolean);
+  mystockState.libraries = libraries.filter(Boolean);
+}
+
+function renderMyStockFromCache() {
+  // Preserve search caret across re-renders.
+  const prev = mystockMount.querySelector('[data-stock-search]');
+  const hadFocus = prev && document.activeElement === prev;
+  const caret = hadFocus ? prev.selectionStart : null;
+
   const view = buildMyStockView({
-    stocks, libraries,
+    stocks: mystockState.stocks || [],
+    libraries: mystockState.libraries || [],
     selected: mystockState.selected,
     search: mystockState.search,
   });
   const node = renderMyStockPanel(document, view, {
     selected: mystockState.selected,
+    search: mystockState.search,
     onToggleLibrary: (name) => {
       const i = mystockState.selected.indexOf(name);
       if (i === -1) mystockState.selected = [...mystockState.selected, name];
       else          mystockState.selected = mystockState.selected.filter(n => n !== name);
-      renderMyStock();
+      renderMyStockFromCache();
     },
-    onSearch: (q) => { mystockState.search = q; renderMyStock(); },
+    onSearch: (q) => { mystockState.search = q; renderMyStockFromCache(); },
   });
   mystockMount.innerHTML = '';
   mystockMount.appendChild(node);
+
+  if (hadFocus) {
+    const next = mystockMount.querySelector('[data-stock-search]');
+    if (next) {
+      next.focus();
+      if (caret != null && next.setSelectionRange) {
+        try { next.setSelectionRange(caret, caret); } catch {}
+      }
+    }
+  }
 }
 
 async function renderHistory() {
@@ -308,12 +332,26 @@ async function renderHistory() {
   const history = (project && Array.isArray(project.history)) ? project.history : [];
   const node = renderHistoryPanel(document, { history }, {
     onRestore: async (entry) => {
-      if (!name || !project) return;
-      const restored = restoreProjectFromEntry(project, entry);
-      await storage.saveProject(name, restored);
-      piecesBody.innerHTML = '';
-      for (const p of restored.pieces) addPieceRow(piecesBody, p);
-      historyMount.hidden = true;
+      if (!name) return;
+      try {
+        // Re-read the live project so newer history or lastCost added
+        // after this panel was rendered don't get clobbered. This is the
+        // read-then-write guard the CW15 review flagged.
+        const live = await storage.loadProject(name);
+        if (!live) {
+          alert('This project no longer exists.');
+          historyMount.hidden = true;
+          return;
+        }
+        const restored = restoreProjectFromEntry(live, entry);
+        await storage.saveProject(name, restored);
+        piecesBody.innerHTML = '';
+        for (const p of restored.pieces) addPieceRow(piecesBody, p);
+        historyMount.hidden = true;
+        await refreshProjectList();
+      } catch (err) {
+        alert(`Could not restore: ${err && err.message ? err.message : err}`);
+      }
     },
   });
   historyMount.innerHTML = '';
@@ -323,13 +361,23 @@ async function renderHistory() {
 document.getElementById('btn-open-mystock').addEventListener('click', async () => {
   const willOpen = mystockMount.hidden;
   mystockMount.hidden = !willOpen;
-  if (willOpen) await renderMyStock();
+  if (willOpen) {
+    // Full reload only on open; keystrokes re-render from the cache.
+    await reloadMyStockData();
+    renderMyStockFromCache();
+  }
 });
 document.getElementById('btn-open-history').addEventListener('click', async () => {
   const willOpen = historyMount.hidden;
   historyMount.hidden = !willOpen;
   if (willOpen) await renderHistory();
 });
+
+// CW15: run the one-shot migration from CW10 on boot. It's idempotent
+// (content-key dedupe + per-list atomic delete) so re-running on every
+// boot is safe and lets a user who stored data via the legacy per-list
+// editor see it in the new My Stock panel without a manual step.
+migrateToGlobalStock(storage).catch(err => console.warn('stock migration:', err));
 
 // --- Stock list save/load ---
 const stockSelect = document.getElementById('stock-select');

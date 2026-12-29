@@ -85,11 +85,12 @@ export function renderHistoryPanel(doc, state, handlers = {}) {
     when.textContent = fmtWhen(entry.ts);
     row.appendChild(when);
 
-    // If libraries or pieces changed, hint at it inline.
+    // Hints only make sense against a previous entry; without one every
+    // library the user had active would show as "added", which is noise.
     const hints = [];
-    if (diff.piecesChanged && prev) hints.push('pieces changed');
-    if (diff.librariesAdded.length)   hints.push(`+${diff.librariesAdded.length} lib`);
-    if (diff.librariesRemoved.length) hints.push(`-${diff.librariesRemoved.length} lib`);
+    if (prev && diff.piecesChanged) hints.push('pieces changed');
+    if (prev && diff.librariesAdded.length)   hints.push(`+${diff.librariesAdded.length} lib`);
+    if (prev && diff.librariesRemoved.length) hints.push(`-${diff.librariesRemoved.length} lib`);
     if (hints.length > 0) {
       const hint = doc.createElement('span');
       hint.className = 'history-panel-hint';

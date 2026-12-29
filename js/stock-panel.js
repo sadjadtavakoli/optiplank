@@ -17,7 +17,7 @@ function fmtPrice(p) {
 }
 
 export function renderMyStockPanel(doc, view, handlers = {}) {
-  const { selected = [] } = handlers;
+  const { selected = [], search = '' } = handlers;
   const sel = new Set((selected || []).map(x => String(x).normalize('NFC')));
   const { onToggleLibrary, onSearch, onStockClick } = handlers;
 
@@ -89,13 +89,17 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   const main = doc.createElement('section');
   main.className = 'stock-panel-main';
 
-  const search = doc.createElement('input');
-  search.setAttribute('type', 'search');
-  search.setAttribute('data-stock-search', '');
-  search.setAttribute('placeholder', 'Search stock…');
-  search.className = 'stock-panel-search';
-  search.addEventListener('input', () => onSearch && onSearch(search.value));
-  main.appendChild(search);
+  const searchInput = doc.createElement('input');
+  searchInput.setAttribute('type', 'search');
+  searchInput.setAttribute('data-stock-search', '');
+  searchInput.setAttribute('placeholder', 'Search stock…');
+  searchInput.className = 'stock-panel-search';
+  // The renderer rebuilds its subtree on every state change. Without this
+  // assignment the <input> comes back blank after the first keystroke and
+  // the user cannot keep typing — the panel becomes unusable.
+  searchInput.value = search;
+  searchInput.addEventListener('input', () => onSearch && onSearch(searchInput.value));
+  main.appendChild(searchInput);
 
   if (view.stocks.length === 0) {
     const empty = doc.createElement('div');

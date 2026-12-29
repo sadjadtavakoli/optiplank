@@ -103,10 +103,15 @@ export function diffCalcEntries(prev, next) {
 export function restoreProjectFromEntry(project, entry) {
   const hit = (project.history || []).find(e => e.id === entry.id);
   if (!hit) throw new Error('entry not in this project history');
+  // Rewind the surface fields the switcher chip reads too, so the UI
+  // doesn't show a fresh cost for a stale pieces list after a restore.
+  // History itself is preserved (newer entries aren't erased by a restore).
   return {
     ...project,
     pieces: hit.pieces.map(p => ({ ...p })),
     activeLibraries: [...hit.activeLibraries],
     activeStocks: [...hit.activeStocks],
+    lastCost: hit.cost,
+    lastAt: hit.ts,
   };
 }

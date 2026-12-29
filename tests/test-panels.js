@@ -152,6 +152,19 @@ function mkDoc() {
   assert.deepEqual(queries, ['pine']);
 }
 
+// --- CW15 review #4: the search <input> must carry its current value
+//     across re-renders. Without this, each keystroke resets to '' and
+//     the user cannot type more than one character.
+{
+  const doc = mkDoc();
+  const view = buildMyStockView({
+    stocks: [{ id: 'a', libraries: [] }], libraries: [], selected: [], search: 'pin',
+  });
+  const node = renderMyStockPanel(doc, view, { selected: [], search: 'pin' });
+  const input = node.querySelector('[data-stock-search]');
+  assert.equal(input.value, 'pin');
+}
+
 // ========== History panel ==========
 
 function entry(cost, ts, strategy = 'Optimal') {
@@ -206,6 +219,23 @@ function entry(cost, ts, strategy = 'Optimal') {
   const btn = node.querySelector('[data-history-restore]');
   btn.dispatch('click');
   assert.deepEqual(restores, [history[0].id]);
+}
+
+// --- CW15 review #3: the oldest row must NOT show "+N lib" hints, since
+//     it has no previous entry to compare against — the delta would be
+//     "vs nothing", which the UI silently suggests is a change.
+{
+  const doc = mkDoc();
+  const onlyEntry = (() => createCalcEntry({
+    cost: 10, strategyName: 'x', ts: 1,
+    pieces: [{ name: 'A', length: 10, width: 1, thickness: 1, quantity: 1 }],
+    activeLibraries: ['HD', 'Scraps'],
+  }))();
+  const node = renderHistoryPanel(doc, { history: [onlyEntry] }, {});
+  const row = node.querySelector('[data-history-row="' + onlyEntry.id + '"]');
+  const hint = row.querySelector('.history-panel-hint');
+  // Either no hint element at all, or an empty one — crucially, no "+2 lib".
+  if (hint) assert.equal(hint.textContent, '', 'no hints on the first-ever entry');
 }
 
 console.log('test-panels: all passed');
