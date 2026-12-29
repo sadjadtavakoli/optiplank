@@ -11,7 +11,10 @@ import { signInWithGoogle, signOut, initAuth, onAuthStateChanged } from './auth.
 import { createStorage } from './storage.js';
 import { createCompoundStorage } from './compound-storage.js';
 import { buildProjectSwitcher, handleSwitcherKey, visibleProjectNames } from './switcher.js';
-import { createCalcEntry, pushCalcEntry } from './history.js';
+import { createCalcEntry, pushCalcEntry, restoreProjectFromEntry } from './history.js';
+import { buildMyStockView } from './stock-view.js';
+import { renderMyStockPanel } from './stock-panel.js';
+import { renderHistoryPanel } from './history-panel.js';
 
 // --- Storage: local-first, cloud mirror is optional and attached on sign-in.
 const localDriver = createStorage(window.localStorage);
@@ -262,6 +265,70 @@ document.addEventListener('keydown', (ev) => {
   }
   if (preventDefault && ev.preventDefault) ev.preventDefault();
   if (action === 'pick' && pickName) openProject(pickName);
+});
+
+// --- CW15: My Stock + History panels wired into the top-bar buttons.
+const mystockMount = document.getElementById('mystock-mount');
+const historyMount = document.getElementById('history-mount');
+const mystockState = { selected: [], search: '' };
+
+async function renderMyStock() {
+  const stocks = [];
+  for (const id of await storage.listStocks()) {
+    const s = await storage.loadStock(id);
+    if (s) stocks.push(s);
+  }
+  const libraries = [];
+  for (const name of await storage.listLibraries()) {
+    const l = await storage.loadLibrary(name);
+    if (l) libraries.push(l);
+  }
+  const view = buildMyStockView({
+    stocks, libraries,
+    selected: mystockState.selected,
+    search: mystockState.search,
+  });
+  const node = renderMyStockPanel(document, view, {
+    selected: mystockState.selected,
+    onToggleLibrary: (name) => {
+      const i = mystockState.selected.indexOf(name);
+      if (i === -1) mystockState.selected = [...mystockState.selected, name];
+      else          mystockState.selected = mystockState.selected.filter(n => n !== name);
+      renderMyStock();
+    },
+    onSearch: (q) => { mystockState.search = q; renderMyStock(); },
+  });
+  mystockMount.innerHTML = '';
+  mystockMount.appendChild(node);
+}
+
+async function renderHistory() {
+  const name = switcherState.current;
+  const project = name ? await storage.loadProject(name) : null;
+  const history = (project && Array.isArray(project.history)) ? project.history : [];
+  const node = renderHistoryPanel(document, { history }, {
+    onRestore: async (entry) => {
+      if (!name || !project) return;
+      const restored = restoreProjectFromEntry(project, entry);
+      await storage.saveProject(name, restored);
+      piecesBody.innerHTML = '';
+      for (const p of restored.pieces) addPieceRow(piecesBody, p);
+      historyMount.hidden = true;
+    },
+  });
+  historyMount.innerHTML = '';
+  historyMount.appendChild(node);
+}
+
+document.getElementById('btn-open-mystock').addEventListener('click', async () => {
+  const willOpen = mystockMount.hidden;
+  mystockMount.hidden = !willOpen;
+  if (willOpen) await renderMyStock();
+});
+document.getElementById('btn-open-history').addEventListener('click', async () => {
+  const willOpen = historyMount.hidden;
+  historyMount.hidden = !willOpen;
+  if (willOpen) await renderHistory();
 });
 
 // --- Stock list save/load ---

@@ -18,14 +18,23 @@
   </header>
 
   <main>
-    <!-- Project management -->
-    <section id="project-bar">
+    <!-- Project management + workbench top bar -->
+    <section id="project-bar" class="workbench-bar">
       <!-- CW12: switcher is rendered by js/switcher.js into this slot. -->
       <div id="project-switcher" class="project-switcher-slot"></div>
       <input type="text" id="project-name" placeholder="Project name">
       <button id="btn-save-project">Save</button>
       <button id="btn-delete-project">Delete</button>
+      <div class="workbench-bar-right">
+        <!-- CW15: open the global stock pool + the project's calc history. -->
+        <button id="btn-open-mystock" type="button">My Stock</button>
+        <button id="btn-open-history" type="button">History</button>
+      </div>
     </section>
+
+    <!-- CW15: panel mounts (filled on open; empty while closed). -->
+    <section id="mystock-mount" class="panel-mount" hidden></section>
+    <section id="history-mount" class="panel-mount" hidden></section>
 
     <!-- Needed Pieces -->
     <section id="needed-pieces-section">
