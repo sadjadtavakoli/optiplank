@@ -328,26 +328,33 @@ document.getElementById('btn-optimize').addEventListener('click', async () => {
   resultsSection.hidden = false;
   resultsSection.scrollIntoView({ behavior: 'smooth' });
 
-  // CW13: record this run on the active project (if there is one). The
-  // cheapest result wins the headline cost; the strategy name goes with it.
+  // CW13: record this run on the active project (if there is one). We
+  // append a history entry and stamp lastCost/lastAt, but we DO NOT touch
+  // project.pieces — "Save Project" stays the only explicit save. If the
+  // project record was deleted in another tab we don't silently re-create
+  // it; we clear the stale switcher reference and skip the write.
   const activeName = switcherState.current;
   if (activeName && Array.isArray(results) && results.length > 0) {
-    const best = results.reduce((a, b) => (a.totalCost <= b.totalCost ? a : b));
-    const entry = createCalcEntry({
-      cost: best.totalCost,
-      strategyName: best.strategyName || best.name || 'Optimal',
-      pieces,
-      activeLibraries: [],
-      activeStocks: [],
-      boardsSummary: `${best.boardsUsed ?? best.bins?.length ?? 0} boards`,
-    });
-    const existing = (await storage.loadProject(activeName)) || { name: activeName, pieces: [] };
-    const withHistory = pushCalcEntry(existing, entry);
-    withHistory.lastCost = best.totalCost;
-    withHistory.lastAt = entry.ts;
-    withHistory.pieces = pieces;
-    await storage.saveProject(activeName, withHistory);
-    await refreshProjectList();
+    const existing = await storage.loadProject(activeName);
+    if (!existing) {
+      switcherState.current = '';
+      await refreshProjectList();
+    } else {
+      const best = results.reduce((a, b) => (a.totalCost <= b.totalCost ? a : b));
+      const entry = createCalcEntry({
+        cost: best.totalCost,
+        strategyName: best.strategyName || best.name || 'Optimal',
+        pieces,
+        activeLibraries: [],
+        activeStocks: [],
+        boardsSummary: `${best.boardsUsed ?? best.bins?.length ?? 0} boards`,
+      });
+      const withHistory = pushCalcEntry(existing, entry);
+      withHistory.lastCost = best.totalCost;
+      withHistory.lastAt = entry.ts;
+      await storage.saveProject(activeName, withHistory);
+      await refreshProjectList();
+    }
   }
 });
 

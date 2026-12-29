@@ -28,19 +28,30 @@ function hashPieces(pieces) {
   return (h >>> 0).toString(16);
 }
 
+// A collision-proof id survives two optimize clicks in the same millisecond.
+// crypto.randomUUID is available in Node 19+ and every browser the app
+// targets; fall back to ts + base36 randomness for ancient runtimes.
+function newEntryId(ts) {
+  if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID();
+  return `${ts}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function createCalcEntry({
-  cost, strategyName, pieces,
+  id, cost, strategyName, pieces,
   activeLibraries = [], activeStocks = [],
   boardsSummary = '', ts,
 } = {}) {
   if (typeof cost !== 'number') throw new Error('cost (number) is required');
   if (typeof strategyName !== 'string' || strategyName === '') throw new Error('strategyName is required');
   if (!Array.isArray(pieces)) throw new Error('pieces (array) is required');
+  if (!Array.isArray(activeLibraries)) throw new Error('activeLibraries must be an array');
+  if (!Array.isArray(activeStocks)) throw new Error('activeStocks must be an array');
   const when = typeof ts === 'number' ? ts : Date.now();
   // Deep-freeze pieces to keep the entry a true snapshot. Storage will
   // JSON-roundtrip them anyway; this just guards in-memory callers.
   const frozenPieces = Object.freeze(pieces.map(p => Object.freeze({ ...p })));
   return Object.freeze({
+    id: typeof id === 'string' && id !== '' ? id : newEntryId(when),
     ts: when,
     cost,
     strategyName,
@@ -86,15 +97,16 @@ export function diffCalcEntries(prev, next) {
 }
 
 // Restore the project's live state to a historical entry. The entry has
-// to actually belong to this project (same ts); callers must have fetched
-// it from project.history. This guards against stale UI references.
+// to actually belong to this project; we match on the entry's id (unique
+// per entry) rather than ts (which can collide for two runs in the same
+// millisecond and quietly rewind to the wrong snapshot).
 export function restoreProjectFromEntry(project, entry) {
-  const hit = (project.history || []).find(e => e.ts === entry.ts);
+  const hit = (project.history || []).find(e => e.id === entry.id);
   if (!hit) throw new Error('entry not in this project history');
   return {
     ...project,
-    pieces: entry.pieces.map(p => ({ ...p })),
-    activeLibraries: [...entry.activeLibraries],
-    activeStocks: [...entry.activeStocks],
+    pieces: hit.pieces.map(p => ({ ...p })),
+    activeLibraries: [...hit.activeLibraries],
+    activeStocks: [...hit.activeStocks],
   };
 }

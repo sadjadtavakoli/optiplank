@@ -157,7 +157,7 @@ import {
   assert.notStrictEqual(before, after, 'pure, returns a new project');
 }
 
-// --- Picking an entry by ts that does NOT belong to the project throws;
+// --- Picking an entry that does NOT belong to the project throws;
 //     the UI shouldn't accidentally restore from a stale reference.
 {
   const entry = createCalcEntry({
@@ -166,6 +166,42 @@ import {
   });
   const project = { name: 'P', pieces: [], history: [] };
   assert.throws(() => restoreProjectFromEntry(project, entry), /not in this project/);
+}
+
+// --- CW13 review #2: two entries with identical ts (same millisecond)
+//     must each round-trip to their OWN snapshot via restore. We match
+//     entries by unique id, not by ts.
+{
+  const e1 = createCalcEntry({
+    cost: 10, strategyName: 'x', ts: 42,
+    pieces: [{ name: 'A', length: 10, width: 1, thickness: 1, quantity: 1 }],
+    activeLibraries: ['HD'],
+  });
+  const e2 = createCalcEntry({
+    cost: 20, strategyName: 'x', ts: 42, // same ts as e1
+    pieces: [{ name: 'B', length: 20, width: 2, thickness: 1, quantity: 2 }],
+    activeLibraries: ['Scraps'],
+  });
+  assert.notEqual(e1.id, e2.id, 'two entries at the same ts still get distinct ids');
+  const project = { name: 'P', pieces: [], history: [e2, e1] };
+  const restored = restoreProjectFromEntry(project, e1);
+  assert.equal(restored.pieces[0].name, 'A', 'restored by the entry we actually passed, not the other one');
+  assert.deepEqual(restored.activeLibraries, ['HD']);
+}
+
+// --- createCalcEntry validates that activeLibraries / activeStocks are
+//     arrays, so a stray string doesn't silently spread into characters.
+{
+  assert.throws(() => createCalcEntry({
+    cost: 1, strategyName: 'x',
+    pieces: [{ name: 'A', length: 1, width: 1, thickness: 1, quantity: 1 }],
+    activeLibraries: 'HD',
+  }), /activeLibraries/);
+  assert.throws(() => createCalcEntry({
+    cost: 1, strategyName: 'x',
+    pieces: [{ name: 'A', length: 1, width: 1, thickness: 1, quantity: 1 }],
+    activeStocks: 's1',
+  }), /activeStocks/);
 }
 
 console.log('test-history: all passed');
