@@ -1,0 +1,154 @@
+// CW12: project switcher. A pure state → DOM render plus a pure
+// search function. No window / document globals here — the host passes
+// its document in, which keeps unit tests fast and the code reusable
+// under JSDOM, Node mock DOMs, and real browsers.
+//
+// Search is case- and diacritic-insensitive via Unicode NFD + combining-
+// mark strip. No stop-word list, no language-specific tables — works for
+// English, Persian, Spanish, French, Vietnamese, etc., and keeps CJK
+// characters as-is (they have no combining marks to strip).
+
+function foldForSearch(s) {
+  return String(s).normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+}
+
+export function searchProjects(projects, query) {
+  const q = foldForSearch((query ?? '').trim());
+  if (q === '') return [...projects];
+  return projects.filter(p => foldForSearch(p.name).includes(q));
+}
+
+function fmtCost(n) {
+  if (typeof n !== 'number' || Number.isNaN(n)) return '';
+  return `$${n.toFixed(2)}`;
+}
+
+// Age helpers: deliberately coarse. The UI needs "today / 2d / 1w", not
+// seconds. Returns '' for missing timestamps so the caller renders nothing.
+function fmtAge(ts, now = Date.now()) {
+  if (typeof ts !== 'number' || Number.isNaN(ts)) return '';
+  const h = (now - ts) / 36e5;
+  if (h < 24) return 'today';
+  const d = Math.floor(h / 24);
+  if (d < 7)  return `${d}d`;
+  if (d < 30) return `${Math.floor(d / 7)}w`;
+  return `${Math.floor(d / 30)}mo`;
+}
+
+function row(doc, project, section, onPick) {
+  const el = doc.createElement('button');
+  el.setAttribute('data-project-row', project.name);
+  el.setAttribute('data-section', section);
+  el.setAttribute('type', 'button');
+  el.className = 'switcher-row' + (section === 'current' ? ' switcher-row-current' : '');
+
+  const name = doc.createElement('span');
+  name.className = 'switcher-row-name';
+  name.textContent = project.name;
+  el.appendChild(name);
+
+  const meta = doc.createElement('span');
+  meta.className = 'switcher-row-meta';
+  const bits = [];
+  if (project.pieces != null) bits.push(`${project.pieces} pieces`);
+  const age = fmtAge(project.lastAt);
+  if (age) bits.push(age);
+  meta.textContent = bits.join(' · ');
+  el.appendChild(meta);
+
+  const cost = doc.createElement('span');
+  cost.className = 'switcher-row-cost';
+  cost.textContent = fmtCost(project.lastCost);
+  el.appendChild(cost);
+
+  el.addEventListener('click', () => onPick(project.name));
+  return el;
+}
+
+export function buildProjectSwitcher(doc, state) {
+  const { current, projects = [], open, search = '',
+          onToggle, onPick, onNew, onSearch } = state;
+
+  const wrap = doc.createElement('div');
+  wrap.className = 'switcher';
+  wrap.setAttribute('data-switcher', 'root');
+
+  // Trigger button (always rendered)
+  const trigger = doc.createElement('button');
+  trigger.setAttribute('type', 'button');
+  trigger.setAttribute('data-switcher-trigger', '');
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  trigger.className = 'switcher-trigger';
+  const label = doc.createElement('span');
+  label.className = 'switcher-trigger-label';
+  label.textContent = 'Project';
+  const name = doc.createElement('span');
+  name.className = 'switcher-trigger-name';
+  name.textContent = current || 'Untitled';
+  const caret = doc.createElement('span');
+  caret.className = 'switcher-trigger-caret';
+  caret.textContent = open ? '\u25B4' : '\u25BE';
+  trigger.appendChild(label);
+  trigger.appendChild(name);
+  trigger.appendChild(caret);
+  trigger.addEventListener('click', () => onToggle && onToggle());
+  wrap.appendChild(trigger);
+
+  if (!open) return wrap;
+
+  // --- Dropdown panel ---
+  const panel = doc.createElement('div');
+  panel.className = 'switcher-panel';
+  panel.setAttribute('role', 'listbox');
+
+  // Search
+  const searchInput = doc.createElement('input');
+  searchInput.setAttribute('type', 'search');
+  searchInput.setAttribute('data-switcher-search', '');
+  searchInput.setAttribute('placeholder', 'Search projects…');
+  searchInput.className = 'switcher-search';
+  searchInput.value = search;
+  searchInput.addEventListener('input', (ev) => {
+    const v = ev && ev.target ? ev.target.value : searchInput.value;
+    onSearch && onSearch(v);
+  });
+  panel.appendChild(searchInput);
+
+  const current_project = current ? projects.find(p => p.name === current) : null;
+  const others = projects.filter(p => p.name !== current);
+  const visible = searchProjects(others, search);
+
+  // Current section
+  if (current_project) {
+    const header = doc.createElement('div');
+    header.className = 'switcher-section-head';
+    header.textContent = 'Current';
+    panel.appendChild(header);
+    panel.appendChild(row(doc, current_project, 'current', onPick || (() => {})));
+  }
+
+  // Recent section
+  if (visible.length > 0) {
+    const header = doc.createElement('div');
+    header.className = 'switcher-section-head';
+    header.textContent = 'Recent';
+    panel.appendChild(header);
+    for (const p of visible) panel.appendChild(row(doc, p, 'recent', onPick || (() => {})));
+  }
+
+  // Footer
+  const footer = doc.createElement('div');
+  footer.className = 'switcher-footer';
+  const newBtn = doc.createElement('button');
+  newBtn.setAttribute('type', 'button');
+  newBtn.setAttribute('data-switcher-new', '');
+  newBtn.className = 'switcher-new';
+  newBtn.textContent = '+ New project';
+  newBtn.addEventListener('click', () => onNew && onNew());
+  footer.appendChild(newBtn);
+  panel.appendChild(footer);
+
+  wrap.appendChild(panel);
+  return wrap;
+}

@@ -10,6 +10,7 @@ import {
 import { signInWithGoogle, signOut, initAuth, onAuthStateChanged } from './auth.js';
 import { createStorage } from './storage.js';
 import { createCompoundStorage } from './compound-storage.js';
+import { buildProjectSwitcher } from './switcher.js';
 
 // --- Storage: local-first, cloud mirror is optional and attached on sign-in.
 const localDriver = createStorage(window.localStorage);
@@ -135,19 +136,58 @@ scanFile.addEventListener('change', async () => {
   scanFile.value = '';
 });
 
-// --- Project save/load ---
-const projectSelect = document.getElementById('project-select');
+// --- Project save/load: CW12 switcher is rendered into #project-switcher.
+const projectSwitcherSlot = document.getElementById('project-switcher');
 const projectName = document.getElementById('project-name');
+
+const switcherState = {
+  current: '',
+  projects: [],
+  open: false,
+  search: '',
+};
+
+async function openProject(name) {
+  if (!name) return;
+  const project = await storage.loadProject(name);
+  if (!project) return;
+  piecesBody.innerHTML = '';
+  for (const p of project.pieces) addPieceRow(piecesBody, p);
+  projectName.value = name;
+  switcherState.current = name;
+  switcherState.open = false;
+  switcherState.search = '';
+  renderSwitcher();
+}
+
+function renderSwitcher() {
+  const node = buildProjectSwitcher(document, {
+    current: switcherState.current,
+    projects: switcherState.projects,
+    open: switcherState.open,
+    search: switcherState.search,
+    onToggle: () => { switcherState.open = !switcherState.open; renderSwitcher(); },
+    onPick: (name) => { openProject(name); },
+    onNew:  () => { switcherState.open = false; switcherState.current = ''; projectName.value = ''; piecesBody.innerHTML = ''; addPieceRow(piecesBody); renderSwitcher(); },
+    onSearch: (q) => { switcherState.search = q; renderSwitcher(); },
+  });
+  projectSwitcherSlot.innerHTML = '';
+  projectSwitcherSlot.appendChild(node);
+}
 
 async function refreshProjectList() {
   const names = await storage.listProjects();
-  projectSelect.innerHTML = '<option value="">— New project —</option>';
+  switcherState.projects = [];
   for (const name of names) {
-    const opt = document.createElement('option');
-    opt.value = name;
-    opt.textContent = name;
-    projectSelect.appendChild(opt);
+    const project = await storage.loadProject(name);
+    switcherState.projects.push({
+      name,
+      pieces: project && Array.isArray(project.pieces) ? project.pieces.length : 0,
+      lastCost: project && project.lastCost,
+      lastAt:   project && project.lastAt,
+    });
   }
+  renderSwitcher();
 }
 
 document.getElementById('btn-save-project').addEventListener('click', async () => {
@@ -156,27 +196,27 @@ document.getElementById('btn-save-project').addEventListener('click', async () =
   const pieces = readPiecesFromTable(piecesBody);
   await storage.saveProject(name, { name, pieces });
   await refreshProjectList();
-  projectSelect.value = name;
-});
-
-projectSelect.addEventListener('change', async () => {
-  const name = projectSelect.value;
-  if (!name) return;
-  const project = await storage.loadProject(name);
-  if (!project) return;
-  piecesBody.innerHTML = '';
-  for (const p of project.pieces) addPieceRow(piecesBody, p);
-  projectName.value = name;
+  switcherState.current = name;
+  renderSwitcher();
 });
 
 document.getElementById('btn-delete-project').addEventListener('click', async () => {
-  const name = projectSelect.value;
+  const name = switcherState.current;
   if (!name) return;
   if (!confirm(`Delete project "${name}"?`)) return;
   await storage.deleteProject(name);
-  await refreshProjectList();
+  switcherState.current = '';
   piecesBody.innerHTML = '';
   projectName.value = '';
+  await refreshProjectList();
+});
+
+// Click-outside closes the dropdown.
+document.addEventListener('click', (ev) => {
+  if (!switcherState.open) return;
+  if (projectSwitcherSlot.contains(ev.target)) return;
+  switcherState.open = false;
+  renderSwitcher();
 });
 
 // --- Stock list save/load ---
