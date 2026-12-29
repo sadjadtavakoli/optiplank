@@ -63,8 +63,21 @@ export function defaultLibraryColor(name) {
   return LIBRARY_PALETTE[hashString(name) % LIBRARY_PALETTE.length];
 }
 
+// Cross-driver safe-name check: a user-chosen name that will become a
+// storage key AND a Firestore doc id. Firestore rejects '/' (would change
+// the path's segment count), '.', '..', and reserved '__…__' ids; our
+// own localStorage prefix scheme is immune to those but still breaks if
+// a name is empty. Centralising here means every save path applies the
+// same rule.
+export function assertValidEntityName(name) {
+  if (typeof name !== 'string' || name.trim() === '') throw new Error('name must be a non-empty string');
+  if (name.includes('/')) throw new Error('name cannot contain "/"');
+  if (name === '.' || name === '..') throw new Error('name cannot be "." or ".."');
+  if (/^__.*__$/.test(name)) throw new Error('name cannot be reserved (__…__)');
+}
+
 export function createLibrary({ name, color } = {}) {
-  if (typeof name !== 'string' || name.trim() === '') throw new Error('name is required (non-empty string)');
+  assertValidEntityName(name);
   const chosen = color ?? defaultLibraryColor(name);
   if (!/^#[0-9a-fA-F]{6}$/.test(chosen)) throw new Error('color must be a 6-digit hex (e.g. #B5651D)');
   return Object.freeze({ name, color: chosen });

@@ -1,3 +1,5 @@
+import { assertValidEntityName } from './models.js';
+
 const PREFIX = 'cutwise_';
 const PROJECT_PREFIX = PREFIX + 'project_';
 const STOCK_PREFIX = PREFIX + 'stock_';
@@ -10,6 +12,7 @@ const LIBRARY_PREFIX = PREFIX + 'library_';
 export function createStorage(localStorage) {
   return {
     saveProject(name, project) {
+      assertValidEntityName(name);
       localStorage.setItem(PROJECT_PREFIX + name, JSON.stringify(project));
     },
 
@@ -34,6 +37,7 @@ export function createStorage(localStorage) {
     },
 
     saveStockList(name, stockList) {
+      assertValidEntityName(name);
       localStorage.setItem(STOCK_PREFIX + name, JSON.stringify(stockList));
     },
 
@@ -83,9 +87,8 @@ export function createStorage(localStorage) {
     },
 
     saveLibrary(library) {
-      if (!library || typeof library.name !== 'string' || library.name.trim() === '') {
-        throw new Error('library.name is required');
-      }
+      if (!library) throw new Error('library is required');
+      assertValidEntityName(library.name);
       localStorage.setItem(LIBRARY_PREFIX + library.name, JSON.stringify(library));
     },
 
@@ -121,33 +124,40 @@ export function createStorage(localStorage) {
     exportAll() {
       const projects = {};
       const stockLists = {};
+      const stocks = {};
+      const libraries = {};
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key.startsWith(PROJECT_PREFIX)) {
+        // Order matters: longer prefixes first so stockitem_ isn't caught by stock_.
+        if (key.startsWith(STOCK_ITEM_PREFIX)) {
+          stocks[key.slice(STOCK_ITEM_PREFIX.length)] = JSON.parse(localStorage.getItem(key));
+        } else if (key.startsWith(LIBRARY_PREFIX)) {
+          libraries[key.slice(LIBRARY_PREFIX.length)] = JSON.parse(localStorage.getItem(key));
+        } else if (key.startsWith(PROJECT_PREFIX)) {
           projects[key.slice(PROJECT_PREFIX.length)] = JSON.parse(localStorage.getItem(key));
         } else if (key.startsWith(STOCK_PREFIX)) {
           stockLists[key.slice(STOCK_PREFIX.length)] = JSON.parse(localStorage.getItem(key));
         }
       }
       const constraints = this.loadConstraints();
-      return JSON.stringify({ projects, stockLists, constraints }, null, 2);
+      return JSON.stringify({ projects, stockLists, stocks, libraries, constraints }, null, 2);
     },
 
     importAll(jsonString) {
       const data = JSON.parse(jsonString);
       if (data.projects) {
-        for (const [name, project] of Object.entries(data.projects)) {
-          this.saveProject(name, project);
-        }
+        for (const [name, project] of Object.entries(data.projects)) this.saveProject(name, project);
       }
       if (data.stockLists) {
-        for (const [name, stockList] of Object.entries(data.stockLists)) {
-          this.saveStockList(name, stockList);
-        }
+        for (const [name, stockList] of Object.entries(data.stockLists)) this.saveStockList(name, stockList);
       }
-      if (data.constraints) {
-        this.saveConstraints(data.constraints);
+      if (data.stocks) {
+        for (const stock of Object.values(data.stocks)) this.saveStock(stock);
       }
+      if (data.libraries) {
+        for (const lib of Object.values(data.libraries)) this.saveLibrary(lib);
+      }
+      if (data.constraints) this.saveConstraints(data.constraints);
     },
   };
 }

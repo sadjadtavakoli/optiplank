@@ -32,11 +32,16 @@ function mkStore() {
   assert.equal(lib.color, '#B5651D');
 }
 {
-  assert.throws(() => createLibrary({}),              /name is required/);
-  assert.throws(() => createLibrary({ name: '' }),    /name is required/);
-  assert.throws(() => createLibrary({ name: '   ' }), /name is required/);
+  assert.throws(() => createLibrary({}),              /name must be/);
+  assert.throws(() => createLibrary({ name: '' }),    /name must be/);
+  assert.throws(() => createLibrary({ name: '   ' }), /name must be/);
   assert.throws(() => createLibrary({ name: 'OK', color: 'red' }), /color must be/);
   assert.throws(() => createLibrary({ name: 'OK', color: '#xyz' }), /color must be/);
+  // Rejects names that would make unsafe Firestore doc paths or localStorage keys.
+  assert.throws(() => createLibrary({ name: 'Workshop/Scrap' }), /cannot contain/);
+  assert.throws(() => createLibrary({ name: '.'  }), /cannot be/);
+  assert.throws(() => createLibrary({ name: '..' }), /cannot be/);
+  assert.throws(() => createLibrary({ name: '__reserved__' }), /reserved/);
 }
 
 // --- Default colours are deterministic per name, so the same library on a
@@ -100,6 +105,33 @@ function mkStore() {
   s.saveLibrary(createLibrary({ name: 'Rockler' }));
   s.deleteLibrary('Rockler');
   assert.equal(s.loadLibrary('Rockler'), null);
+}
+
+// --- Same validation now applies to projects and stock-lists so they
+//     don't hit the same Firestore-doc-id trap at sync time.
+{
+  const s = createStorage(mkStore());
+  assert.throws(() => s.saveProject('Kitchen/Cabinets', { name: 'x', pieces: [] }), /cannot contain/);
+  assert.throws(() => s.saveProject('..', { name: 'x', pieces: [] }), /cannot be/);
+  assert.throws(() => s.saveStockList('Workshop/Scrap', { name: 'x', items: [] }), /cannot contain/);
+}
+
+// --- Export/import now carries global stocks and libraries too.
+{
+  const s = createStorage(mkStore());
+  s.saveProject('P', { name: 'P', pieces: [] });
+  s.saveLibrary(createLibrary({ name: 'HD', color: '#B5651D' }));
+  s.saveStock({ id: 's1', name: '1x4', type: 'dimensional', length: 72, width: 3.5, thickness: 0.75, price: 7.8, quantity: null, onHand: 0, libraries: ['HD'] });
+  const json = s.exportAll();
+  const parsed = JSON.parse(json);
+  assert.ok(parsed.stocks && parsed.stocks.s1, 'stocks exported');
+  assert.ok(parsed.libraries && parsed.libraries.HD, 'libraries exported');
+
+  const s2 = createStorage(mkStore());
+  s2.importAll(json);
+  assert.deepEqual(s2.listLibraries(), ['HD'], 'libraries restored');
+  assert.deepEqual(s2.listStocks(), ['s1'], 'stocks restored');
+  assert.equal(s2.loadLibrary('HD').color, '#B5651D');
 }
 
 console.log('test-libraries: all passed');
