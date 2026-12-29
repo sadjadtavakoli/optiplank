@@ -11,6 +11,7 @@ import { signInWithGoogle, signOut, initAuth, onAuthStateChanged } from './auth.
 import { createStorage } from './storage.js';
 import { createCompoundStorage } from './compound-storage.js';
 import { buildProjectSwitcher, handleSwitcherKey, visibleProjectNames } from './switcher.js';
+import { createCalcEntry, pushCalcEntry } from './history.js';
 
 // --- Storage: local-first, cloud mirror is optional and attached on sign-in.
 const localDriver = createStorage(window.localStorage);
@@ -326,6 +327,28 @@ document.getElementById('btn-optimize').addEventListener('click', async () => {
   renderResults(resultsContainer, results);
   resultsSection.hidden = false;
   resultsSection.scrollIntoView({ behavior: 'smooth' });
+
+  // CW13: record this run on the active project (if there is one). The
+  // cheapest result wins the headline cost; the strategy name goes with it.
+  const activeName = switcherState.current;
+  if (activeName && Array.isArray(results) && results.length > 0) {
+    const best = results.reduce((a, b) => (a.totalCost <= b.totalCost ? a : b));
+    const entry = createCalcEntry({
+      cost: best.totalCost,
+      strategyName: best.strategyName || best.name || 'Optimal',
+      pieces,
+      activeLibraries: [],
+      activeStocks: [],
+      boardsSummary: `${best.boardsUsed ?? best.bins?.length ?? 0} boards`,
+    });
+    const existing = (await storage.loadProject(activeName)) || { name: activeName, pieces: [] };
+    const withHistory = pushCalcEntry(existing, entry);
+    withHistory.lastCost = best.totalCost;
+    withHistory.lastAt = entry.ts;
+    withHistory.pieces = pieces;
+    await storage.saveProject(activeName, withHistory);
+    await refreshProjectList();
+  }
 });
 
 // --- Import/Export ---
