@@ -67,6 +67,23 @@ export function createCompoundStorage(primary, secondary) {
         }
       }
     }
+    // CW11: libraries. Defensive like the stocks leg.
+    if (typeof primary.listLibraries === 'function' && typeof sec.listLibraries === 'function') {
+      const localLibs = await primary.listLibraries();
+      let remoteLibs = [];
+      try { remoteLibs = await sec.listLibraries(); } catch (e) { console.warn('cloud listLibraries failed:', e); remoteLibs = null; }
+      if (remoteLibs !== null) {
+        const localSet = new Set(localLibs);
+        for (const name of remoteLibs) {
+          if (!localSet.has(name)) {
+            try { await primary.saveLibrary(await sec.loadLibrary(name)); } catch (e) { console.warn('pull library failed:', e); }
+          }
+        }
+        for (const name of localLibs) {
+          try { await sec.saveLibrary(await primary.loadLibrary(name)); } catch (e) { console.warn('push library failed:', e); }
+        }
+      }
+    }
     // Constraints: local is canonical, push to remote.
     const localC = await primary.loadConstraints();
     if (localC) {
@@ -102,6 +119,22 @@ export function createCompoundStorage(primary, secondary) {
     },
     async listStockLists() {
       return await primary.listStockLists();
+    },
+
+    // CW11: libraries. Writes mirror best-effort; reads come from primary.
+    async saveLibrary(library) {
+      await primary.saveLibrary(library);
+      mirror('saveLibrary', [library]);
+    },
+    async loadLibrary(name) {
+      return await primary.loadLibrary(name);
+    },
+    async deleteLibrary(name) {
+      await primary.deleteLibrary(name);
+      mirror('deleteLibrary', [name]);
+    },
+    async listLibraries() {
+      return await primary.listLibraries();
     },
 
     // CW10: global stocks. Writes mirror best-effort; reads come from primary.

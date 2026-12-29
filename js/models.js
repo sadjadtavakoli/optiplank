@@ -42,3 +42,30 @@ export function createStock({ id, libraries = [], ...rest } = {}) {
 export function createConstraints(overrides = {}) {
   return Object.freeze({ ...DEFAULT_CONSTRAINTS, ...overrides });
 }
+
+// CW11: a Library is the display face of a stock tag — a colour swatch
+// and (someday) icons, pinned-ness, etc. Its name IS its id; the same
+// string in Stock.libraries names the library. Colours default to a
+// deterministic hash of the name so two devices without sync still
+// agree.
+const LIBRARY_PALETTE = [
+  '#B5651D', '#4A6D3A', '#8A2B2B', '#1F6F8B', '#6D4C93',
+  '#C87533', '#2F6D5B', '#8E5572', '#7A5C3A', '#3C5A99',
+];
+
+function hashString(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+export function defaultLibraryColor(name) {
+  return LIBRARY_PALETTE[hashString(name) % LIBRARY_PALETTE.length];
+}
+
+export function createLibrary({ name, color } = {}) {
+  if (typeof name !== 'string' || name.trim() === '') throw new Error('name is required (non-empty string)');
+  const chosen = color ?? defaultLibraryColor(name);
+  if (!/^#[0-9a-fA-F]{6}$/.test(chosen)) throw new Error('color must be a 6-digit hex (e.g. #B5651D)');
+  return Object.freeze({ name, color: chosen });
+}

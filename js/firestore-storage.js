@@ -76,6 +76,35 @@ export function createFirestoreStorage(userId) {
       return snap.docs.map(d => d.id);
     },
 
+    async saveLibrary(library) {
+      if (!library || typeof library.name !== 'string' || library.name.trim() === '') {
+        throw new Error('library.name is required');
+      }
+      const { setDoc } = await import('firebase/firestore');
+      const ref = await docRef(`${basePath}/libraries/${library.name}`);
+      await setDoc(ref, library);
+    },
+
+    async loadLibrary(name) {
+      const { getDoc } = await import('firebase/firestore');
+      const ref = await docRef(`${basePath}/libraries/${name}`);
+      const snap = await getDoc(ref);
+      return snap.exists() ? snap.data() : null;
+    },
+
+    async deleteLibrary(name) {
+      const { deleteDoc } = await import('firebase/firestore');
+      const ref = await docRef(`${basePath}/libraries/${name}`);
+      await deleteDoc(ref);
+    },
+
+    async listLibraries() {
+      const { getDocs } = await import('firebase/firestore');
+      const col = await collectionRef(`${basePath}/libraries`);
+      const snap = await getDocs(col);
+      return snap.docs.map(d => d.id);
+    },
+
     async saveStock(stock) {
       if (!stock || stock.id == null) throw new Error('stock.id is required');
       const { setDoc } = await import('firebase/firestore');

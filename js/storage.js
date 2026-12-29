@@ -4,6 +4,8 @@ const STOCK_PREFIX = PREFIX + 'stock_';
 const CONSTRAINTS_KEY = PREFIX + 'constraints';
 // CW10: individual stocks (not stock-lists) live under this prefix.
 const STOCK_ITEM_PREFIX = PREFIX + 'stockitem_';
+// CW11: libraries (name + color).
+const LIBRARY_PREFIX = PREFIX + 'library_';
 
 export function createStorage(localStorage) {
   return {
@@ -78,6 +80,33 @@ export function createStorage(localStorage) {
         }
       }
       return ids;
+    },
+
+    saveLibrary(library) {
+      if (!library || typeof library.name !== 'string' || library.name.trim() === '') {
+        throw new Error('library.name is required');
+      }
+      localStorage.setItem(LIBRARY_PREFIX + library.name, JSON.stringify(library));
+    },
+
+    loadLibrary(name) {
+      const data = localStorage.getItem(LIBRARY_PREFIX + name);
+      return data ? JSON.parse(data) : null;
+    },
+
+    deleteLibrary(name) {
+      localStorage.removeItem(LIBRARY_PREFIX + name);
+    },
+
+    listLibraries() {
+      const names = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(LIBRARY_PREFIX)) {
+          names.push(key.slice(LIBRARY_PREFIX.length));
+        }
+      }
+      return names;
     },
 
     saveConstraints(constraints) {

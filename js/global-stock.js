@@ -11,7 +11,7 @@
 //     are saved, so a crash halfway leaves work for the next run
 //     without losing data or duplicating ids
 
-import { createStock } from './models.js';
+import { createStock, createLibrary } from './models.js';
 
 // A collision-proof content key: JSON-encoded tuple, so control chars
 // in field values can't shift one field into another.
@@ -124,6 +124,13 @@ export async function migrateToGlobalStock(storage, { idGen } = {}) {
         byContent.set(key, fresh);
         stocksCreated++;
       }
+    }
+
+    // CW11: ensure a Library entity exists for this list's name, but
+    // don't clobber a user-customised one.
+    if (typeof storage.loadLibrary === 'function') {
+      const existing = await storage.loadLibrary(listName);
+      if (!existing) await storage.saveLibrary(createLibrary({ name: listName }));
     }
 
     // Per-list delete: interruption leaves remaining lists but never
