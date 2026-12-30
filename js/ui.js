@@ -380,15 +380,17 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
     row.appendChild(price);
     shop.appendChild(row);
   }
-  // Overage/kerf: the difference between the hero cost and the raw sum,
-  // if any. The optimizer may price boards differently from the stock list
-  // (e.g. with blade/overage baked in), so show the delta explicitly.
+  // The optimizer's board price may round differently from (stock.price
+  // x count) — show the delta as a neutral "Rounding adjustment" line
+  // so the shopping-list subtotal reconciles to the hero cost. We used
+  // to call this "Blade + overage", which implied a specific kerf/
+  // overage allowance the number doesn't actually represent.
   const overage = Math.max(0, +(current.totalCost - subtotal).toFixed(2));
   if (overage > 0) {
     const row = document.createElement('div');
     row.className = 'shopping-list-overage';
     const name = document.createElement('span');
-    name.textContent = 'Blade + overage';
+    name.textContent = 'Rounding adjustment';
     const amt  = document.createElement('span');
     amt.className = 'amount num';
     amt.textContent = fmtMoney(overage);

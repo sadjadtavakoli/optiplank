@@ -74,6 +74,15 @@ function showView(name) {
     const views = (el.getAttribute('data-topbar-views') || '').split(/\s+/);
     el.hidden = !views.includes(name);
   }
+  // The scanner preview is one shared element, triggered from either
+  // the workbench or My Stock. Switching views should clear a leftover
+  // preview / error status so the next pane doesn't inherit it.
+  const sp = document.getElementById('scan-preview');
+  const si = document.getElementById('scan-image');
+  const ss = document.getElementById('scan-status');
+  if (sp) sp.hidden = true;
+  if (ss) { ss.textContent = ''; ss.className = ''; }
+  if (si) si.removeAttribute('src');
 }
 
 // ---- Auth UI ----------------------------------------------------------
@@ -89,7 +98,11 @@ $('btn-google-sign-in').addEventListener('click', async () => {
 $('btn-modal-cancel').addEventListener('click', (e) => { e.preventDefault(); hideSignInModal(); });
 $('btn-sign-out').addEventListener('click', async (e) => { e.preventDefault(); await signOut(); });
 
+let lastAuthUid = undefined; // undefined = pre-auth; null = signed-out; string = user uid
 async function handleAuthStateChanged(user) {
+  const uid = user ? user.uid : null;
+  const principalChanged = lastAuthUid !== undefined && lastAuthUid !== uid;
+  lastAuthUid = uid;
   if (user) {
     const { createFirestoreStorage } = await import('./firestore-storage.js');
     await storage.setSecondary(createFirestoreStorage(user.uid));
@@ -107,6 +120,26 @@ async function handleAuthStateChanged(user) {
     userAvatar.removeAttribute('src');
     userName.textContent = '';
     $('btn-sign-in').hidden = false;
+  }
+  // On a principal change (sign-out, or sign-in as a different user),
+  // Alice's project name must not stay in the switcher trigger — the
+  // new principal may not even have that project, so openProject would
+  // silently load-null. Clear the per-project UI the same way onDelete
+  // does when the active project is removed.
+  if (principalChanged) {
+    await flushPendingAutosave();
+    switcherState.current = '';
+    switcherState.open = false;
+    switcherState.search = '';
+    switcherState.highlighted = 0;
+    piecesBody.innerHTML = '';
+    activeLibraries = [];
+    historyState.activeIndex = 0;
+    resultsSection.hidden = true;
+    emptyResults.hidden = false;
+    if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
+    if (autosaveNote) autosaveNote.textContent = '';
+    updatePiecesEmptyState();
   }
   await refreshProjectList();
   await reloadStockPool();
@@ -308,7 +341,10 @@ async function openProject(name) {
   isLoadingProject = true;
   try {
     piecesBody.innerHTML = '';
-    for (const p of project.pieces) addPieceRow(piecesBody, p);
+    // Default to [] so a stored project with no `pieces` key (older
+    // record, partial Firestore read, hand-edited import) doesn't throw
+    // and leave switcherState half-updated below.
+    for (const p of (project.pieces || [])) addPieceRow(piecesBody, p);
   } finally {
     isLoadingProject = false;
   }
@@ -319,6 +355,13 @@ async function openProject(name) {
   // Restore activeLibraries (used for library-chip filter state).
   activeLibraries = Array.isArray(project.activeLibraries) ? [...project.activeLibraries] : [];
   historyState.activeIndex = 0; // land on the newest entry in the new project
+  // Reload the stock pool so reloadStockPool's prune step can drop any
+  // name from activeLibraries that is no longer a live library (another
+  // tab or device may have deleted it since this project was saved).
+  // Without this, the chip stays visibly ticked and Calculate alerts
+  // "No stock in the selected libraries" with no chip for the user to
+  // clear.
+  try { await reloadStockPool(); } catch (e) { console.warn('reloadStockPool on openProject failed:', e); }
   renderSwitcher();
   renderInlineStock();
   updatePiecesEmptyState();
@@ -527,11 +570,14 @@ piecesBody.addEventListener('input', autosaveSoon);
 
 // If there's no current project when the user types pieces, materialise
 // one as "Untitled" on first calculate. The *entire* check-then-create
-// sits under a registry-level lock — including the switcherState.current
-// short-circuit — so two rapid Calculates can't both see current='',
-// both pass the gate, and both end up creating a new project.
+// (including the switcherState.current short-circuit) sits under a
+// single serialising lock keyed to the creation step — NOT a global
+// registry lock, so it does not serialise against per-project autosave
+// or openProject on other names. Its only job is to keep two very
+// rapid Calculates from both passing the "current===''" gate and
+// creating two Untitled projects.
 async function ensureProject() {
-  const candidate = await withProjectLock('__new-project__', async () => {
+  const candidate = await withProjectLock('__create-untitled__', async () => {
     // Re-check inside the lock. Click 1 already set switcherState.current
     // before releasing; click 2 sees it here and returns the same name.
     if (switcherState.current) return switcherState.current;
@@ -802,18 +848,31 @@ btnOptimize.addEventListener('click', async () => {
   const activeLibrariesSnapshot = [...activeLibraries];
 
   const rawConstraints = readConstraints();
-  const pieces = piecesSnapshot.map(p => createNeededPiece(p));
-  // Carry id + libraries through so the diagram can render the library
-  // pill and the shopping list can tell apart own vs bought stock.
-  const stock = filtered.map(s => createStockItem({
-    name: s.name, type: s.type, length: s.length, width: s.width,
-    thickness: s.thickness, price: s.price, quantity: s.quantity, onHand: s.onHand || 0,
-    id: s.id, libraries: s.libraries || [],
-  }));
-  const constraints = createConstraints(rawConstraints);
-
-  await storage.saveConstraints(constraints);
-  const results = optimize(pieces, stock, constraints);
+  let pieces;
+  let stock;
+  let constraints;
+  let results;
+  try {
+    pieces = piecesSnapshot.map(p => createNeededPiece(p));
+    // Carry id + libraries through so the diagram can render the library
+    // pill and the shopping list can tell apart own vs bought stock.
+    stock = filtered.map(s => createStockItem({
+      name: s.name, type: s.type, length: s.length, width: s.width,
+      thickness: s.thickness, price: s.price, quantity: s.quantity, onHand: s.onHand || 0,
+      id: s.id, libraries: s.libraries || [],
+    }));
+    constraints = createConstraints(rawConstraints);
+    await storage.saveConstraints(constraints);
+    results = optimize(pieces, stock, constraints);
+  } catch (err) {
+    // createNeededPiece / createStockItem validate (positive length /
+    // width / thickness, numeric price), and optimize can throw on an
+    // internal invariant; without a visible error, the handler would
+    // silently reject with no plan and no explanation.
+    console.error('Calculate error:', err);
+    alert(`Couldn't compute a plan: ${err && err.message ? err.message : err}`);
+    return;
+  }
 
   function paintSolution(idx) {
     renderResults(resultsContainer, results, {

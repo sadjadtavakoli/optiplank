@@ -172,8 +172,14 @@ export function renderHistoryPanel(doc, state, handlers = {}) {
     note.className = 'history-row-note';
     if (prev) {
       if (diff.piecesChanged) note.textContent = 'pieces changed';
-      else if (diff.librariesAdded.length) note.textContent = `+ added ${diff.librariesAdded.length} library`;
-      else if (diff.librariesRemoved.length) note.textContent = `− removed ${diff.librariesRemoved.length} library`;
+      else if (diff.librariesAdded.length) {
+        const n = diff.librariesAdded.length;
+        note.textContent = `+ added ${n} ${n === 1 ? 'library' : 'libraries'}`;
+      }
+      else if (diff.librariesRemoved.length) {
+        const n = diff.librariesRemoved.length;
+        note.textContent = `− removed ${n} ${n === 1 ? 'library' : 'libraries'}`;
+      }
       else note.textContent = entry.strategyName || '';
     } else {
       note.textContent = 'first calc';
