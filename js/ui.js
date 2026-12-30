@@ -277,7 +277,7 @@ export function renderResultCard(doc, result, index) {
 // solution tabs, board strips, shopping list). Callers pass a container,
 // but we read specific mount points off document for the rich layout. If
 // those mounts aren't there (tests), we fall back to the legacy cards.
-export function renderResults(container, results, { activeIndex = 0, onPickSolution } = {}) {
+export function renderResults(container, results, { activeIndex = 0, onPickSolution, activeLibraries } = {}) {
   const hero  = document.getElementById('cost-hero');
   const tabs  = document.getElementById('solution-tabs');
   const diag  = document.getElementById('board-diagrams');
@@ -356,7 +356,7 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
 
   // Board diagrams
   while (diag.firstChild) diag.removeChild(diag.firstChild);
-  renderBoardStrips(diag, current.boards || []);
+  renderBoardStrips(diag, current.boards || [], activeLibraries);
 
   // Shopping list
   while (shop.firstChild) shop.removeChild(shop.firstChild);

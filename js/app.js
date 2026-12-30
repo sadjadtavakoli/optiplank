@@ -94,14 +94,17 @@ async function handleAuthStateChanged(user) {
     const { createFirestoreStorage } = await import('./firestore-storage.js');
     await storage.setSecondary(createFirestoreStorage(user.uid));
     hideSignInModal();
-    userAvatar.src = user.photoURL || '';
+    if (user.photoURL) userAvatar.src = user.photoURL;
+    else userAvatar.removeAttribute('src');
     userName.textContent = user.displayName || user.email || 'User';
     userIndicator.hidden = false;
     $('btn-sign-in').hidden = true;
   } else {
     await storage.setSecondary(null);
     userIndicator.hidden = true;
-    userAvatar.src = '';
+    // removeAttribute, not src=''. An empty src resolves to the page URL
+    // in Chrome/Safari, firing a request + a broken-image placeholder.
+    userAvatar.removeAttribute('src');
     userName.textContent = '';
     $('btn-sign-in').hidden = false;
   }
@@ -297,8 +300,18 @@ async function openProject(name) {
   const project = await storage.loadProject(name);
   if (myCall !== openSeq) return; // a newer openProject has taken over
   if (!project) return;
-  piecesBody.innerHTML = '';
-  for (const p of project.pieces) addPieceRow(piecesBody, p);
+  // Suspend autosave while we rebuild piecesBody. addPieceRow dispatches
+  // pieces-changed per row, which would otherwise schedule a 500 ms
+  // debounced write of the just-loaded project back to storage, AND
+  // overwrite the 'auto-saved' label with 'auto-saved just now' for
+  // content that didn't actually change.
+  isLoadingProject = true;
+  try {
+    piecesBody.innerHTML = '';
+    for (const p of project.pieces) addPieceRow(piecesBody, p);
+  } finally {
+    isLoadingProject = false;
+  }
   switcherState.current = name;
   switcherState.open = false;
   switcherState.search = '';
@@ -313,6 +326,12 @@ async function openProject(name) {
   if (autosaveNote) autosaveNote.textContent = 'auto-saved';
   resultsSection.hidden = true;
   emptyResults.hidden = false;
+  // Re-render whatever view is currently showing so its per-project
+  // panel (history timeline, My Stock crumbs) reflects the new project
+  // instead of continuing to show the old one under a new breadcrumb.
+  const view = body.getAttribute('data-view');
+  if (view === 'history') renderHistoryView();
+  else if (view === 'mystock') renderMyStock();
 }
 
 function renderSwitcher() {
@@ -345,6 +364,11 @@ function renderSwitcher() {
       emptyResults.hidden = false;
       if (autosaveNote) autosaveNote.textContent = '';
       renderSwitcher();
+      // Mirror openProject: re-render the per-project view so a user in
+      // History doesn't keep seeing the previous project's entries.
+      const v = body.getAttribute('data-view');
+      if (v === 'history') renderHistoryView();
+      else if (v === 'mystock') renderMyStock();
       renderInlineStock();
       updatePiecesEmptyState();
       if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
@@ -372,6 +396,9 @@ function renderSwitcher() {
         updatePiecesEmptyState();
         if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
         if (autosaveNote) autosaveNote.textContent = '';
+        const v = body.getAttribute('data-view');
+        if (v === 'history') renderHistoryView();
+        else if (v === 'mystock') renderMyStock();
       }
       await refreshProjectList();
     },
@@ -457,7 +484,12 @@ function stampAutosave() {
   }, 10000);
 }
 let autosaveTimer = null;
+// Set true while openProject is swapping piecesBody from storage, so
+// the per-row 'pieces-changed' events it dispatches don't schedule a
+// redundant autosave of content that just came from disk.
+let isLoadingProject = false;
 function autosaveSoon() {
+  if (isLoadingProject) return;
   if (autosaveTimer) clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => {
     // Null the id as the first thing the callback does, so after the
@@ -784,7 +816,11 @@ btnOptimize.addEventListener('click', async () => {
   const results = optimize(pieces, stock, constraints);
 
   function paintSolution(idx) {
-    renderResults(resultsContainer, results, { activeIndex: idx, onPickSolution: paintSolution });
+    renderResults(resultsContainer, results, {
+      activeIndex: idx,
+      onPickSolution: paintSolution,
+      activeLibraries: activeLibrariesSnapshot,
+    });
   }
   paintSolution(0);
   // renderResults flips sect/empty visibility based on results.length,
@@ -806,9 +842,14 @@ btnOptimize.addEventListener('click', async () => {
   // thinking the plan was saved when it wasn't. We show the results
   // regardless — they're a pure in-memory render — but we surface a
   // visible error on the persistence failure.
+  // Only create/mutate the project when we actually produced a plan.
+  // A click that returns zero results (e.g. every piece bigger than every
+  // stock) would otherwise still materialise an 'Untitled' project and
+  // show it in the switcher despite no history entry.
+  if (!Array.isArray(results) || results.length === 0) return;
   try {
     const activeName = await ensureProject();
-    if (activeName && Array.isArray(results) && results.length > 0) {
+    if (activeName) {
       await withProjectLock(activeName, async () => {
         const existing = await storage.loadProject(activeName);
         if (!existing) return;
@@ -824,11 +865,13 @@ btnOptimize.addEventListener('click', async () => {
         const withHistory = pushCalcEntry(existing, entry);
         withHistory.lastCost = best.totalCost;
         withHistory.lastAt = entry.ts;
-        // Use the snapshot, not a fresh read: the user could have edited
-        // piecesBody while optimize was running, and that edit shouldn't
-        // silently become part of the just-recorded calculation.
-        withHistory.pieces = piecesSnapshot;
-        withHistory.activeLibraries = activeLibrariesSnapshot;
+        // Do NOT overwrite withHistory.pieces / .activeLibraries with the
+        // pre-optimize snapshot. withProjectLock queues this write *after*
+        // any pending autosave, so `existing` already carries the user's
+        // current edits; clobbering those fields with the snapshot would
+        // silently roll back anything typed while optimize was running.
+        // The snapshot is still preserved on entry.pieces /
+        // entry.activeLibraries inside the history entry itself.
         await storage.saveProject(activeName, withHistory);
       });
       await refreshProjectList();

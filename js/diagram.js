@@ -12,7 +12,12 @@ import { isFreeStock } from './models.js';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const WOOD_PALETTE = ['#D9BE94', '#C4A574', '#A58050', '#E8DCC2'];
-const SCRAP_FILL = 'rgba(181, 101, 29, 0.65)';
+const SCRAP_FILL     = 'rgba(181, 101, 29, 0.65)';
+// Own-board scrap uses a lighter variant of the own tone so the trailing
+// scrap doesn't paint the same colour as the used pieces — otherwise a
+// partially-used own board renders as one unbroken OWN_FILL rectangle
+// with no visual boundary between used and leftover length.
+const SCRAP_FILL_OWN = 'rgba(165, 128, 80, 0.30)';
 const OWN_FILL   = '#A58050';
 const PAPER      = '#FBF7EF';
 const PAPER_OWN  = '#F0F5EA';
@@ -35,10 +40,19 @@ function isOwnBoard(board) {
   return board ? isFreeStock(board.stock) : false;
 }
 
-function boardLibraryTag(board) {
+// Pick which library to show when a stock belongs to several. Prefer one
+// that is in the current workbench filter (activeLibraries) so the chip
+// the user just clicked is the one that gets echoed on the board card;
+// otherwise fall back to the first library on the stock.
+function boardLibraryTag(board, activeLibraries) {
   const libs = board.stock && board.stock.libraries;
-  if (Array.isArray(libs) && libs.length > 0) return libs[0];
-  return '';
+  if (!Array.isArray(libs) || libs.length === 0) return '';
+  if (Array.isArray(activeLibraries) && activeLibraries.length > 0) {
+    for (const name of activeLibraries) {
+      if (libs.includes(name)) return name;
+    }
+  }
+  return libs[0];
 }
 
 // Layout a single board along its length. This is a projection, not a
@@ -111,7 +125,7 @@ function wordInitials(name) {
   return name.slice(0, 2).toUpperCase();
 }
 
-export function renderBoardStrips(container, boards) {
+export function renderBoardStrips(container, boards, activeLibraries) {
   if (!container) return;
   while (container.firstChild) container.removeChild(container.firstChild);
   if (!boards || boards.length === 0) return;
@@ -146,7 +160,7 @@ export function renderBoardStrips(container, boards) {
     const headLeft = document.createElement('span');
     const name = (board.stock && board.stock.name) || 'Stock';
     const lenStr = (board.stock && board.stock.length) ? `${board.stock.length}"` : '';
-    const libTag = boardLibraryTag(board);
+    const libTag = boardLibraryTag(board, activeLibraries);
     headLeft.appendChild((() => {
       const strong = document.createElement('strong');
       strong.textContent = `Board ${idx + 1}`;
@@ -247,7 +261,7 @@ export function renderBoardStrips(container, boards) {
       scrap.setAttribute('y', '0');
       scrap.setAttribute('width', String(svgW - used));
       scrap.setAttribute('height', String(SVG_H));
-      scrap.setAttribute('fill', own ? OWN_FILL : SCRAP_FILL);
+      scrap.setAttribute('fill', own ? SCRAP_FILL_OWN : SCRAP_FILL);
       svg.appendChild(scrap);
       // If not own, label "scrap".
       if (!own && (svgW - used) > 42) {
