@@ -26,9 +26,14 @@ function fmtDelta(n) {
 function fmtWhen(ts, now = Date.now()) {
   if (typeof ts !== 'number') return '';
   const d = new Date(ts);
-  const sameDay = new Date(now).toDateString() === d.toDateString();
-  const yesterday = new Date(now - 24 * 36e5);
-  const sameYday = yesterday.toDateString() === d.toDateString();
+  // Compute yesterday via calendar arithmetic on the local date, not a
+  // fixed 24 h subtraction — a fall-back DST day is 25 h long, a spring-
+  // forward day is 23 h, so `now - 86 400 000` can land on today or the
+  // day before yesterday and mislabel entries.
+  const nowD = new Date(now);
+  const yD = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate() - 1);
+  const sameDay = nowD.toDateString() === d.toDateString();
+  const sameYday = yD.toDateString() === d.toDateString();
   const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   if (sameDay) return `Today · ${timeStr}`;
   if (sameYday) return `Yesterday · ${timeStr}`;

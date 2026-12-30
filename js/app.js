@@ -142,6 +142,7 @@ async function handleAuthStateChanged(user) {
     resultsSection.hidden = true;
     emptyResults.hidden = false;
     if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
+    clearAutosaveStamp();
     if (autosaveNote) autosaveNote.textContent = '';
     updatePiecesEmptyState();
   }
@@ -337,6 +338,10 @@ scanFile.addEventListener('change', async () => {
       onHand: 0,
       libraries: scanLibs,
     });
+    // Supersession check BEFORE the persistence call — the whole point
+    // of scanSeq is to prevent a superseded OCR from saving a duplicate
+    // stock, so the guard has to be upstream of saveStock, not after.
+    if (myScan !== scanSeq) return;
     await storage.saveStock(stock);
     if (myScan !== scanSeq) return;
   } catch (e) {
@@ -437,7 +442,10 @@ async function openProject(name) {
   updatePiecesEmptyState();
   if (topBreadcrumbProject) topBreadcrumbProject.textContent = name;
   // Don't claim 'auto-saved' on load — nothing has been saved. Stay
-  // blank until the first real write runs stampAutosave().
+  // blank until the first real write runs stampAutosave(). Also
+  // cancel any decay timer armed against the previous project so it
+  // can't fire later and paint 'auto-saved' here by accident.
+  clearAutosaveStamp();
   if (autosaveNote) autosaveNote.textContent = '';
   resultsSection.hidden = true;
   emptyResults.hidden = false;
@@ -464,6 +472,12 @@ function renderSwitcher() {
     onToggle: () => { switcherState.open = !switcherState.open; switcherState.highlighted = 0; renderSwitcher(); },
     onPick:   (name) => { openProject(name); },
     onNew:    async () => {
+      // Bump openSeq so an in-flight openProject whose loadProject is
+      // still pending bails out when it resolves, instead of writing its
+      // project into piecesBody after onNew has already cleared it.
+      // Without this, "click Recent A → + New" while A is still loading
+      // lands the user back on A.
+      ++openSeq;
       // Same flush-before-state-swap as openProject: a pending autosave
       // against the previous project must land before we clear it.
       await flushPendingAutosave();
@@ -477,6 +491,7 @@ function renderSwitcher() {
       // list stay visible under the new project's empty pieces table.
       resultsSection.hidden = true;
       emptyResults.hidden = false;
+      clearAutosaveStamp();
       if (autosaveNote) autosaveNote.textContent = '';
       renderSwitcher();
       // Mirror openProject: re-render the per-project view so a user in
@@ -502,6 +517,7 @@ function renderSwitcher() {
         return;
       }
       if (switcherState.current === name) {
+        ++openSeq; // cancel any in-flight openProject on the deleted name
         switcherState.current = '';
         piecesBody.innerHTML = '';
         activeLibraries = [];
@@ -510,6 +526,7 @@ function renderSwitcher() {
         emptyResults.hidden = false;
         updatePiecesEmptyState();
         if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
+        clearAutosaveStamp();
         if (autosaveNote) autosaveNote.textContent = '';
         const v = body.getAttribute('data-view');
         if (v === 'history') renderHistoryView();
@@ -590,6 +607,16 @@ async function autosaveProject() {
 // "auto-saved just now" decays to "auto-saved" after 10 s so a user who
 // comes back to the tab 30 min later doesn't see the stale "just now".
 let autosaveStampTimer = null;
+// Cancel any in-flight stamp timer. Call from every state swap that
+// clears autosaveNote (openProject, onNew, onDelete, principal change)
+// so a stamp armed against the outgoing project can't fire later and
+// paint 'auto-saved' over a different project that was never saved.
+function clearAutosaveStamp() {
+  if (autosaveStampTimer) {
+    clearTimeout(autosaveStampTimer);
+    autosaveStampTimer = null;
+  }
+}
 function stampAutosave() {
   if (!autosaveNote) return;
   autosaveNote.textContent = 'auto-saved just now';
@@ -799,6 +826,7 @@ function renderMyStock() {
       else          mystockState.selected = mystockState.selected.filter(n => n !== name);
       renderMyStock();
     },
+    onClearFilters: () => { mystockState.selected = []; renderMyStock(); },
     onSearch: (q) => { mystockState.search = q; renderMyStock(); },
     onDeleteStock: async (s) => {
       if (!confirm(`Delete "${s.name}" from your stock?`)) return;
@@ -944,7 +972,6 @@ btnOptimize.addEventListener('click', async () => {
       id: s.id, libraries: s.libraries || [],
     }));
     constraints = createConstraints(rawConstraints);
-    await storage.saveConstraints(constraints);
     results = optimize(pieces, stock, constraints);
   } catch (err) {
     // createNeededPiece / createStockItem validate (positive length /
@@ -954,6 +981,14 @@ btnOptimize.addEventListener('click', async () => {
     console.error('Calculate error:', err);
     alert(`Couldn't compute a plan: ${err && err.message ? err.message : err}`);
     return;
+  }
+  // Persist constraints separately so a storage failure here (quota,
+  // offline, perms) doesn't surface as "Couldn't compute a plan" —
+  // the compute already succeeded.
+  try {
+    await storage.saveConstraints(constraints);
+  } catch (err) {
+    console.warn('saveConstraints failed:', err);
   }
 
   function paintSolution(idx) {

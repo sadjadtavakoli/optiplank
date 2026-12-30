@@ -32,7 +32,7 @@ function safeDim(v) {
 export function renderMyStockPanel(doc, view, handlers = {}) {
   const { selected = [], search = '' } = handlers;
   const sel = new Set((selected || []).map(x => String(x).normalize('NFC')));
-  const { onToggleLibrary, onSearch, onStockClick, onDeleteStock, onAddStock, onScanStock } = handlers;
+  const { onToggleLibrary, onSearch, onStockClick, onDeleteStock, onAddStock, onScanStock, onClearFilters } = handlers;
 
   // Small wrapper so an unhandled throw from a host handler (prompt-based
   // flows that call createStock can reject with a validation error, and
@@ -75,7 +75,13 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   clearLink.style.fontSize = '12px';
   clearLink.addEventListener('click', (ev) => {
     ev.preventDefault();
-    for (const name of selected) onToggleLibrary && onToggleLibrary(name);
+    // Prefer a single batched reset — toggling each selection
+    // individually triggers one full DOM rebuild per library (N for N
+    // chips), which stalls the UI when the user has many libraries
+    // selected. Host apps that didn't supply onClearFilters fall back
+    // to the per-item toggle so this remains a drop-in change.
+    if (typeof onClearFilters === 'function') onClearFilters();
+    else for (const name of selected) onToggleLibrary && onToggleLibrary(name);
   });
   filtersHead.appendChild(clearLink);
   filtersWrap.appendChild(filtersHead);
