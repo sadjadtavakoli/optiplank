@@ -286,87 +286,96 @@ scanFile.addEventListener('change', async () => {
   if (!file) return;
   const myScan = ++scanSeq;
   scanInFlight = true;
-  scanPreview.hidden = false;
-  if (currentScanObjectUrl) URL.revokeObjectURL(currentScanObjectUrl);
-  currentScanObjectUrl = URL.createObjectURL(file);
-  scanImageEl.src = currentScanObjectUrl;
-  scanStatus.textContent = 'Scanning…';
-  scanStatus.className = 'scanning';
-  let result;
-  try {
-    const { scanImage } = await import('./scanner.js');
-    if (myScan !== scanSeq) return; // superseded
-    result = await scanImage(file);
-    if (myScan !== scanSeq) return;
-  } catch (e) {
-    if (myScan !== scanSeq) return;
-    scanStatus.textContent = 'Scanner unavailable';
-    scanStatus.className = 'error';
-    console.error('Scan error:', e);
-    scanFile.value = '';
-    scanInFlight = false;
-    return;
-  }
-  if (!result.thickness && !result.width && !result.length && !result.price) {
-    scanStatus.textContent = "Couldn't read label — try a clearer photo";
-    scanStatus.className = 'error';
-    scanFile.value = '';
-    scanInFlight = false;
-    return;
-  }
-  // Auto-tag the scanned stock with whichever library-chip filter the
-  // user is currently looking at — the workbench's activeLibraries or
-  // the My Stock view's mystockState.selected — so the new row shows
-  // up in the table in front of them rather than being hidden by that
-  // view's filter.
+  // Snapshot the auto-tag libraries at scan-START, not at save-time.
+  // If the user triggered the scan from the workbench with chip 'HD'
+  // ticked and switched to My Stock before OCR completed, the save
+  // would otherwise tag with My Stock's current chip set and the new
+  // stock would be invisible on the workbench the user returns to.
   const inMyStock = body.getAttribute('data-view') === 'mystock';
   const scanLibs = inMyStock ? [...mystockState.selected] : [...activeLibraries];
-  // Both createStock (validation) AND storage.saveStock (persistence)
-  // can throw. Wrap them together so a scanner that returns an
-  // unrecognized `type` doesn't leave the status text stuck on
-  // 'Scanning…' with the file input unreset.
+  // Single try / finally guarantees scanFile.value and scanInFlight
+  // always reset, even when reloadStockPool or any other post-save
+  // step rejects — otherwise an intermittent Firestore read would
+  // leave scanInFlight=true (so showView never clears the stale
+  // preview) and scanFile.value set (so re-selecting the same file
+  // silently no-ops).
   try {
-    const stock = createStock({
-      id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      name: result.name || 'Scanned stock',
-      type: result.type || 'dimensional',
-      length: result.length || 96,
-      width: result.width || 1,
-      thickness: result.thickness || 0.75,
-      price: result.price || 0,
-      quantity: null,
-      onHand: 0,
-      libraries: scanLibs,
-    });
-    // Supersession check BEFORE the persistence call — the whole point
-    // of scanSeq is to prevent a superseded OCR from saving a duplicate
-    // stock, so the guard has to be upstream of saveStock, not after.
+    scanPreview.hidden = false;
+    if (currentScanObjectUrl) URL.revokeObjectURL(currentScanObjectUrl);
+    currentScanObjectUrl = URL.createObjectURL(file);
+    scanImageEl.src = currentScanObjectUrl;
+    scanStatus.textContent = 'Scanning…';
+    scanStatus.className = 'scanning';
+    let result;
+    try {
+      const { scanImage } = await import('./scanner.js');
+      if (myScan !== scanSeq) return; // superseded
+      result = await scanImage(file);
+      if (myScan !== scanSeq) return;
+    } catch (e) {
+      if (myScan !== scanSeq) return;
+      scanStatus.textContent = 'Scanner unavailable';
+      scanStatus.className = 'error';
+      console.error('Scan error:', e);
+      return;
+    }
+    if (!result.thickness && !result.width && !result.length && !result.price) {
+      scanStatus.textContent = "Couldn't read label — try a clearer photo";
+      scanStatus.className = 'error';
+      return;
+    }
+    // Both createStock (validation) AND storage.saveStock (persistence)
+    // can throw. Wrap them together so a scanner that returns an
+    // unrecognized `type` doesn't leave the status text stuck on
+    // 'Scanning…'.
+    try {
+      const stock = createStock({
+        id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        name: result.name || 'Scanned stock',
+        type: result.type || 'dimensional',
+        length: result.length || 96,
+        width: result.width || 1,
+        thickness: result.thickness || 0.75,
+        price: result.price || 0,
+        quantity: null,
+        onHand: 0,
+        libraries: scanLibs,
+      });
+      // Supersession check BEFORE the persistence call.
+      if (myScan !== scanSeq) return;
+      await storage.saveStock(stock);
+      if (myScan !== scanSeq) return;
+    } catch (e) {
+      if (myScan !== scanSeq) return;
+      scanStatus.textContent = `Scan succeeded, couldn't save: ${e && e.message ? e.message : e}`;
+      scanStatus.className = 'error';
+      console.error('Scan save error:', e);
+      return;
+    }
+    try {
+      await reloadStockPool();
+    } catch (e) {
+      if (myScan !== scanSeq) return;
+      // Save landed but the follow-up pool refresh failed. The row is
+      // saved; the table will pick it up on next reload.
+      console.warn('reloadStockPool after scan failed:', e);
+    }
     if (myScan !== scanSeq) return;
-    await storage.saveStock(stock);
-    if (myScan !== scanSeq) return;
-  } catch (e) {
-    if (myScan !== scanSeq) return;
-    // Scan worked but either validation or persistence failed — don't
-    // tell the user the scanner is broken when the issue is storage
-    // or a bad field from OCR.
-    scanStatus.textContent = `Scan succeeded, couldn't save: ${e && e.message ? e.message : e}`;
-    scanStatus.className = 'error';
-    console.error('Scan save error:', e);
-    scanFile.value = '';
-    scanInFlight = false;
-    return;
+    renderInlineStock();
+    // If the user opened the scanner from the My Stock full-page view,
+    // re-render it too so the just-scanned row appears in the table in
+    // front of them. Otherwise the scan looks lost.
+    if (body.getAttribute('data-view') === 'mystock') renderMyStock();
+    scanStatus.textContent = 'Done! Saved to My Stock.';
+    scanStatus.className = 'success';
+  } finally {
+    // Only clear per-scan state for THIS scan's invocation. A newer
+    // scan may have superseded; its own invocation owns the flags.
+    if (myScan === scanSeq) {
+      scanFile.value = '';
+      scanInFlight = false;
+    }
   }
-  await reloadStockPool();
-  if (myScan !== scanSeq) return;
-  renderInlineStock();
-  // If the user opened the scanner from the My Stock full-page view,
-  // re-render it too so the just-scanned row appears in the table in
-  // front of them. Otherwise the scan looks lost.
-  if (body.getAttribute('data-view') === 'mystock') renderMyStock();
-  scanStatus.textContent = 'Done! Saved to My Stock.';
-  scanStatus.className = 'success';
-  scanFile.value = '';
-  scanInFlight = false;
 });
 
 // ---- Project switcher -------------------------------------------------
@@ -528,6 +537,10 @@ function renderSwitcher() {
         if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
         clearAutosaveStamp();
         if (autosaveNote) autosaveNote.textContent = '';
+        // Re-render inline library chips so the workbench doesn't keep
+        // showing them with the previous project's ✓ state. openProject
+        // and onNew already do this; onDelete missed it.
+        renderInlineStock();
         const v = body.getAttribute('data-view');
         if (v === 'history') renderHistoryView();
         else if (v === 'mystock') renderMyStock();
@@ -910,8 +923,18 @@ async function renderHistoryView() {
         }
         const restored = restoreProjectFromEntry(live, entry);
         await storage.saveProject(name, restored);
-        piecesBody.innerHTML = '';
-        for (const p of restored.pieces) addPieceRow(piecesBody, p);
+        // Suspend autosave while rebuilding piecesBody. Every
+        // addPieceRow dispatches 'pieces-changed'; without this guard
+        // each row schedules an autosaveSoon that writes the restored
+        // state back 500 ms later (a redundant write) AND fires
+        // stampAutosave for content the user didn't actually edit.
+        isLoadingProject = true;
+        try {
+          piecesBody.innerHTML = '';
+          for (const p of (restored.pieces || [])) addPieceRow(piecesBody, p);
+        } finally {
+          isLoadingProject = false;
+        }
         activeLibraries = [...(restored.activeLibraries || [])];
         showView('workbench');
         updatePiecesEmptyState();

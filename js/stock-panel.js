@@ -337,26 +337,10 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   tableWrap.appendChild(table);
   main.appendChild(tableWrap);
 
-  // Bulk action strip
-  const bulk = doc.createElement('div');
-  bulk.className = 'mystock-bulk';
-  const bulkCount = doc.createElement('div');
-  bulkCount.className = 'count';
-  bulkCount.textContent = '0 selected';
-  bulk.appendChild(bulkCount);
-  for (const txt of ['Tag with library…', 'Save selection as library', 'Delete']) {
-    const b = doc.createElement('button');
-    b.type = 'button';
-    b.className = 'bulk-btn';
-    b.disabled = true;
-    b.textContent = txt;
-    bulk.appendChild(b);
-  }
-  const tip = doc.createElement('div');
-  tip.className = 'tip';
-  tip.textContent = 'Tip: ⌘-click rows to pick several, then save them as a library.';
-  bulk.appendChild(tip);
-  main.appendChild(bulk);
+  // Bulk action strip removed: the buttons were permanently disabled
+  // and the per-row checkboxes had no handler, so the UI suggested a
+  // multi-select / bulk-tag feature that isn't wired. Kept out of the
+  // DOM entirely until the selection state + handlers land.
 
   root.appendChild(main);
   return root;

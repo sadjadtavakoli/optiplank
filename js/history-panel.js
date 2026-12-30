@@ -75,14 +75,21 @@ export function renderHistoryPanel(doc, state, handlers = {}) {
   rail.appendChild(head);
 
   // Sparkline card (SVG only in real-browser docs; test mock docs skip it).
-  if (history.length >= 2 && typeof doc.createElementNS === 'function') {
+  // Drop non-finite costs — one undefined/NaN entry (older schema, import)
+  // would otherwise make Math.min/max return NaN and the whole polyline
+  // + its circles render as 'NaN,NaN' points that browsers silently drop.
+  const numericCosts = history
+    .map(e => e.cost)
+    .filter(c => typeof c === 'number' && Number.isFinite(c))
+    .reverse(); // oldest-first
+  if (numericCosts.length >= 2 && typeof doc.createElementNS === 'function') {
     const spark = doc.createElement('div');
     spark.className = 'spark-card';
     const lbl = doc.createElement('div');
     lbl.className = 'label';
     lbl.textContent = 'Price over time';
     spark.appendChild(lbl);
-    const costs = history.map(e => e.cost).reverse(); // oldest-first
+    const costs = numericCosts;
     const min = Math.min(...costs);
     const max = Math.max(...costs);
     const range = Math.max(max - min, 0.01);
