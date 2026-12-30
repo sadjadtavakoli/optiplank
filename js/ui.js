@@ -287,10 +287,17 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   const hasA2 = hero && tabs && diag && shop;
 
   if (!hasA2) {
-    // Legacy fallback (test harnesses & older paths).
+    // Legacy fallback (test harnesses & older paths). Wire board strips
+    // into each card's .diagram-container so a non-A2 caller still gets
+    // the visual that pre-CW16 code produced.
     while (container.firstChild) container.removeChild(container.firstChild);
     results.forEach((result, i) => {
-      container.appendChild(renderResultCard(document, result, i));
+      const card = renderResultCard(document, result, i);
+      container.appendChild(card);
+      if (result.boards && result.boards.length) {
+        const diagEl = card.querySelector && card.querySelector('.diagram-container');
+        if (diagEl) renderBoardStrips(diagEl, result.boards, activeLibraries);
+      }
     });
     return;
   }

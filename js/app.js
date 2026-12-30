@@ -128,6 +128,17 @@ async function handleAuthStateChanged(user) {
   // (silently hiding their stock) and a scan done there auto-tags
   // their new stock with Alice's library names.
   if (principalChanged) {
+    // Supersede any in-flight scan so its save/render step aborts
+    // rather than writing Alice's label to Bob's Firestore after
+    // setSecondary swaps the mirror underneath. Hide the shared
+    // preview too, since the scan's finally no longer gets to clear
+    // it on this path.
+    ++scanSeq;
+    scanInFlight = false;
+    if (scanPreview) scanPreview.hidden = true;
+    if (scanStatus) { scanStatus.textContent = ''; scanStatus.className = ''; }
+    if (scanImageEl) scanImageEl.removeAttribute('src');
+    if (scanFile) scanFile.value = '';
     await flushPendingAutosave();
     if (myCall !== authSeq) return;
     switcherState.current = '';
@@ -329,6 +340,11 @@ scanFile.addEventListener('change', async () => {
     // unrecognized `type` doesn't leave the status text stuck on
     // 'Scanning…'.
     try {
+      // Re-check library membership at save-time: another tab or device
+      // may have deleted one of the ticked libraries during OCR, which
+      // would otherwise leave the saved row pointing at an orphan tag.
+      const liveLibNames = new Set((stockPool.libraries || []).map(l => l && l.name));
+      const scanLibsSafe = scanLibs.filter(n => liveLibNames.has(n));
       const stock = createStock({
         id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         name: result.name || 'Scanned stock',
@@ -339,7 +355,7 @@ scanFile.addEventListener('change', async () => {
         price: result.price || 0,
         quantity: null,
         onHand: 0,
-        libraries: scanLibs,
+        libraries: scanLibsSafe,
       });
       // Supersession check BEFORE the persistence call.
       if (myScan !== scanSeq) return;
@@ -394,18 +410,35 @@ const switcherState = {
 let openSeq = 0;
 async function openProject(name) {
   if (!name) return;
+  // Claim the next sequence number BEFORE any await. Otherwise an onNew
+  // or onDelete clicked while this handler is still waiting on the
+  // initial flushPendingAutosave would bump openSeq first, then this
+  // openProject's later bump would supersede the user's follow-up
+  // click, writing project 'name' into piecesBody after onNew already
+  // cleared it.
+  const myCall = ++openSeq;
   // Flush any pending debounced autosave against the OUTGOING project
   // before we swap state — otherwise the 500 ms timer fires with the
   // new project's pieces and writes them to the old project (or vice
   // versa, depending on timing). This is what loses the last typed
   // character when the user switches projects quickly.
   await flushPendingAutosave();
+  if (myCall !== openSeq) return;
   // Serialize openProject against itself: if the user clicks A then
   // quickly clicks B and B's loadProject resolves first, A's would
   // otherwise resolve later and overwrite B's piecesBody while
   // switcherState.current already says 'B'. Only the newest call writes.
-  const myCall = ++openSeq;
-  const project = await storage.loadProject(name);
+  let project;
+  try {
+    project = await storage.loadProject(name);
+  } catch (err) {
+    if (myCall !== openSeq) return;
+    console.error('loadProject failed:', err);
+    alert(`Couldn't open "${name}": ${err && err.message ? err.message : err}`);
+    switcherState.open = false;
+    renderSwitcher();
+    return;
+  }
   if (myCall !== openSeq) return; // a newer openProject has taken over
   if (!project) {
     // The switcher row the user clicked is stale — the project was
