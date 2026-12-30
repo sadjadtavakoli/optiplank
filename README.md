@@ -52,3 +52,24 @@ npm test
 ## Tech Stack
 
 Vanilla HTML + CSS + JS. No framework, no build step. Uses [javascript-lp-solver](https://github.com/nickmccurdy/javascript-lp-solver) for the ILP engine, [Firebase](https://firebase.google.com/) for optional cloud save, and [Tesseract.js](https://tesseract.projectnaptha.com/) for the label scanner.
+
+## Cloudflare staging
+
+The `cutwise-staging` Worker serves only the generated static assets in `dist/` and is deployed from the `main` branch using Cloudflare Workers Builds.
+
+Staging URL: https://cutwise-staging.sadjadtavakoli.workers.dev
+
+- Build command: `npm test && npm run build`
+- Deploy command: `npm run deploy:staging`
+- Root directory: repository root
+
+For a manual deployment with Wrangler installed via npm on demand:
+
+```bash
+npm ci
+npm test
+npm run build
+npm run deploy:staging
+```
+
+The staging site uses the existing Firebase project for Google sign-in and cloud sync, so the exact staging hostname must be listed in Firebase Authentication's authorized domains. This is a hosting migration, not a separate test data environment. Local-only data is specific to the browser origin: use **Export All Data** on the previous GitHub Pages site and **Import Data** on the new site to transfer it, or sign in on both sites to sync saved data through Firestore.
