@@ -14,7 +14,7 @@ export function createNeededPiece({ name = '', length, width, thickness, quantit
   return Object.freeze({ name, length, width, thickness, quantity, canGlueWidth, grainSensitive });
 }
 
-export function createStockItem({ name = '', type, length, width, thickness, price, quantity = null, onHand = 0 } = {}) {
+export function createStockItem({ name = '', type, length, width, thickness, price, quantity = null, onHand = 0, id = null, libraries = [] } = {}) {
   if (type == null) throw new Error('type is required');
   if (!VALID_STOCK_TYPES.includes(type)) throw new Error(`type must be one of: ${VALID_STOCK_TYPES.join(', ')}`);
   if (length == null) throw new Error('length is required');
@@ -23,7 +23,8 @@ export function createStockItem({ name = '', type, length, width, thickness, pri
   if (price == null) throw new Error('price is required');
   if (!Number.isInteger(onHand) || onHand < 0) throw new Error('onHand must be a non-negative integer');
   if (quantity !== null && onHand > quantity) throw new Error('onHand cannot exceed quantity');
-  return Object.freeze({ name, type, length, width, thickness, price, quantity, onHand });
+  if (!Array.isArray(libraries)) throw new Error('libraries must be an array');
+  return Object.freeze({ name, type, length, width, thickness, price, quantity, onHand, id, libraries: Object.freeze([...libraries]) });
 }
 
 // CW10: a Stock is a StockItem that lives in the global pool. It carries an
@@ -36,7 +37,9 @@ export function createStock({ id, libraries = [], ...rest } = {}) {
   const item = createStockItem(rest);
   // Dedupe library tags so re-tagging never produces a stock with ['HD','HD'].
   const uniqueLibs = Array.from(new Set(libraries));
-  return Object.freeze({ id, libraries: Object.freeze(uniqueLibs), ...item });
+  // Spread `...item` FIRST so the outer id/libraries overwrite item's
+  // defaults (createStockItem now defaults id:null, libraries:[]).
+  return Object.freeze({ ...item, id, libraries: Object.freeze(uniqueLibs) });
 }
 
 export function createConstraints(overrides = {}) {

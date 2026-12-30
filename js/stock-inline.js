@@ -45,12 +45,12 @@ export function renderStockInlineChips(container, view, selected, handlers = {})
   }
 
   if ((view.untaggedCount || 0) > 0) {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'chip';
-    chip.textContent = `Untagged (${view.untaggedCount})`;
-    chip.addEventListener('click', () => handlers.onToggleLibrary && handlers.onToggleLibrary('__untagged__'));
-    container.appendChild(chip);
+    // Not a filter here — just a tally. Rendered as a plain span so it
+    // doesn't look clickable (full untagged-only filtering lives in My Stock).
+    const tally = document.createElement('span');
+    tally.className = 'chip chip-inert';
+    tally.textContent = `Untagged (${view.untaggedCount})`;
+    container.appendChild(tally);
   }
 
   const save = document.createElement('button');

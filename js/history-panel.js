@@ -14,7 +14,6 @@
 //   .history-panel-cost / .history-panel-delta classes
 
 import { diffCalcEntries } from './history.js';
-import { renderBoardStrips } from './diagram.js';
 
 function fmtMoney(n) {
   if (typeof n !== 'number' || Number.isNaN(n)) return '$0.00';
@@ -37,7 +36,7 @@ function fmtWhen(ts, now = Date.now()) {
 }
 
 export function renderHistoryPanel(doc, state, handlers = {}) {
-  const { history = [], projectName = '', boards = [] } = state;
+  const { history = [], projectName = '' } = state;
   const { onRestore, onPickEntry } = handlers;
 
   const root = doc.createElement('div');
@@ -112,10 +111,12 @@ export function renderHistoryPanel(doc, state, handlers = {}) {
     const lo = doc.createElement('span');
     lo.className = 'num';
     lo.textContent = fmtMoney(max);
-    const delta = max - costs[costs.length - 1];
+    // Trend delta: current cost vs the oldest. Using max would make this
+    // non-negative by construction and silently hide a rising trend.
+    const delta = costs[costs.length - 1] - costs[0];
     const mid = doc.createElement('span');
-    mid.className = 'num ' + (delta >= 0 ? 'saved' : 'up');
-    mid.textContent = `${delta >= 0 ? '↓' : '↑'} ${fmtMoney(Math.abs(delta))} ${delta >= 0 ? 'saved' : 'added'}`;
+    mid.className = 'num ' + (delta <= 0 ? 'saved' : 'up');
+    mid.textContent = `${delta <= 0 ? '↓' : '↑'} ${fmtMoney(Math.abs(delta))} ${delta <= 0 ? 'saved' : 'added'}`;
     const hi = doc.createElement('span');
     hi.className = 'num';
     hi.textContent = fmtMoney(min);
@@ -133,11 +134,21 @@ export function renderHistoryPanel(doc, state, handlers = {}) {
     const prev = history[i + 1] || null;
     const diff = diffCalcEntries(prev, entry);
 
-    const row = doc.createElement('button');
-    row.type = 'button';
+    // Not a <button> because the restore control nests inside and nested
+    // interactive controls are invalid. role=button + keydown gives us
+    // the same activation UX without the nesting problem.
+    const row = doc.createElement('div');
+    row.setAttribute('role', 'button');
+    row.setAttribute('tabindex', '0');
     row.className = 'history-panel-row';
     row.setAttribute('data-history-row', entry.id);
     if (i === activeIndex) row.setAttribute('data-active', 'true');
+    row.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        if (typeof ev.preventDefault === 'function') ev.preventDefault();
+        onPickEntry && onPickEntry(entry, i);
+      }
+    });
 
     const main = doc.createElement('div');
     main.className = 'history-row-main';
@@ -347,21 +358,9 @@ export function renderHistoryPanel(doc, state, handlers = {}) {
   grid.appendChild(libCard);
   detail.appendChild(grid);
 
-  // Layout strips (only if boards passed in).
-  if (Array.isArray(boards) && boards.length > 0) {
-    const layoutCard = doc.createElement('div');
-    layoutCard.className = 'card';
-    layoutCard.style.padding = '14px';
-    const lt = doc.createElement('div');
-    lt.style.fontWeight = '600';
-    lt.style.marginBottom = '10px';
-    lt.textContent = `Result layout · ${boards.length} board${boards.length !== 1 ? 's' : ''}`;
-    layoutCard.appendChild(lt);
-    const stripsWrap = doc.createElement('div');
-    renderBoardStrips(stripsWrap, boards);
-    layoutCard.appendChild(stripsWrap);
-    detail.appendChild(layoutCard);
-  }
+  // Result-layout strips are not stored on history entries today (only
+  // cost + pieces + active libraries are snapshotted). When we start
+  // persisting the plan, re-enable a layout card here.
 
   root.appendChild(detail);
   return root;

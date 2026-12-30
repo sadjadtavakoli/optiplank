@@ -107,6 +107,11 @@ async function handleAuthStateChanged(user) {
   }
   await refreshProjectList();
   await reloadStockPool();
+  // Only seed preset lumber once auth has decided and only for a
+  // signed-out visitor with an empty pool. Seeding before auth settled
+  // would push 16 preset stocks into Firestore when a returning user
+  // signs in on a fresh device.
+  if (!user) await maybeSeedPresets();
   renderInlineStock();
   const savedConstraints = await storage.loadConstraints();
   if (savedConstraints) setConstraints(savedConstraints);
@@ -202,6 +207,9 @@ scanFile.addEventListener('change', async () => {
       // CW16: scanned labels go straight into the global stock pool,
       // not into a legacy per-list editor. The user can open My Stock to
       // tag them with a library.
+      // Auto-tag the scanned stock with every library the workbench chip
+      // filter has active, so it shows up in the inline table instead of
+      // being hidden by the filter the user just scanned under.
       const stock = createStock({
         id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         name: result.name || 'Scanned stock',
@@ -212,7 +220,7 @@ scanFile.addEventListener('change', async () => {
         price: result.price || 0,
         quantity: null,
         onHand: 0,
-        libraries: [],
+        libraries: [...activeLibraries],
       });
       await storage.saveStock(stock);
       await reloadStockPool();
@@ -229,7 +237,6 @@ scanFile.addEventListener('change', async () => {
 // ---- Project switcher -------------------------------------------------
 
 const projectSwitcherSlot = $('project-switcher');
-const projectName = $('project-name');
 
 const switcherState = {
   current: '',
@@ -246,7 +253,6 @@ async function openProject(name) {
   if (!project) return;
   piecesBody.innerHTML = '';
   for (const p of project.pieces) addPieceRow(piecesBody, p);
-  projectName.value = name;
   switcherState.current = name;
   switcherState.open = false;
   switcherState.search = '';
@@ -278,7 +284,6 @@ function renderSwitcher() {
     onNew:    () => {
       switcherState.open = false;
       switcherState.current = '';
-      projectName.value = '';
       piecesBody.innerHTML = '';
       activeLibraries = [];
       renderSwitcher();
@@ -324,22 +329,39 @@ async function refreshProjectList() {
   renderSwitcher();
 }
 
-// Autosave: any edit to the pieces body saves to the current project.
+// Per-project save queue: chains writes so Calculate's history append and
+// autosave's piece write never race. Without this, read-modify-write can
+// drop whichever write landed last (seen when a keystroke's autosave and
+// a Calculate click both resolve "existing" from the same older snapshot).
+const saveQueues = new Map();
+function withProjectLock(name, fn) {
+  const prev = saveQueues.get(name) || Promise.resolve();
+  const next = prev.catch(() => {}).then(fn);
+  saveQueues.set(name, next);
+  return next;
+}
+
+// Autosave: any edit to the pieces body saves to the current project,
+// debounced so a keystroke storm doesn't become a Firestore round-trip
+// storm for signed-in users.
 async function autosaveProject() {
   const name = switcherState.current;
   if (!name) return;
-  const existing = await storage.loadProject(name);
-  if (!existing) return;
-  const pieces = readPiecesFromTable(piecesBody);
-  await storage.saveProject(name, { ...existing, pieces, activeLibraries: [...activeLibraries] });
-  if (autosaveNote) autosaveNote.textContent = 'auto-saved just now';
+  return withProjectLock(name, async () => {
+    const existing = await storage.loadProject(name);
+    if (!existing) return;
+    const pieces = readPiecesFromTable(piecesBody);
+    await storage.saveProject(name, { ...existing, pieces, activeLibraries: [...activeLibraries] });
+    if (autosaveNote) autosaveNote.textContent = 'auto-saved just now';
+  });
 }
-piecesBody.addEventListener('pieces-changed', () => {
-  autosaveProject().catch(() => {});
-});
-piecesBody.addEventListener('input', () => {
-  autosaveProject().catch(() => {});
-});
+let autosaveTimer = null;
+function autosaveSoon() {
+  if (autosaveTimer) clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => { autosaveProject().catch(() => {}); }, 500);
+}
+piecesBody.addEventListener('pieces-changed', autosaveSoon);
+piecesBody.addEventListener('input', autosaveSoon);
 
 // If there's no current project when the user types pieces, materialise
 // one as "Untitled" on first calculate.
@@ -352,33 +374,10 @@ async function ensureProject() {
   while (names.includes(candidate)) { candidate = `${base} ${i}`; i++; }
   await storage.saveProject(candidate, { name: candidate, pieces: readPiecesFromTable(piecesBody), activeLibraries: [...activeLibraries] });
   switcherState.current = candidate;
-  projectName.value = candidate;
   await refreshProjectList();
   if (topBreadcrumbProject) topBreadcrumbProject.textContent = candidate;
   return candidate;
 }
-
-$('btn-save-project').addEventListener('click', async () => {
-  const name = projectName.value.trim();
-  if (!name) { alert('Enter a project name'); return; }
-  const pieces = readPiecesFromTable(piecesBody);
-  await storage.saveProject(name, { name, pieces, activeLibraries: [...activeLibraries] });
-  await refreshProjectList();
-  switcherState.current = name;
-  renderSwitcher();
-});
-
-$('btn-delete-project').addEventListener('click', async () => {
-  const name = switcherState.current;
-  if (!name) return;
-  if (!confirm(`Delete project "${name}"?`)) return;
-  await storage.deleteProject(name);
-  switcherState.current = '';
-  piecesBody.innerHTML = '';
-  projectName.value = '';
-  await refreshProjectList();
-  updatePiecesEmptyState();
-});
 
 document.addEventListener('click', (ev) => {
   if (!switcherState.open) return;
@@ -430,7 +429,6 @@ function renderInlineStock() {
   });
   renderStockInlineChips(stockInlineChips, view, activeLibraries, {
     onToggleLibrary: (name) => {
-      if (name === '__untagged__') return; // filter row toggles not wired for untagged yet
       const i = activeLibraries.indexOf(name);
       if (i === -1) activeLibraries = [...activeLibraries, name];
       else          activeLibraries = activeLibraries.filter(n => n !== name);
@@ -609,9 +607,12 @@ btnOptimize.addEventListener('click', async () => {
 
   const rawConstraints = readConstraints();
   const pieces = rawPieces.map(p => createNeededPiece(p));
+  // Carry id + libraries through so the diagram can render the library
+  // pill and the shopping list can tell apart own vs bought stock.
   const stock = filtered.map(s => createStockItem({
     name: s.name, type: s.type, length: s.length, width: s.width,
     thickness: s.thickness, price: s.price, quantity: s.quantity, onHand: s.onHand || 0,
+    id: s.id, libraries: s.libraries || [],
   }));
   const constraints = createConstraints(rawConstraints);
 
@@ -625,11 +626,15 @@ btnOptimize.addEventListener('click', async () => {
   resultsSection.hidden = false;
   emptyResults.hidden = true;
 
-  // Record on the active project (materialise one if needed).
+  // Record on the active project (materialise one if needed). Done under
+  // the project's save lock so an in-flight autosave can't clobber the
+  // history entry we're about to append (it'd re-read the snapshot the
+  // autosave saw and overwrite our just-appended entry).
   const activeName = await ensureProject();
   if (activeName && Array.isArray(results) && results.length > 0) {
-    const existing = await storage.loadProject(activeName);
-    if (existing) {
+    await withProjectLock(activeName, async () => {
+      const existing = await storage.loadProject(activeName);
+      if (!existing) return;
       const best = results.reduce((a, b) => (a.totalCost <= b.totalCost ? a : b));
       const entry = createCalcEntry({
         cost: best.totalCost,
@@ -645,8 +650,8 @@ btnOptimize.addEventListener('click', async () => {
       withHistory.pieces = readPiecesFromTable(piecesBody);
       withHistory.activeLibraries = [...activeLibraries];
       await storage.saveProject(activeName, withHistory);
-      await refreshProjectList();
-    }
+    });
+    await refreshProjectList();
   }
 });
 
@@ -722,31 +727,32 @@ document.querySelectorAll('#mobile-segment button[data-segment]').forEach(btn =>
 
 // ---- Init -------------------------------------------------------------
 
+// Stable preset id so re-seeding a user who already has them is a no-op
+// (compound-storage upsert by id) instead of duplicating the row.
+function presetStockId(preset) {
+  const slug = `${preset.name || 'preset'} ${preset.length}x${preset.width}x${preset.thickness}`
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return `preset:${slug}`;
+}
+
+async function maybeSeedPresets() {
+  if (stockPool.stocks.length > 0) return;
+  const hdLib = createLibrary({ name: 'Home Depot', color: defaultLibraryColor('Home Depot') });
+  try { await storage.saveLibrary(hdLib); } catch {}
+  const seed = [];
+  for (const p of DIMENSIONAL_PRESETS) {
+    seed.push(createStock({ id: presetStockId(p), ...p, libraries: ['Home Depot'] }));
+  }
+  for (const p of SHEET_PRESETS) {
+    seed.push(createStock({ id: presetStockId(p), ...p, libraries: ['Home Depot'] }));
+  }
+  for (const s of seed) await storage.saveStock(s);
+  await reloadStockPool();
+}
+
 async function init() {
   showView('workbench');
   await reloadStockPool();
-  // Seed with common lumber preset libraries if the pool is empty and no
-  // user data exists yet, so the empty state has something useful to show
-  // the first time a visitor lands on the page.
-  if (stockPool.stocks.length === 0) {
-    const seed = [];
-    const hdLib = createLibrary({ name: 'Home Depot', color: defaultLibraryColor('Home Depot') });
-    try { await storage.saveLibrary(hdLib); } catch {}
-    for (const p of DIMENSIONAL_PRESETS) {
-      seed.push(createStock({
-        id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        ...p, libraries: ['Home Depot'],
-      }));
-    }
-    for (const p of SHEET_PRESETS) {
-      seed.push(createStock({
-        id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        ...p, libraries: ['Home Depot'],
-      }));
-    }
-    for (const s of seed) await storage.saveStock(s);
-    await reloadStockPool();
-  }
   renderInlineStock();
 
   // Load local-first state so the app is useful immediately.
@@ -759,7 +765,11 @@ async function init() {
     onAuthStateChanged(handleAuthStateChanged);
     await initAuth();
   } catch {
+    // Firebase unavailable — running local-only. Seed presets here so a
+    // first-time visitor still has something to work with.
     console.warn('Firebase unavailable — running local-only');
+    await maybeSeedPresets();
+    renderInlineStock();
   }
 }
 

@@ -103,6 +103,14 @@ input, select, textarea {
   color: #FFFFFF;
   border-color: var(--green);
 }
+/* Informational chip — not a button, not clickable. Used for the
+   "Untagged (N)" tally beside the library filter chips. */
+.chip-inert {
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
+}
+.chip-inert:hover { background: transparent; }
 .chip.dashed {
   border-style: dashed;
   color: var(--rust);
