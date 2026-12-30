@@ -371,8 +371,26 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   title.className = 'shopping-list-title';
   title.textContent = 'Shopping list';
   shop.appendChild(title);
+  // Build the itemized rows. Prefer the optimizer's `purchases`
+  // aggregate; fall back to tallying `boards` per unique stock when
+  // an older strategy returns only boards, so the pane always has an
+  // itemization instead of showing nothing but a bare 'Rounding
+  // adjustment' line equal to the hero cost.
+  let purchases = Array.isArray(current.purchases) ? current.purchases : null;
+  if ((!purchases || purchases.length === 0) && Array.isArray(current.boards) && current.boards.length > 0) {
+    const bucket = new Map();
+    for (const b of current.boards) {
+      const stock = b && b.stock;
+      if (!stock) continue;
+      const key = stock.id || stock.name || JSON.stringify([stock.name, stock.length, stock.width, stock.thickness, stock.price]);
+      const prev = bucket.get(key);
+      if (prev) prev.quantity += 1;
+      else bucket.set(key, { stock, quantity: 1 });
+    }
+    purchases = [...bucket.values()];
+  }
   let subtotal = 0;
-  for (const p of current.purchases || []) {
+  for (const p of (purchases || [])) {
     const row = document.createElement('div');
     const isFree = isFreeStock(p.stock);
     row.className = 'shopping-list-row' + (isFree ? ' own' : '');

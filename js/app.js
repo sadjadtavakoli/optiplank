@@ -165,7 +165,14 @@ async function handleAuthStateChanged(user) {
       if (myCall !== authSeq) return;
     } catch (err) {
       console.error('firestore attach failed:', err);
-      alert('Sign-in storage is unavailable — your changes will stay local until the connection recovers.');
+      // Firebase thinks the user is signed in but the cloud mirror
+      // failed to attach. Without this signOut, the top bar keeps the
+      // signed-out chrome (Sign In button visible, user indicator
+      // hidden with its Sign Out trapped inside), so the user has no
+      // way back to a clean state. Roll Firebase auth back to match
+      // the local reality.
+      alert('Sign-in storage is unavailable — signing you out so local and cloud stay in sync. Try again when the connection recovers.');
+      try { await signOut(); } catch (e2) { console.error('signOut after attach failure also failed:', e2); }
       return;
     }
   } else {
@@ -222,9 +229,13 @@ async function handleAuthStateChanged(user) {
   // not skipped.
   if (!hasEverSignedIn) await maybeSeedPresets();
   // Only now record that this browser has seen auth settle with a
-  // signed-in user. maybeSeedPresets above read the pre-transition
-  // value, so the first sign-in still seeds; later sign-outs skip.
-  if (user) {
+  // signed-in user AND has actual stock data. If the first seed
+  // attempt failed on a flaky connection (0/16 saves succeeded),
+  // setting the flag here would permanently lock the user out of
+  // ever getting presets — the later sign-out/retry would hit the
+  // '!hasEverSignedIn' gate and skip. Gating on stockPool.stocks
+  // means a failed seed retries on the next transition.
+  if (user && stockPool.stocks.length > 0) {
     try { localStorage.setItem('optiplank:has-ever-signed-in', '1'); } catch {}
   }
   renderInlineStock();
@@ -322,12 +333,17 @@ scanFile.addEventListener('change', async () => {
   const myScan = ++scanSeq;
   scanInFlight = true;
   // Snapshot the auto-tag libraries at scan-START, not at save-time.
-  // If the user triggered the scan from the workbench with chip 'HD'
-  // ticked and switched to My Stock before OCR completed, the save
-  // would otherwise tag with My Stock's current chip set and the new
-  // stock would be invisible on the workbench the user returns to.
-  const inMyStock = body.getAttribute('data-view') === 'mystock';
-  const scanLibs = inMyStock ? [...mystockState.selected] : [...activeLibraries];
+  // Only use the workbench's activeLibraries, since that chip is a
+  // filter that also seeds the saved project's library set — a tag
+  // the user has already applied to this project. My Stock's
+  // mystockState.selected is a DISPLAY filter ("show me HD rows");
+  // treating it as a library assignment would permanently mis-tag
+  // scanned stock (user filters HD to find a row, snaps a Rockler
+  // label, row is saved as 'HD'). When the scan is triggered from
+  // My Stock we therefore leave the new stock untagged and let the
+  // user assign libraries explicitly.
+  const inWorkbench = body.getAttribute('data-view') === 'workbench';
+  const scanLibs = inWorkbench ? [...activeLibraries] : [];
   // Single try / finally guarantees scanFile.value and scanInFlight
   // always reset, even when reloadStockPool or any other post-save
   // step rejects — otherwise an intermittent Firestore read would
@@ -879,12 +895,16 @@ function renderInlineStock() {
 // ---- Nav buttons ------------------------------------------------------
 
 async function openMyStock() {
-  await reloadStockPool();
+  try { await reloadStockPool(); }
+  catch (e) { console.warn('reloadStockPool in openMyStock failed:', e); }
+  // Still render + switch with whatever cached data we have, so a
+  // Firestore blip doesn't make the My Stock button look dead.
   renderMyStock();
   showView('mystock');
 }
 async function openHistory() {
-  await renderHistoryView();
+  try { await renderHistoryView(); }
+  catch (e) { console.warn('renderHistoryView in openHistory failed:', e); }
   showView('history');
 }
 
@@ -1154,7 +1174,12 @@ btnOptimize.addEventListener('click', async () => {
           activeLibraries: activeLibrariesSnapshot,
           activeStocks: [],
           boardsSummary: (() => {
-            const n = best.boardsUsed ?? best.bins?.length ?? (best.boards && best.boards.length) ?? 0;
+            // Use the same source the hero reads from — (best.boards ||
+            // []).length — so the hero and the history row can't
+            // disagree on how many boards this run used when a
+            // strategy sets boardsUsed to a different count (e.g.
+            // after onHand expansion).
+            const n = (best.boards && best.boards.length) || 0;
             return `${n} board${n === 1 ? '' : 's'}`;
           })(),
         });
@@ -1317,9 +1342,18 @@ async function maybeSeedPresets() {
     try { await storage.saveStock(s); }
     catch (err) { seedFailures++; console.warn('preset seed failed for', s.id, err); }
   }
-  if (seedFailures > 0) console.warn(`${seedFailures}/${seed.length} preset stocks failed to seed; will not retry.`);
   await reloadStockPool();
-  presetsSeeded = true;
+  // Only mark the session as "seeded" when at least one preset
+  // actually landed. If every save failed (offline, Firestore perms,
+  // quota) we leave presetsSeeded=false so the next call can retry;
+  // the gate that suppresses re-seed between boots lives in
+  // handleAuthStateChanged, but has-ever-signed-in is only set when
+  // the stock pool actually has rows after this call (see below).
+  if (seedFailures < seed.length) {
+    presetsSeeded = true;
+  } else {
+    console.warn('all preset stocks failed to seed; will retry on next call');
+  }
 }
 
 async function init() {

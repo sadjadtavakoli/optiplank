@@ -41,7 +41,13 @@ function fmtWhen(ts, now = Date.now()) {
 }
 
 export function renderHistoryPanel(doc, state, handlers = {}) {
-  const { history = [], projectName = '' } = state;
+  const { history: rawHistory = [], projectName = '' } = state;
+  // Drop entries with non-finite costs once at the top so sparkline,
+  // timeline rows and the detail pane never disagree on what counts.
+  // A legacy / hand-edited entry with cost=undefined would otherwise
+  // appear as $0.00 in the rail with a bogus delta vs the previous
+  // entry, while the sparkline silently omits it.
+  const history = rawHistory.filter(e => e && typeof e.cost === 'number' && Number.isFinite(e.cost));
   const { onRestore, onPickEntry } = handlers;
 
   const root = doc.createElement('div');

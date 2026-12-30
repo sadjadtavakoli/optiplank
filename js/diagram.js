@@ -182,6 +182,22 @@ export function renderBoardStrips(container, boards, activeLibraries) {
       libSpan.textContent = ' · ★';
       headLeft.appendChild(libSpan);
     }
+    // "multi-rip" indicator: the strip below is a horizontal flatten
+    // of all section lengths, so when the sum of section-lengths
+    // exceeds the board length the pieces are compressed to fit (the
+    // real layout has 2+ stacked rip columns). The badge warns the
+    // reader that the strip is a projection, not the physical layout.
+    // A true 2D-rip diagram is tracked as a follow-up.
+    let sectionTotal = 0;
+    for (const bp of board.pieces || []) for (const sec of bp.sections || []) sectionTotal += (sec.length || 0);
+    const boardLenForBadge = (board.stock && board.stock.length) || 0;
+    if (sectionTotal > boardLenForBadge && boardLenForBadge > 0) {
+      const badge = document.createElement('span');
+      badge.className = 'board-card-badge';
+      badge.title = 'Pieces span 2+ rip columns; strip below compresses them end-to-end';
+      badge.textContent = ' · multi-rip';
+      headLeft.appendChild(badge);
+    }
     head.appendChild(headLeft);
 
     const util = computeUtilization(board);
