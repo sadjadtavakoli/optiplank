@@ -12,15 +12,6 @@ function fmtMoney(p) {
   return `$${p.toFixed(2)}`;
 }
 
-function libColor(libraries, name) {
-  const found = libraries.find(l => l.name === name);
-  return (found && found.color) || '#B5651D';
-}
-
-function isOwnLib(name) {
-  return /shop|workshop|on.?hand|stash/i.test(name);
-}
-
 export function renderStockInlineChips(container, view, selected, handlers = {}) {
   if (!container) return;
   while (container.firstChild) container.removeChild(container.firstChild);
@@ -30,16 +21,17 @@ export function renderStockInlineChips(container, view, selected, handlers = {})
   label.textContent = 'Libraries';
   container.appendChild(label);
 
+  // Own-ness is a stock-level fact (onHand > 0). It is NOT derived from
+  // the library's name — a hardcoded regex like /shop|workshop/i would
+  // misclassify "Atelier", "کارگاه" and every other non-English name.
   const selSet = new Set((selected || []).map(x => String(x).normalize('NFC')));
   for (const lib of view.knownLibraries || []) {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'chip';
-    if (selSet.has(String(lib.name).normalize('NFC'))) {
-      chip.classList.add(isOwnLib(lib.name) ? 'on-own' : 'on');
-    }
-    const prefix = isOwnLib(lib.name) ? '★ ' : (selSet.has(String(lib.name).normalize('NFC')) ? '✓ ' : '');
-    chip.textContent = `${prefix}${lib.name}`;
+    const isSel = selSet.has(String(lib.name).normalize('NFC'));
+    if (isSel) chip.classList.add('on');
+    chip.textContent = `${isSel ? '✓ ' : ''}${lib.name}`;
     chip.addEventListener('click', () => handlers.onToggleLibrary && handlers.onToggleLibrary(lib.name));
     container.appendChild(chip);
   }
@@ -52,13 +44,6 @@ export function renderStockInlineChips(container, view, selected, handlers = {})
     tally.textContent = `Untagged (${view.untaggedCount})`;
     container.appendChild(tally);
   }
-
-  const save = document.createElement('button');
-  save.type = 'button';
-  save.className = 'chip dashed';
-  save.textContent = '+ Save current as library';
-  save.addEventListener('click', () => handlers.onSaveLibrary && handlers.onSaveLibrary());
-  container.appendChild(save);
 }
 
 export function renderStockInlineTable(tbody, stocks, libraries, handlers = {}) {
@@ -107,7 +92,8 @@ export function renderStockInlineTable(tbody, stocks, libraries, handlers = {}) 
     const libs = document.createElement('td');
     for (const l of (s.libraries || [])) {
       const tag = document.createElement('span');
-      tag.className = 'tag' + (isOwnLib(l) ? ' tag-own' : '');
+      // Own-ness lives on the stock row (★N), not on the library tag.
+      tag.className = 'tag';
       tag.textContent = l;
       libs.appendChild(tag);
     }

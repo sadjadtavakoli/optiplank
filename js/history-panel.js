@@ -144,6 +144,10 @@ export function renderHistoryPanel(doc, state, handlers = {}) {
     row.setAttribute('data-history-row', entry.id);
     if (i === activeIndex) row.setAttribute('data-active', 'true');
     row.addEventListener('keydown', (ev) => {
+      // Only handle keydowns on the row itself. Enter on the nested
+      // Restore button bubbles up; preventDefault'ing it here would
+      // cancel the button's native click so Restore never fires.
+      if (ev.target !== row) return;
       if (ev.key === 'Enter' || ev.key === ' ') {
         if (typeof ev.preventDefault === 'function') ev.preventDefault();
         onPickEntry && onPickEntry(entry, i);

@@ -142,9 +142,11 @@ export function renderBoardStrips(container, boards) {
       libSpan.textContent = own ? ' · ★ ' + libTag : ' · ' + libTag;
       headLeft.appendChild(libSpan);
     } else if (own) {
+      // Own board with no library tag — show just the star; don't bake
+      // an English fallback name like "Shop" into the UI.
       const libSpan = document.createElement('span');
       libSpan.className = 'own-tag';
-      libSpan.textContent = ' · ★ Shop';
+      libSpan.textContent = ' · ★';
       headLeft.appendChild(libSpan);
     }
     head.appendChild(headLeft);

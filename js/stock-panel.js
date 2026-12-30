@@ -287,7 +287,9 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
       const libsTd = doc.createElement('td');
       for (const l of (s.libraries || [])) {
         const tag = doc.createElement('span');
-        tag.className = 'tag' + (own && (l === 'Shop' || l === 'Workshop' || /shop/i.test(l)) ? ' tag-own' : '');
+        // Own-ness is already shown by the row's ★ and green background;
+        // library tags render plain so no English-name heuristic is needed.
+        tag.className = 'tag';
         tag.textContent = l;
         libsTd.appendChild(tag);
       }

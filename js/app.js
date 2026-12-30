@@ -174,9 +174,11 @@ document.querySelectorAll('.preset').forEach(btn => {
   });
 });
 
-$('btn-reset-settings').addEventListener('click', (ev) => {
+$('btn-reset-settings').addEventListener('click', async (ev) => {
   ev.preventDefault();
   setConstraints(DEFAULT_CONSTRAINTS);
+  // Persist, or the old values rehydrate on the next load.
+  await storage.saveConstraints(DEFAULT_CONSTRAINTS);
 });
 
 // ---- Scan Label -------------------------------------------------------
@@ -195,42 +197,53 @@ scanFile.addEventListener('change', async () => {
   scanImageEl.src = URL.createObjectURL(file);
   scanStatus.textContent = 'Scanning…';
   scanStatus.className = 'scanning';
+  let result;
   try {
     const { scanImage } = await import('./scanner.js');
-    const result = await scanImage(file);
-    if (!result.thickness && !result.width && !result.length && !result.price) {
-      scanStatus.textContent = "Couldn't read label — try a clearer photo";
-      scanStatus.className = 'error';
-    } else {
-      scanStatus.textContent = 'Done! Saved to My Stock.';
-      scanStatus.className = 'success';
-      // CW16: scanned labels go straight into the global stock pool,
-      // not into a legacy per-list editor. The user can open My Stock to
-      // tag them with a library.
-      // Auto-tag the scanned stock with every library the workbench chip
-      // filter has active, so it shows up in the inline table instead of
-      // being hidden by the filter the user just scanned under.
-      const stock = createStock({
-        id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        name: result.name || 'Scanned stock',
-        type: result.type || 'dimensional',
-        length: result.length || 96,
-        width: result.width || 1,
-        thickness: result.thickness || 0.75,
-        price: result.price || 0,
-        quantity: null,
-        onHand: 0,
-        libraries: [...activeLibraries],
-      });
-      await storage.saveStock(stock);
-      await reloadStockPool();
-      renderInlineStock();
-    }
+    result = await scanImage(file);
   } catch (e) {
     scanStatus.textContent = 'Scanner unavailable';
     scanStatus.className = 'error';
     console.error('Scan error:', e);
+    scanFile.value = '';
+    return;
   }
+  if (!result.thickness && !result.width && !result.length && !result.price) {
+    scanStatus.textContent = "Couldn't read label — try a clearer photo";
+    scanStatus.className = 'error';
+    scanFile.value = '';
+    return;
+  }
+  // Auto-tag the scanned stock with every library the workbench chip
+  // filter has active, so it shows up in the inline table instead of
+  // being hidden by the filter the user just scanned under.
+  const stock = createStock({
+    id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    name: result.name || 'Scanned stock',
+    type: result.type || 'dimensional',
+    length: result.length || 96,
+    width: result.width || 1,
+    thickness: result.thickness || 0.75,
+    price: result.price || 0,
+    quantity: null,
+    onHand: 0,
+    libraries: [...activeLibraries],
+  });
+  try {
+    await storage.saveStock(stock);
+  } catch (e) {
+    // Scan worked but persistence failed — don't tell the user the
+    // scanner is broken when the issue is storage (offline/quota/perms).
+    scanStatus.textContent = `Scan succeeded, couldn't save: ${e && e.message ? e.message : e}`;
+    scanStatus.className = 'error';
+    console.error('Scan save error:', e);
+    scanFile.value = '';
+    return;
+  }
+  await reloadStockPool();
+  renderInlineStock();
+  scanStatus.textContent = 'Done! Saved to My Stock.';
+  scanStatus.className = 'success';
   scanFile.value = '';
 });
 
@@ -249,6 +262,12 @@ const switcherState = {
 
 async function openProject(name) {
   if (!name) return;
+  // Flush any pending debounced autosave against the OUTGOING project
+  // before we swap state — otherwise the 500 ms timer fires with the
+  // new project's pieces and writes them to the old project (or vice
+  // versa, depending on timing). This is what loses the last typed
+  // character when the user switches projects quickly.
+  await flushPendingAutosave();
   const project = await storage.loadProject(name);
   if (!project) return;
   piecesBody.innerHTML = '';
@@ -281,7 +300,10 @@ function renderSwitcher() {
     highlighted: switcherState.highlighted,
     onToggle: () => { switcherState.open = !switcherState.open; switcherState.highlighted = 0; renderSwitcher(); },
     onPick:   (name) => { openProject(name); },
-    onNew:    () => {
+    onNew:    async () => {
+      // Same flush-before-state-swap as openProject: a pending autosave
+      // against the previous project must land before we clear it.
+      await flushPendingAutosave();
       switcherState.open = false;
       switcherState.current = '';
       piecesBody.innerHTML = '';
@@ -338,6 +360,11 @@ function withProjectLock(name, fn) {
   const prev = saveQueues.get(name) || Promise.resolve();
   const next = prev.catch(() => {}).then(fn);
   saveQueues.set(name, next);
+  // Clean up when the chain quiesces so the Map doesn't grow unbounded
+  // as the user cycles through projects.
+  next.finally(() => {
+    if (saveQueues.get(name) === next) saveQueues.delete(name);
+  }).catch(() => {});
   return next;
 }
 
@@ -359,6 +386,16 @@ let autosaveTimer = null;
 function autosaveSoon() {
   if (autosaveTimer) clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => { autosaveProject().catch(() => {}); }, 500);
+}
+// Cancel any pending debounced autosave and run one now against the
+// CURRENT project. Call before any state swap that would make a pending
+// timer save the wrong pieces to the wrong project.
+async function flushPendingAutosave() {
+  if (autosaveTimer) {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+    await autosaveProject().catch(() => {});
+  }
 }
 piecesBody.addEventListener('pieces-changed', autosaveSoon);
 piecesBody.addEventListener('input', autosaveSoon);
@@ -728,9 +765,11 @@ document.querySelectorAll('#mobile-segment button[data-segment]').forEach(btn =>
 // ---- Init -------------------------------------------------------------
 
 // Stable preset id so re-seeding a user who already has them is a no-op
-// (compound-storage upsert by id) instead of duplicating the row.
+// (compound-storage upsert by id) instead of duplicating the row. Type is
+// in the slug so a dimensional and a sheet preset that happen to share
+// name + L×W×T don't collide to the same id.
 function presetStockId(preset) {
-  const slug = `${preset.name || 'preset'} ${preset.length}x${preset.width}x${preset.thickness}`
+  const slug = `${preset.type || 'x'} ${preset.name || 'preset'} ${preset.length}x${preset.width}x${preset.thickness}`
     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return `preset:${slug}`;
 }
