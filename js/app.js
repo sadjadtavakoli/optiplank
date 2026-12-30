@@ -116,7 +116,6 @@ async function handleAuthStateChanged(user) {
   // await a cancel-point for superseded handlers.
   const myCall = ++authSeq;
   const uid = user ? user.uid : null;
-  const previousAuthUid = lastAuthUid;
   const principalChanged = lastAuthUid !== undefined && lastAuthUid !== uid;
 
   // On a principal change (sign-out, or sign-in as a different user),
@@ -128,27 +127,58 @@ async function handleAuthStateChanged(user) {
   // next user opens My Stock with Alice's library filter applied
   // (silently hiding their stock) and a scan done there auto-tags
   // their new stock with Alice's library names.
+  // Stage 1: flush Alice's pending edits while her secondary is still
+  // attached — write her work to her own storage, not Bob's. Scan
+  // state is view-local and safe to reset eagerly; the broader UI
+  // state cleanup stays deferred to Stage 2 (after the new secondary
+  // is successfully attached), so a Firestore init failure doesn't
+  // leave the user looking at an empty workbench they didn't expect.
   if (principalChanged) {
-    // Supersede any in-flight scan so its save/render step aborts
-    // rather than writing Alice's label to Bob's Firestore after
-    // setSecondary swaps the mirror underneath. Hide the shared
-    // preview too, since the scan's finally no longer gets to clear
-    // it on this path.
     ++scanSeq;
     scanInFlight = false;
     if (scanPreview) scanPreview.hidden = true;
     if (scanStatus) { scanStatus.textContent = ''; scanStatus.className = ''; }
     if (scanImageEl) scanImageEl.removeAttribute('src');
     if (scanFile) scanFile.value = '';
-    // Revoke the in-flight scan's Blob URL too — the superseded
-    // scan's finally block short-circuits (myScan !== scanSeq), so
-    // without this the Blob stays pinned for the rest of the session.
     if (currentScanObjectUrl) {
       URL.revokeObjectURL(currentScanObjectUrl);
       currentScanObjectUrl = null;
     }
     await flushPendingAutosave();
     if (myCall !== authSeq) return;
+  }
+
+  // Capture has-ever-signed-in BEFORE this transition marks it, so
+  // the seed decision below reflects the browser state at entry: a
+  // brand-new user signing in for the first time still needs the
+  // Home Depot presets.
+  let hasEverSignedIn = false;
+  try { hasEverSignedIn = localStorage.getItem('optiplank:has-ever-signed-in') === '1'; } catch {}
+
+  // Storage swap FIRST, state cleanup AFTER. If the swap fails, we
+  // bail with lastAuthUid rolled back and Alice's UI intact.
+  if (user) {
+    try {
+      const { createFirestoreStorage } = await import('./firestore-storage.js');
+      if (myCall !== authSeq) return;
+      await storage.setSecondary(createFirestoreStorage(user.uid));
+      if (myCall !== authSeq) return;
+    } catch (err) {
+      console.error('firestore attach failed:', err);
+      alert('Sign-in storage is unavailable — your changes will stay local until the connection recovers.');
+      return;
+    }
+  } else {
+    await storage.setSecondary(null);
+    if (myCall !== authSeq) return;
+  }
+
+  // Commit the principal transition only once the swap succeeded.
+  lastAuthUid = uid;
+
+  // Stage 2: now that the new secondary is in place, clear the
+  // per-user UI tied to the previous principal.
+  if (principalChanged) {
     switcherState.current = '';
     switcherState.open = false;
     switcherState.search = '';
@@ -165,34 +195,8 @@ async function handleAuthStateChanged(user) {
     if (autosaveNote) autosaveNote.textContent = '';
     updatePiecesEmptyState();
   }
-  lastAuthUid = uid;
-
-  // Capture has-ever-signed-in BEFORE this transition marks it, so
-  // the seed decision below reflects the browser state at entry: a
-  // brand-new user signing in for the first time still needs the
-  // Home Depot presets.
-  let hasEverSignedIn = false;
-  try { hasEverSignedIn = localStorage.getItem('optiplank:has-ever-signed-in') === '1'; } catch {}
 
   if (user) {
-    // If the dynamic import or setSecondary rejects (network failure,
-    // Firestore init throws), roll lastAuthUid back so the next auth
-    // event doesn't misclassify this transition as "same principal"
-    // and skip the per-user cleanup Alice still needs.
-    try {
-      const { createFirestoreStorage } = await import('./firestore-storage.js');
-      if (myCall !== authSeq) return;
-      await storage.setSecondary(createFirestoreStorage(user.uid));
-      if (myCall !== authSeq) return;
-    } catch (err) {
-      console.error('firestore attach failed:', err);
-      // Roll back to the previous principal (not undefined) so the next
-      // auth event still sees the right principalChanged, and Alice's
-      // UI gets cleared when she signs out for real.
-      lastAuthUid = previousAuthUid;
-      alert('Sign-in storage is unavailable — your changes will stay local until the connection recovers.');
-      return;
-    }
     hideSignInModal();
     if (user.photoURL) userAvatar.src = user.photoURL;
     else userAvatar.removeAttribute('src');
@@ -200,8 +204,6 @@ async function handleAuthStateChanged(user) {
     userIndicator.hidden = false;
     $('btn-sign-in').hidden = true;
   } else {
-    await storage.setSecondary(null);
-    if (myCall !== authSeq) return;
     userIndicator.hidden = true;
     userAvatar.removeAttribute('src');
     userName.textContent = '';
@@ -501,6 +503,12 @@ async function openProject(name) {
   // "No stock in the selected libraries" with no chip for the user to
   // clear.
   try { await reloadStockPool(); } catch (e) { console.warn('reloadStockPool on openProject failed:', e); }
+  // Final supersession check — a newer openProject / onNew / onDelete
+  // that fired while reloadStockPool was in flight already updated
+  // switcherState.current + piecesBody. Without this guard the older
+  // call's tail (renderSwitcher, breadcrumb, view re-render) runs over
+  // the newer state.
+  if (myCall !== openSeq) return;
   renderSwitcher();
   renderInlineStock();
   updatePiecesEmptyState();
@@ -759,7 +767,7 @@ piecesBody.addEventListener('input', autosaveSoon);
 // or openProject on other names. Its only job is to keep two very
 // rapid Calculates from both passing the "current===''" gate and
 // creating two Untitled projects.
-async function ensureProject() {
+async function ensureProject(seed) {
   const candidate = await withProjectLock('__create-untitled__', async () => {
     // Re-check inside the lock. Click 1 already set switcherState.current
     // before releasing; click 2 sees it here and returns the same name.
@@ -769,7 +777,15 @@ async function ensureProject() {
     let i = 2;
     const names = await storage.listProjects();
     while (names.includes(name)) { name = `${base} ${i}`; i++; }
-    await storage.saveProject(name, { name, pieces: readPiecesFromTable(piecesBody), activeLibraries: [...activeLibraries] });
+    // Seed fields come from the caller's snapshot when supplied, so the
+    // just-materialised Untitled project reflects exactly what the user
+    // clicked Calculate on. Falling back to live DOM state would let a
+    // keystroke landing during Calculate's awaits bleed into the
+    // initial project record while the history entry still carries
+    // the pre-click snapshot.
+    const pieces = (seed && seed.pieces) || readPiecesFromTable(piecesBody);
+    const activeLibs = (seed && seed.activeLibraries) || [...activeLibraries];
+    await storage.saveProject(name, { name, pieces, activeLibraries: activeLibs });
     // Set current inside the lock so the next waiter sees it on their
     // re-check above and skips re-creating a project.
     switcherState.current = name;
@@ -1118,7 +1134,14 @@ btnOptimize.addEventListener('click', async () => {
   // show it in the switcher despite no history entry.
   if (!Array.isArray(results) || results.length === 0) return;
   try {
-    const activeName = await ensureProject();
+    // Seed the just-materialised Untitled project with the SAME
+    // snapshot the optimizer consumed, so a keystroke landing during
+    // Calculate's awaits doesn't bleed into the initial project
+    // record.
+    const activeName = await ensureProject({
+      pieces: piecesSnapshot,
+      activeLibraries: activeLibrariesSnapshot,
+    });
     if (activeName) {
       await withProjectLock(activeName, async () => {
         const existing = await storage.loadProject(activeName);

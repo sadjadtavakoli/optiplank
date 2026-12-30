@@ -36,14 +36,12 @@ export function renderStockInlineChips(container, view, selected, handlers = {})
     container.appendChild(chip);
   }
 
-  if ((view.untaggedCount || 0) > 0) {
-    // Not a filter here — just a tally. Rendered as a plain span so it
-    // doesn't look clickable (full untagged-only filtering lives in My Stock).
-    const tally = document.createElement('span');
-    tally.className = 'chip chip-inert';
-    tally.textContent = `Untagged (${view.untaggedCount})`;
-    container.appendChild(tally);
-  }
+  // No "Untagged (N)" tally on the workbench chip row. The count is
+  // computed against the whole pool, not the current filter, so it
+  // misleads when any library chip is ticked — it sits in the chip row
+  // and reads like one of the filters while describing hidden rows
+  // that are not actually part of the current filtered set. Full
+  // untagged-only filtering lives in My Stock where it has meaning.
 }
 
 export function renderStockInlineTable(tbody, stocks, libraries, handlers = {}) {

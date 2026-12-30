@@ -246,7 +246,10 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   table.className = 'mystock-table';
   const thead = doc.createElement('thead');
   const thr = doc.createElement('tr');
-  for (const [cls, lbl] of [['', ''], ['', 'Name'], ['', 'Type'], ['num', 'Length'], ['num', 'Width'], ['num', 'Thick'], ['num', 'Price'], ['num', '★ Own'], ['', 'Libraries'], ['', '']]) {
+  // No leading checkbox column — the bulk-action strip was removed
+  // and the per-row checkboxes had no handler; the half-wired UI is
+  // dropped until a real selection state + bulk handlers land.
+  for (const [cls, lbl] of [['', 'Name'], ['', 'Type'], ['num', 'Length'], ['num', 'Width'], ['num', 'Thick'], ['num', 'Price'], ['num', '★ Own'], ['', 'Libraries'], ['', '']]) {
     const th = doc.createElement('th');
     if (cls) th.setAttribute('class', cls);
     th.textContent = lbl;
@@ -259,7 +262,7 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   if (view.stocks.length === 0) {
     const tr = doc.createElement('tr');
     const td = doc.createElement('td');
-    td.setAttribute('colspan', '10');
+    td.setAttribute('colspan', '9');
     td.setAttribute('data-stock-empty', '');
     td.className = 'muted';
     td.style.textAlign = 'center';
@@ -273,12 +276,6 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
       tr.setAttribute('data-stock-row', s.id);
       const own = (s.onHand || 0) > 0;
       if (own) tr.className = 'own-row';
-      // Check cell
-      const checkTd = doc.createElement('td');
-      const cb = doc.createElement('input');
-      cb.setAttribute('type', 'checkbox');
-      checkTd.appendChild(cb);
-      tr.appendChild(checkTd);
       // Name (clickable)
       const nameTd = doc.createElement('td');
       nameTd.style.fontWeight = '500';
