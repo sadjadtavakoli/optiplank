@@ -65,10 +65,16 @@ function sectionsToStrip(board, stripLen, stripWidthPx) {
   sections.sort((a, b) => b.width - a.width);
   const totalLen = sections.reduce((a, s) => a + (s.length || 0), 0);
   const effectiveLen = Math.max(stripLen, totalLen);
-  const scale = effectiveLen > 0 ? stripWidthPx / effectiveLen : 1;
+  const kerfPx = 1; // 1 px visual separator between adjacent cuts
+  // Reserve (N−1) pixels for the per-section kerfs in the scale, so
+  // packing Σlength to the full strip-length ends at exactly stripWidthPx
+  // instead of bleeding off the right edge by (N−1) px when kerfPx is
+  // added to xOffset per section.
+  const totalKerfPx = Math.max(0, (sections.length - 1) * kerfPx);
+  const drawableWidth = Math.max(0, stripWidthPx - totalKerfPx);
+  const scale = effectiveLen > 0 ? drawableWidth / effectiveLen : 1;
   const rects = [];
   let xOffset = 0;
-  const kerfPx = 1; // 1px visual separator between adjacent cuts
   for (const s of sections) {
     const w = s.length * scale;
     rects.push({

@@ -228,23 +228,28 @@ scanFile.addEventListener('change', async () => {
   // view's filter.
   const inMyStock = body.getAttribute('data-view') === 'mystock';
   const scanLibs = inMyStock ? [...mystockState.selected] : [...activeLibraries];
-  const stock = createStock({
-    id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    name: result.name || 'Scanned stock',
-    type: result.type || 'dimensional',
-    length: result.length || 96,
-    width: result.width || 1,
-    thickness: result.thickness || 0.75,
-    price: result.price || 0,
-    quantity: null,
-    onHand: 0,
-    libraries: scanLibs,
-  });
+  // Both createStock (validation) AND storage.saveStock (persistence)
+  // can throw. Wrap them together so a scanner that returns an
+  // unrecognized `type` doesn't leave the status text stuck on
+  // 'Scanning…' with the file input unreset.
   try {
+    const stock = createStock({
+      id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      name: result.name || 'Scanned stock',
+      type: result.type || 'dimensional',
+      length: result.length || 96,
+      width: result.width || 1,
+      thickness: result.thickness || 0.75,
+      price: result.price || 0,
+      quantity: null,
+      onHand: 0,
+      libraries: scanLibs,
+    });
     await storage.saveStock(stock);
   } catch (e) {
-    // Scan worked but persistence failed — don't tell the user the
-    // scanner is broken when the issue is storage (offline/quota/perms).
+    // Scan worked but either validation or persistence failed — don't
+    // tell the user the scanner is broken when the issue is storage
+    // or a bad field from OCR.
     scanStatus.textContent = `Scan succeeded, couldn't save: ${e && e.message ? e.message : e}`;
     scanStatus.className = 'error';
     console.error('Scan save error:', e);
@@ -341,6 +346,29 @@ function renderSwitcher() {
       if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
     },
     onSearch: (q) => { switcherState.search = q; switcherState.highlighted = 0; renderSwitcher(); },
+    onDelete: async (name) => {
+      if (!confirm(`Delete project "${name}"?`)) return;
+      // Flush any pending autosave against the outgoing project before
+      // we remove it, otherwise the debounced write can land on the
+      // name we're about to delete and recreate it.
+      await flushPendingAutosave();
+      try {
+        await storage.deleteProject(name);
+      } catch (err) {
+        alert(`Could not delete project: ${err && err.message ? err.message : err}`);
+        return;
+      }
+      if (switcherState.current === name) {
+        switcherState.current = '';
+        piecesBody.innerHTML = '';
+        activeLibraries = [];
+        resultsSection.hidden = true;
+        emptyResults.hidden = false;
+        updatePiecesEmptyState();
+        if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
+      }
+      await refreshProjectList();
+    },
   });
   projectSwitcherSlot.innerHTML = '';
   projectSwitcherSlot.appendChild(node);
@@ -406,8 +434,20 @@ async function autosaveProject() {
     if (!existing) return;
     const pieces = readPiecesFromTable(piecesBody);
     await storage.saveProject(name, { ...existing, pieces, activeLibraries: [...activeLibraries] });
-    if (autosaveNote) autosaveNote.textContent = 'auto-saved just now';
+    stampAutosave();
   });
+}
+
+// "auto-saved just now" decays to "auto-saved" after 10 s so a user who
+// comes back to the tab 30 min later doesn't see the stale "just now".
+let autosaveStampTimer = null;
+function stampAutosave() {
+  if (!autosaveNote) return;
+  autosaveNote.textContent = 'auto-saved just now';
+  if (autosaveStampTimer) clearTimeout(autosaveStampTimer);
+  autosaveStampTimer = setTimeout(() => {
+    if (autosaveNote) autosaveNote.textContent = 'auto-saved';
+  }, 10000);
 }
 let autosaveTimer = null;
 function autosaveSoon() {
@@ -520,11 +560,6 @@ function renderInlineStock() {
       else          activeLibraries = activeLibraries.filter(n => n !== name);
       renderInlineStock();
       autosaveProject().catch(() => {});
-    },
-    onSaveLibrary: async () => {
-      // "+ Save current as library" — not reachable yet (no row selection
-      // in the inline table). Kept here so the chip has a working handler.
-      alert('Open My Stock to pick stocks and save them as a new library.');
     },
   });
   renderStockInlineTable(stockInlineBody, view.stocks, stockPool.libraries, {
@@ -834,18 +869,38 @@ importFile.addEventListener('change', async () => {
 });
 
 // ---- Mobile segment switcher -----------------------------------------
+//
+// On narrow viewports (≤720 px) only one of Pieces / Stock / Plan shows
+// at a time. Desktop ignores the segment and lays all three out side by
+// side. Needs an initial pass (on load and on resize) so the mobile
+// user doesn't see the three sections stacked before their first tap.
 
-document.querySelectorAll('#mobile-segment button[data-segment]').forEach(btn => {
+function applyMobileSegment(which) {
+  for (const b of document.querySelectorAll('#mobile-segment button[data-segment]')) {
+    b.setAttribute('data-active', b.getAttribute('data-segment') === which ? 'true' : 'false');
+  }
+  const isNarrow = window.matchMedia('(max-width: 720px)').matches;
+  for (const el of document.querySelectorAll('[data-mobile-segment]')) {
+    el.hidden = isNarrow && el.getAttribute('data-mobile-segment') !== which;
+  }
+}
+
+function currentSegment() {
+  const active = document.querySelector('#mobile-segment button[data-active="true"]');
+  return (active && active.getAttribute('data-segment')) || 'pieces';
+}
+
+for (const btn of document.querySelectorAll('#mobile-segment button[data-segment]')) {
   btn.addEventListener('click', () => {
-    const which = btn.getAttribute('data-segment');
-    document.querySelectorAll('#mobile-segment button[data-segment]').forEach(b => {
-      b.setAttribute('data-active', b === btn ? 'true' : 'false');
-    });
-    document.querySelectorAll('[data-mobile-segment]').forEach(el => {
-      el.hidden = el.getAttribute('data-mobile-segment') !== which && window.matchMedia('(max-width: 720px)').matches;
-    });
+    applyMobileSegment(btn.getAttribute('data-segment'));
   });
-});
+}
+// Re-apply on viewport resize so a user who rotates their phone or
+// drags a desktop browser narrow lands in a consistent state.
+window.addEventListener('resize', () => applyMobileSegment(currentSegment()));
+// Initial pass so a mobile first-paint doesn't show all three segments
+// on top of each other before any tap.
+applyMobileSegment(currentSegment());
 
 // ---- Init -------------------------------------------------------------
 
@@ -868,8 +923,18 @@ let presetsSeeded = false;
 async function maybeSeedPresets() {
   if (presetsSeeded) return;
   if (stockPool.stocks.length > 0) { presetsSeeded = true; return; }
+  // Try the library write first. If it fails (quota, perms, offline),
+  // bail out of the whole seed — seeding stocks tagged with a library
+  // that never got persisted would leave the user with 16 "orphan tag"
+  // rows in My Stock and no way to filter on "Home Depot" until they
+  // re-create it by hand.
   const hdLib = createLibrary({ name: 'Home Depot', color: defaultLibraryColor('Home Depot') });
-  try { await storage.saveLibrary(hdLib); } catch {}
+  try {
+    await storage.saveLibrary(hdLib);
+  } catch (err) {
+    console.warn('preset library write failed, skipping seed:', err);
+    return;
+  }
   const seed = [];
   for (const p of DIMENSIONAL_PRESETS) {
     seed.push(createStock({ id: presetStockId(p), ...p, libraries: ['Home Depot'] }));

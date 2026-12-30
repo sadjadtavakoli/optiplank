@@ -111,6 +111,34 @@ input, select, textarea {
   cursor: default;
 }
 .chip-inert:hover { background: transparent; }
+
+/* Project switcher row: small × delete button, revealed on hover of the
+   row so it doesn't compete with the row's normal reading. */
+.switcher-row { position: relative; }
+.switcher-row-delete {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  cursor: pointer;
+  border-radius: 4px;
+  opacity: 0;
+  padding: 0;
+}
+.switcher-row:hover .switcher-row-delete,
+.switcher-row-delete:focus { opacity: 1; }
+.switcher-row-delete:hover {
+  background: rgba(169, 74, 42, 0.12);
+  color: #A94A2A;
+}
 .chip.dashed {
   border-style: dashed;
   color: var(--rust);
