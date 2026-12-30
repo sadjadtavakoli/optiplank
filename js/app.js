@@ -117,7 +117,43 @@ async function handleAuthStateChanged(user) {
   const myCall = ++authSeq;
   const uid = user ? user.uid : null;
   const principalChanged = lastAuthUid !== undefined && lastAuthUid !== uid;
+
+  // On a principal change (sign-out, or sign-in as a different user),
+  // Alice's pending edits must land in Alice's storage — NOT in Bob's
+  // Firestore after setSecondary swaps the mirror underneath. Flush
+  // and clear the per-project UI BEFORE swapping storage.secondary.
+  // mystockState's chip selection + search belong to the previous
+  // principal too, so they're cleared here as well; otherwise the
+  // next user opens My Stock with Alice's library filter applied
+  // (silently hiding their stock) and a scan done there auto-tags
+  // their new stock with Alice's library names.
+  if (principalChanged) {
+    await flushPendingAutosave();
+    if (myCall !== authSeq) return;
+    switcherState.current = '';
+    switcherState.open = false;
+    switcherState.search = '';
+    switcherState.highlighted = 0;
+    piecesBody.innerHTML = '';
+    activeLibraries = [];
+    historyState.activeIndex = 0;
+    mystockState.selected = [];
+    mystockState.search = '';
+    resultsSection.hidden = true;
+    emptyResults.hidden = false;
+    if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
+    if (autosaveNote) autosaveNote.textContent = '';
+    updatePiecesEmptyState();
+  }
   lastAuthUid = uid;
+
+  // Capture has-ever-signed-in BEFORE this transition marks it, so
+  // the seed decision below reflects the browser state at entry: a
+  // brand-new user signing in for the first time still needs the
+  // Home Depot presets.
+  let hasEverSignedIn = false;
+  try { hasEverSignedIn = localStorage.getItem('optiplank:has-ever-signed-in') === '1'; } catch {}
+
   if (user) {
     const { createFirestoreStorage } = await import('./firestore-storage.js');
     if (myCall !== authSeq) return; // a newer auth handler has taken over
@@ -129,54 +165,32 @@ async function handleAuthStateChanged(user) {
     userName.textContent = user.displayName || user.email || 'User';
     userIndicator.hidden = false;
     $('btn-sign-in').hidden = true;
-    // Record that this browser has had a signed-in principal at least
-    // once. maybeSeedPresets then stops injecting the Home Depot
-    // presets into local storage on later sign-outs — otherwise the
-    // next sign-in would merge 16 orphan presets on top of the user's
-    // own Firestore stocks.
-    try { localStorage.setItem('optiplank:has-ever-signed-in', '1'); } catch {}
   } else {
     await storage.setSecondary(null);
     if (myCall !== authSeq) return;
     userIndicator.hidden = true;
-    // removeAttribute, not src=''. An empty src resolves to the page URL
-    // in Chrome/Safari, firing a request + a broken-image placeholder.
     userAvatar.removeAttribute('src');
     userName.textContent = '';
     $('btn-sign-in').hidden = false;
   }
-  // On a principal change (sign-out, or sign-in as a different user),
-  // Alice's project name must not stay in the switcher trigger — the
-  // new principal may not even have that project, so openProject would
-  // silently load-null. Clear the per-project UI the same way onDelete
-  // does when the active project is removed.
-  if (principalChanged) {
-    await flushPendingAutosave();
-    switcherState.current = '';
-    switcherState.open = false;
-    switcherState.search = '';
-    switcherState.highlighted = 0;
-    piecesBody.innerHTML = '';
-    activeLibraries = [];
-    historyState.activeIndex = 0;
-    resultsSection.hidden = true;
-    emptyResults.hidden = false;
-    if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
-    if (autosaveNote) autosaveNote.textContent = '';
-    updatePiecesEmptyState();
-  }
   await refreshProjectList();
   await reloadStockPool();
-  // Only seed preset lumber once auth has decided and only for a
-  // signed-out visitor with an empty pool AND one who has never been
-  // signed in on this browser. Without the has-ever-signed-in guard,
-  // a returning user who signs out would trigger a fresh seed into
-  // local storage (their Firestore data lives there transiently and
-  // reloadStockPool after sign-out shows 0 local stocks), then their
-  // next sign-in merges those 16 preset rows onto their own stocks.
-  let hasEverSignedIn = false;
-  try { hasEverSignedIn = localStorage.getItem('optiplank:has-ever-signed-in') === '1'; } catch {}
-  if (!user && !hasEverSignedIn) await maybeSeedPresets();
+  // Seed preset lumber when the stock pool is empty AND this browser
+  // has never seen a signed-in principal — covers:
+  //   (a) first-time visitor, not signed in                → seeds to local
+  //   (b) first-time visitor who signs in straight away    → seeds to local; the
+  //       compound-storage mirror pushes them to the user's fresh Firestore
+  // maybeSeedPresets re-checks pool.length internally, so a returning
+  // user whose cloud has stocks (pulled into local by syncBidirectional)
+  // is a no-op here. We call it regardless of `user` so case (b) is
+  // not skipped.
+  if (!hasEverSignedIn) await maybeSeedPresets();
+  // Only now record that this browser has seen auth settle with a
+  // signed-in user. maybeSeedPresets above read the pre-transition
+  // value, so the first sign-in still seeds; later sign-outs skip.
+  if (user) {
+    try { localStorage.setItem('optiplank:has-ever-signed-in', '1'); } catch {}
+  }
   renderInlineStock();
   const savedConstraints = await storage.loadConstraints();
   if (savedConstraints) setConstraints(savedConstraints);
@@ -422,7 +436,9 @@ async function openProject(name) {
   renderInlineStock();
   updatePiecesEmptyState();
   if (topBreadcrumbProject) topBreadcrumbProject.textContent = name;
-  if (autosaveNote) autosaveNote.textContent = 'auto-saved';
+  // Don't claim 'auto-saved' on load — nothing has been saved. Stay
+  // blank until the first real write runs stampAutosave().
+  if (autosaveNote) autosaveNote.textContent = '';
   resultsSection.hidden = true;
   emptyResults.hidden = false;
   // Re-render whatever view is currently showing so its per-project
@@ -794,11 +810,21 @@ function renderMyStock() {
     onAddStock: async () => {
       const name = prompt('Stock name (e.g. "1x4 Poplar 72\\"")');
       if (!name) return;
-      const type = prompt('Type: dimensional / hardwood / sheet', 'dimensional') || 'dimensional';
-      const length = parseFloat(prompt('Length (inches)', '96'));
-      const width = parseFloat(prompt('Width (inches)', '3.5'));
-      const thickness = parseFloat(prompt('Thickness (inches)', '0.75'));
-      const price = parseFloat(prompt('Price ($)', '0'));
+      // prompt() returns null on Cancel and '' on empty-then-OK. Treat
+      // Cancel as abort so the flow doesn't silently continue with a
+      // half-specified stock; an empty string falls through to the
+      // default for that field.
+      const typeRaw = prompt('Type: dimensional / hardwood / sheet', 'dimensional');
+      if (typeRaw === null) return;
+      const type = typeRaw || 'dimensional';
+      const lengthRaw = prompt('Length (inches)', '96'); if (lengthRaw === null) return;
+      const widthRaw = prompt('Width (inches)', '3.5');  if (widthRaw === null) return;
+      const thicknessRaw = prompt('Thickness (inches)', '0.75'); if (thicknessRaw === null) return;
+      const priceRaw = prompt('Price ($)', '0');          if (priceRaw === null) return;
+      const length = parseFloat(lengthRaw);
+      const width = parseFloat(widthRaw);
+      const thickness = parseFloat(thicknessRaw);
+      const price = parseFloat(priceRaw);
       if ([length, width, thickness, price].some(v => Number.isNaN(v))) {
         alert('All dimensions and price must be numeric.');
         return;
