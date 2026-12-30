@@ -128,7 +128,7 @@ export function buildProjectSwitcher(doc, state) {
   trigger.className = 'switcher-trigger';
   const label = doc.createElement('span');
   label.className = 'switcher-trigger-label';
-  label.textContent = 'Project';
+  label.textContent = 'PROJECT';
   const name = doc.createElement('span');
   name.className = 'switcher-trigger-name';
   name.textContent = current || 'Untitled';
@@ -201,3 +201,8 @@ export function buildProjectSwitcher(doc, state) {
   wrap.appendChild(panel);
   return wrap;
 }
+
+// Section headings in the dropdown render as "Current" / "Recent". The
+// A v2 mockup shows a dim backdrop behind the open panel; the host adds
+// it once per open, outside the switcher element, so the switcher keeps
+// its pure doc→DOM shape.

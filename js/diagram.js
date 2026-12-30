@@ -1,247 +1,252 @@
+// CW16: A v2 board strips.
+//
+// renderBoardStrips(container, boards): one card per board, each with a
+// horizontal SVG strip whose cuts are labeled inside wood-tone fills.
+// On-hand boards get the green card variant and a "free" badge.
+//
+// renderDiagrams / wireAssignListHover are kept as compatibility shims
+// so legacy code (and the CW15 tests) don't break.
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-const COLORS = [
-  '#4dabf7', '#69db7c', '#ffd43b', '#ff8787',
-  '#da77f2', '#ffa94d', '#63e6be', '#e599f7',
-];
+const WOOD_PALETTE = ['#D9BE94', '#C4A574', '#A58050', '#E8DCC2'];
+const SCRAP_FILL = 'rgba(181, 101, 29, 0.65)';
+const OWN_FILL   = '#A58050';
+const PAPER      = '#FBF7EF';
+const PAPER_OWN  = '#F0F5EA';
+const BORDER     = '#E4DACB';
+const BORDER_OWN = '#C8DBB8';
+const JOIN_LINE  = '#1A1510';
 
-/**
- * Lay out pieces on a board by simulating the rip-then-crosscut process.
- * Groups pieces by section width into columns, packs each column along the length.
- * Returns array of { x, y, w, h, piece } for rendering.
- */
-function layoutBoard(board) {
-  const boardL = board.stock.length;
-  const boardW = board.stock.width;
-  const rects = [];
+function makeSvg(doc, viewBoxW, viewBoxH) {
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${viewBoxW} ${viewBoxH}`);
+  svg.setAttribute('class', 'board-svg');
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', String(viewBoxH));
+  return svg;
+}
 
-  // Collect all sections from all pieces on this board
+function isOwnBoard(board) {
+  if (!board || !board.stock) return false;
+  return !!(board.stock.isOwned || (board.stock.price === 0 && (board.stock.onHand > 0)));
+}
+
+function boardLibraryTag(board) {
+  const libs = board.stock && board.stock.libraries;
+  if (Array.isArray(libs) && libs.length > 0) return libs[0];
+  return '';
+}
+
+// Layout a single board along its length, collapsing sections by section-
+// width (rip columns) then packing crosscut pieces. For the strip view we
+// only need horizontal placement, so we flatten to a single horizontal
+// strip and draw each piece as a rectangle whose width is piece length.
+function sectionsToStrip(board, stripLen, stripWidthPx) {
   const sections = [];
-  for (const bp of board.pieces) {
-    for (const sec of bp.sections) {
-      sections.push({ sec, bp });
+  for (const bp of board.pieces || []) {
+    for (const sec of bp.sections || []) {
+      sections.push({ length: sec.length, width: sec.width, bp });
     }
   }
-
-  if (sections.length === 0) return rects;
-
-  // Group by section width (= rip column width)
-  const byWidth = new Map();
-  for (const item of sections) {
-    const key = Math.round(item.sec.width * 1000);
-    if (!byWidth.has(key)) byWidth.set(key, []);
-    byWidth.get(key).push(item);
+  if (sections.length === 0) return [];
+  // Sort widest-first so the visual reads like a rip-then-cross plan.
+  sections.sort((a, b) => b.width - a.width);
+  const scale = stripLen > 0 ? stripWidthPx / stripLen : 1;
+  const rects = [];
+  let xOffset = 0;
+  const kerfPx = 1; // 1px visual separator between adjacent cuts
+  for (const s of sections) {
+    const w = s.length * scale;
+    rects.push({
+      x: xOffset,
+      w,
+      piece: s.bp.piece,
+      glueUp: s.bp.glueUp || null,
+      rotated: s.bp.rotated || false,
+    });
+    xOffset += w + kerfPx;
   }
-
-  // Sort columns widest first
-  const sortedWidths = [...byWidth.keys()].sort((a, b) => b - a);
-
-  let yOffset = 0;
-  for (const widthKey of sortedWidths) {
-    const colWidth = widthKey / 1000;
-    const items = byWidth.get(widthKey);
-
-    // Pack items along the length (x-axis)
-    let xOffset = 0;
-    for (const item of items) {
-      if (xOffset + item.sec.length > boardL + 0.5) {
-        // Wrap to next row of same column width
-        yOffset += colWidth;
-        xOffset = 0;
-      }
-
-      rects.push({
-        x: xOffset, y: yOffset,
-        w: item.sec.length, h: colWidth,
-        piece: item.bp.piece,
-        glueUp: item.bp.glueUp,
-        rotated: item.bp.rotated,
-      });
-
-      xOffset += item.sec.length;
-    }
-    yOffset += colWidth;
-  }
-
   return rects;
 }
 
-export function renderDiagrams(container, boards, assignList) {
-  container.innerHTML = '';
+function computeUtilization(board) {
+  const stockLen = board.stock && board.stock.length;
+  const stockWid = board.stock && board.stock.width;
+  if (!stockLen || !stockWid) return null;
+  const stockArea = stockLen * stockWid;
+  let usedArea = 0;
+  for (const bp of board.pieces || []) {
+    for (const sec of bp.sections || []) {
+      usedArea += (sec.length || 0) * (sec.width || 0);
+    }
+  }
+  if (stockArea <= 0) return null;
+  return Math.min(100, Math.round((usedArea / stockArea) * 100));
+}
+
+function wordInitials(name) {
+  if (!name) return '';
+  const words = String(name).trim().split(/\s+/);
+  if (words.length >= 2) return words.map(w => w[0]).join('').slice(0, 3).toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+}
+
+export function renderBoardStrips(container, boards) {
+  if (!container) return;
+  while (container.firstChild) container.removeChild(container.firstChild);
   if (!boards || boards.length === 0) return;
 
-  // Color map
-  const colorMap = new Map();
-  let colorIdx = 0;
-  for (const board of boards) {
-    for (const bp of board.pieces) {
-      const name = bp.piece.name || 'unknown';
-      if (!colorMap.has(name)) {
-        colorMap.set(name, COLORS[colorIdx % COLORS.length]);
-        colorIdx++;
+  // Assign a stable wood tone per piece-name across boards.
+  const palette = new Map();
+  let paletteIdx = 0;
+  for (const b of boards) {
+    for (const bp of b.pieces || []) {
+      const key = (bp.piece && bp.piece.name) || 'piece';
+      if (!palette.has(key)) {
+        palette.set(key, WOOD_PALETTE[paletteIdx % WOOD_PALETTE.length]);
+        paletteIdx++;
       }
     }
   }
 
-  // Scale
-  let maxBoardLen = 0;
-  for (const board of boards) {
-    if (board.stock.length > maxBoardLen) maxBoardLen = board.stock.length;
-  }
-  const MAX_SVG_WIDTH = 860;
-  const PADDING = 10;
-  const scale = maxBoardLen > 0 ? (MAX_SVG_WIDTH - 2 * PADDING) / maxBoardLen : 1;
+  // Scale all boards to a common world width so the viewer can compare
+  // lengths visually.
+  const SVG_WIDTH = 700;
+  const SVG_H = 46;
+  let longest = 0;
+  for (const b of boards) if (b.stock && b.stock.length > longest) longest = b.stock.length;
 
-  // Tooltip
-  const tooltip = document.createElement('div');
-  tooltip.className = 'diagram-tooltip';
-  tooltip.style.display = 'none';
-  container.style.position = 'relative';
-  container.appendChild(tooltip);
+  boards.forEach((board, idx) => {
+    const own = isOwnBoard(board);
+    const card = document.createElement('div');
+    card.className = 'board-card' + (own ? ' board--own' : '');
 
-  let globalAssignIdx = 0;
+    const head = document.createElement('div');
+    head.className = 'board-card-head';
+    const headLeft = document.createElement('span');
+    const name = (board.stock && board.stock.name) || 'Stock';
+    const lenStr = (board.stock && board.stock.length) ? `${board.stock.length}"` : '';
+    const libTag = boardLibraryTag(board);
+    headLeft.appendChild((() => {
+      const strong = document.createElement('strong');
+      strong.textContent = `Board ${idx + 1}`;
+      return strong;
+    })());
+    const tail = document.createElement('span');
+    tail.textContent = ` · ${name}${lenStr ? ' · ' + lenStr : ''}`;
+    headLeft.appendChild(tail);
+    if (libTag) {
+      const libSpan = document.createElement('span');
+      libSpan.className = own ? 'own-tag' : 'muted-2';
+      libSpan.textContent = own ? ' · ★ ' + libTag : ' · ' + libTag;
+      headLeft.appendChild(libSpan);
+    } else if (own) {
+      const libSpan = document.createElement('span');
+      libSpan.className = 'own-tag';
+      libSpan.textContent = ' · ★ Shop';
+      headLeft.appendChild(libSpan);
+    }
+    head.appendChild(headLeft);
 
-  for (let boardIdx = 0; boardIdx < boards.length; boardIdx++) {
-    const board = boards[boardIdx];
-    const boardL = board.stock.length;
-    const boardW = board.stock.width;
+    const util = computeUtilization(board);
+    const price = (board.stock && board.stock.price) || 0;
+    const right = document.createElement('span');
+    right.className = 'util' + (own ? ' free' : '');
+    const priceText = own ? 'free' : (price > 0 ? `$${price.toFixed(2)}` : '');
+    right.textContent = [priceText, util != null ? `${util}%` : null].filter(Boolean).join(' · ');
+    head.appendChild(right);
+    card.appendChild(head);
 
-    const svgWidth = boardL * scale + 2 * PADDING;
-    const svgHeight = boardW * scale + 2 * PADDING;
+    const boardLen = (board.stock && board.stock.length) || longest || 1;
+    const scale = longest > 0 ? boardLen / longest : 1;
+    const svgW = SVG_WIDTH * scale;
 
-    const wrapper = document.createElement('div');
-    wrapper.className = 'board-diagram';
+    const svg = makeSvg(document, SVG_WIDTH, SVG_H);
+    svg.setAttribute('viewBox', `0 0 ${SVG_WIDTH} ${SVG_H}`);
 
-    const title = document.createElement('div');
-    title.className = 'board-diagram-title';
-    title.textContent = `${board.stock.name} #${boardIdx + 1} (${boardL}" × ${boardW}")`;
-    wrapper.appendChild(title);
+    // Board background
+    const bg = document.createElementNS(SVG_NS, 'rect');
+    bg.setAttribute('width', String(svgW));
+    bg.setAttribute('height', String(SVG_H));
+    bg.setAttribute('fill', own ? PAPER_OWN : PAPER);
+    bg.setAttribute('stroke', own ? BORDER_OWN : BORDER);
+    svg.appendChild(bg);
 
-    const svgWrapper = document.createElement('div');
-    svgWrapper.className = 'board-svg-wrapper';
-
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'board-svg');
-    svg.setAttribute('width', svgWidth);
-    svg.setAttribute('height', svgHeight);
-    svg.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
-
-    // Waste hatch
-    const defs = document.createElementNS(SVG_NS, 'defs');
-    const pattern = document.createElementNS(SVG_NS, 'pattern');
-    pattern.setAttribute('id', `waste-hatch-${boardIdx}`);
-    pattern.setAttribute('patternUnits', 'userSpaceOnUse');
-    pattern.setAttribute('width', '8');
-    pattern.setAttribute('height', '8');
-    const hatchLine = document.createElementNS(SVG_NS, 'line');
-    hatchLine.setAttribute('x1', '0'); hatchLine.setAttribute('y1', '8');
-    hatchLine.setAttribute('x2', '8'); hatchLine.setAttribute('y2', '0');
-    hatchLine.setAttribute('stroke', '#ced4da'); hatchLine.setAttribute('stroke-width', '1');
-    pattern.appendChild(hatchLine);
-    defs.appendChild(pattern);
-    svg.appendChild(defs);
-
-    // Board outline
-    const boardRect = document.createElementNS(SVG_NS, 'rect');
-    boardRect.setAttribute('x', PADDING);
-    boardRect.setAttribute('y', PADDING);
-    boardRect.setAttribute('width', boardL * scale);
-    boardRect.setAttribute('height', boardW * scale);
-    boardRect.setAttribute('fill', `url(#waste-hatch-${boardIdx})`);
-    boardRect.setAttribute('stroke', '#adb5bd');
-    boardRect.setAttribute('stroke-width', '1');
-    svg.appendChild(boardRect);
-
-    // Layout pieces
-    const rects = layoutBoard(board);
-
+    // Pieces
+    const rects = sectionsToStrip(board, boardLen, svgW);
     for (const r of rects) {
-      const x = PADDING + r.x * scale;
-      const y = PADDING + r.y * scale;
-      const w = r.w * scale;
-      const h = r.h * scale;
+      const rectEl = document.createElementNS(SVG_NS, 'rect');
+      rectEl.setAttribute('class', 'piece-rect');
+      rectEl.setAttribute('x', String(r.x));
+      rectEl.setAttribute('y', '0');
+      rectEl.setAttribute('width', String(Math.max(0, r.w)));
+      rectEl.setAttribute('height', String(SVG_H));
+      const fill = own ? OWN_FILL : (palette.get((r.piece && r.piece.name) || 'piece') || WOOD_PALETTE[0]);
+      rectEl.setAttribute('fill', fill);
+      svg.appendChild(rectEl);
 
-      // Clip to board
-      if (r.x + r.w > boardL + 0.5 || r.y + r.h > boardW + 0.5) continue;
-
-      const name = r.piece.name || 'unknown';
-      const color = colorMap.get(name) || '#ccc';
-      const glueLabel = r.glueUp ? ' (strip)' : '';
-
-      const rect = document.createElementNS(SVG_NS, 'rect');
-      rect.setAttribute('class', 'piece-rect');
-      rect.setAttribute('x', x);
-      rect.setAttribute('y', y);
-      rect.setAttribute('width', w);
-      rect.setAttribute('height', h);
-      rect.setAttribute('fill', color);
-      rect.setAttribute('data-assign-idx', globalAssignIdx);
-      svg.appendChild(rect);
-
-      if (w > 30 && h > 14) {
-        const displayName = name + glueLabel;
-        const label = document.createElementNS(SVG_NS, 'text');
-        label.setAttribute('class', 'piece-label');
-        label.setAttribute('x', x + w / 2);
-        label.setAttribute('y', y + h / 2 - 1);
-        label.setAttribute('text-anchor', 'middle');
-        label.textContent = displayName.length > w / 6 ? name : displayName;
-        svg.appendChild(label);
-
-        if (h > 22) {
-          const dim = document.createElementNS(SVG_NS, 'text');
-          dim.setAttribute('class', 'piece-dim');
-          dim.setAttribute('x', x + w / 2);
-          dim.setAttribute('y', y + h / 2 + 10);
-          dim.setAttribute('text-anchor', 'middle');
-          dim.textContent = `${r.piece.length}" × ${r.piece.width}"`;
-          svg.appendChild(dim);
-        }
+      // Thin dark join line between adjacent cuts on own boards (mockup).
+      if (own && r.x > 0.5) {
+        const join = document.createElementNS(SVG_NS, 'line');
+        join.setAttribute('x1', String(r.x));
+        join.setAttribute('y1', '0');
+        join.setAttribute('x2', String(r.x));
+        join.setAttribute('y2', String(SVG_H));
+        join.setAttribute('stroke', JOIN_LINE);
+        svg.appendChild(join);
       }
 
-      // Tooltip
-      const showTip = () => {
-        let tip = `${name}: ${r.piece.length}" × ${r.piece.width}"`;
-        if (r.glueUp) tip += ` (glue-up: ${r.glueUp.stripCount} strips)`;
-        tooltip.textContent = tip;
-        tooltip.style.display = 'block';
-        const svgR = svg.getBoundingClientRect();
-        const contR = container.getBoundingClientRect();
-        tooltip.style.left = Math.max(0, svgR.left - contR.left + x + w / 2 - tooltip.offsetWidth / 2) + 'px';
-        tooltip.style.top = (svgR.top - contR.top + y - tooltip.offsetHeight - 8) + 'px';
-      };
-      const hideTip = () => { tooltip.style.display = 'none'; };
-      rect.addEventListener('mouseenter', showTip);
-      rect.addEventListener('mouseleave', hideTip);
-      rect.addEventListener('click', (e) => {
-        e.stopPropagation();
-        svg.querySelectorAll('.piece-rect.highlighted').forEach(el => el.classList.remove('highlighted'));
-        rect.classList.toggle('highlighted');
-        if (rect.classList.contains('highlighted')) showTip(); else hideTip();
-      });
+      // Label (hide if the rect is too narrow).
+      if (r.w > 32) {
+        const label = document.createElementNS(SVG_NS, 'text');
+        label.setAttribute('x', String(r.x + 8));
+        label.setAttribute('y', String(SVG_H / 2 + 4));
+        label.setAttribute('font-size', '12');
+        label.setAttribute('font-family', 'Georgia, serif');
+        label.setAttribute('fill', own ? '#FFFFFF' : '#1A1510');
+        const name = (r.piece && r.piece.name) || 'piece';
+        const lenTxt = (r.piece && r.piece.length) ? `${r.piece.length}"` : '';
+        const txt = r.w > 90 ? `${name} · ${lenTxt}` : (r.w > 50 ? name : wordInitials(name));
+        label.textContent = txt;
+        svg.appendChild(label);
+      }
     }
 
-    globalAssignIdx += board.pieces.length;
+    // Trailing scrap region: if the strips didn't use the full board, show
+    // a translucent rust band after them.
+    const used = rects.length > 0 ? rects[rects.length - 1].x + rects[rects.length - 1].w : 0;
+    if (used < svgW - 2) {
+      const scrap = document.createElementNS(SVG_NS, 'rect');
+      scrap.setAttribute('x', String(used));
+      scrap.setAttribute('y', '0');
+      scrap.setAttribute('width', String(svgW - used));
+      scrap.setAttribute('height', String(SVG_H));
+      scrap.setAttribute('fill', own ? OWN_FILL : SCRAP_FILL);
+      svg.appendChild(scrap);
+      // If not own, label "scrap".
+      if (!own && (svgW - used) > 42) {
+        const label = document.createElementNS(SVG_NS, 'text');
+        label.setAttribute('x', String(used + 6));
+        label.setAttribute('y', String(SVG_H / 2 + 4));
+        label.setAttribute('font-size', '11');
+        label.setAttribute('fill', '#FFFFFF');
+        label.textContent = 'scrap';
+        svg.appendChild(label);
+      }
+    }
 
-    svgWrapper.appendChild(svg);
-    wrapper.appendChild(svgWrapper);
-    container.appendChild(wrapper);
-  }
-
-  document.addEventListener('click', () => {
-    tooltip.style.display = 'none';
-    container.querySelectorAll('.piece-rect.highlighted').forEach(r => r.classList.remove('highlighted'));
+    card.appendChild(svg);
+    container.appendChild(card);
   });
 }
 
-export function wireAssignListHover(assignList, diagramContainer) {
-  if (!assignList || !diagramContainer) return;
-  assignList.querySelectorAll('li').forEach((li, idx) => {
-    li.addEventListener('mouseenter', () => {
-      diagramContainer.querySelectorAll(`.piece-rect[data-assign-idx="${idx}"]`).forEach(r => r.classList.add('highlighted'));
-    });
-    li.addEventListener('mouseleave', () => {
-      diagramContainer.querySelectorAll(`.piece-rect[data-assign-idx="${idx}"]`).forEach(r => r.classList.remove('highlighted'));
-    });
-  });
+// Legacy shims — preserved so other callers keep working.
+export function renderDiagrams(container, boards /* assignList */) {
+  renderBoardStrips(container, boards);
+}
+
+export function wireAssignListHover(_assignList, _diagramContainer) {
+  // CW16 no longer renders a parallel assignment list; hover-wiring is a
+  // no-op. Kept as an export for callers that still reference it.
 }

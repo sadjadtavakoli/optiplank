@@ -1,22 +1,33 @@
-import { renderDiagrams, wireAssignListHover } from './diagram.js';
-
+// CW16: UI builders.
+//
 // DOM construction never flows user-supplied text through innerHTML.
 // textContent and .value property assignment are both XSS-safe; only
 // static boilerplate (class names, headings) is ever interpolated.
+//
+// Public exports kept (callers + tests import):
+//   buildPieceRow, buildStockRow,
+//   addPieceRow, addStockRow,
+//   readPiecesFromTable, readStockFromTable,
+//   readConstraints, setConstraints,
+//   renderResults, renderResultCard, parsePastedPieces
 
-function td(doc, child) {
+import { renderBoardStrips } from './diagram.js';
+
+function td(doc, child, className) {
   const el = doc.createElement('td');
+  if (className) el.setAttribute('class', className);
   if (child) el.appendChild(child);
   return el;
 }
 
-function input(doc, { type, className, value, step, min, placeholder, checked }) {
+function input(doc, { type, className, value, step, min, placeholder, checked, title }) {
   const el = doc.createElement('input');
   el.setAttribute('type', type);
   el.setAttribute('class', className);
   if (step != null) el.setAttribute('step', String(step));
   if (min != null) el.setAttribute('min', String(min));
   if (placeholder != null) el.setAttribute('placeholder', placeholder);
+  if (title != null) el.setAttribute('title', title);
   if (type === 'checkbox') el.checked = !!checked;
   else el.value = value == null ? '' : String(value);
   return el;
@@ -26,32 +37,57 @@ function removeButton(doc) {
   const btn = doc.createElement('button');
   btn.setAttribute('class', 'btn-remove');
   btn.setAttribute('title', 'Remove');
-  btn.textContent = '\u00d7'; // ×
+  btn.setAttribute('type', 'button');
+  btn.textContent = '\u00d7';
   return btn;
 }
 
 // Pure constructor so tests can hand in a mock document.
 export function buildPieceRow(doc, piece = {}) {
   const tr = doc.createElement('tr');
-  tr.appendChild(td(doc, input(doc, { type: 'text',   className: 'piece-name',      value: piece.name })));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-length',    value: piece.length,    step: 0.125, min: 0 })));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-width',     value: piece.width,     step: 0.125, min: 0 })));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-thickness', value: piece.thickness, step: 0.125, min: 0 })));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-qty',       value: piece.quantity ?? 1, step: 1, min: 1 })));
-  tr.appendChild(td(doc, input(doc, { type: 'checkbox', className: 'piece-glue',  checked: piece.canGlueWidth ?? true })));
-  tr.appendChild(td(doc, input(doc, { type: 'checkbox', className: 'piece-grain', checked: piece.grainSensitive })));
-  tr.appendChild(td(doc, removeButton(doc)));
+  tr.appendChild(td(doc, input(doc, { type: 'text',   className: 'piece-name',      value: piece.name, placeholder: 'Name' }),        'col-name'));
+  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-length',    value: piece.length,    step: 0.125, min: 0 }), 'col-num'));
+  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-width',     value: piece.width,     step: 0.125, min: 0 }), 'col-num'));
+  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-thickness', value: piece.thickness, step: 0.125, min: 0 }), 'col-num'));
+  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-qty',       value: piece.quantity ?? 1, step: 1, min: 1 }),  'col-qty'));
+  // Grain cell: two checkboxes with inline labels. The glue checkbox is
+  // kept so readPiecesFromTable can still find it, but it rides along in
+  // the grain cell so the inline table stays compact.
+  const grainTd = doc.createElement('td');
+  const grainLabel = doc.createElement('label');
+  grainLabel.setAttribute('class', 'grain-cell');
+  grainLabel.style.display = 'flex';
+  grainLabel.style.gap = '4px';
+  grainLabel.style.alignItems = 'center';
+  const grainCb = input(doc, { type: 'checkbox', className: 'piece-grain', checked: piece.grainSensitive, title: 'Grain-sensitive' });
+  const grainText = doc.createElement('span');
+  grainText.textContent = 'long';
+  grainText.style.fontSize = '11px';
+  grainText.style.color = piece.grainSensitive ? '#B5651D' : '#6B6358';
+  grainLabel.appendChild(grainCb);
+  grainLabel.appendChild(grainText);
+  grainCb.addEventListener('change', () => {
+    grainText.style.color = grainCb.checked ? '#B5651D' : '#6B6358';
+  });
+  grainTd.appendChild(grainLabel);
+  // Hidden canGlueWidth is still read by the optimizer path; default true.
+  const glueCb = input(doc, { type: 'checkbox', className: 'piece-glue', checked: piece.canGlueWidth ?? true });
+  glueCb.setAttribute('hidden', '');
+  glueCb.style.display = 'none';
+  grainTd.appendChild(glueCb);
+  tr.appendChild(grainTd);
+  tr.appendChild(td(doc, removeButton(doc), 'col-remove'));
   return tr;
 }
 
 export function buildStockRow(doc, stock = {}) {
   const tr = doc.createElement('tr');
-  tr.appendChild(td(doc, input(doc, { type: 'text', className: 'stock-name', value: stock.name })));
+  tr.appendChild(td(doc, input(doc, { type: 'text', className: 'stock-name', value: stock.name, placeholder: 'Stock name' }), 'col-name'));
 
   const typeTd = doc.createElement('td');
   const sel = doc.createElement('select');
   sel.setAttribute('class', 'stock-type');
-  for (const [v, label] of [['dimensional', 'Dimensional'], ['hardwood', 'Hardwood'], ['sheet', 'Sheet']]) {
+  for (const [v, label] of [['dimensional', 'Dim'], ['hardwood', 'HW'], ['sheet', 'Sheet']]) {
     const opt = doc.createElement('option');
     opt.setAttribute('value', v);
     opt.textContent = label;
@@ -61,20 +97,24 @@ export function buildStockRow(doc, stock = {}) {
   typeTd.appendChild(sel);
   tr.appendChild(typeTd);
 
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-length',    value: stock.length,    step: 0.125, min: 0 })));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-width',     value: stock.width,     step: 0.125, min: 0 })));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-thickness', value: stock.thickness, step: 0.125, min: 0 })));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-price',     value: stock.price,     step: 0.01,  min: 0 })));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-qty',       value: stock.quantity ?? '', step: 1, min: 1, placeholder: '\u221e' })));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-onhand',    value: stock.onHand ?? 0,    step: 1, min: 0, placeholder: '0' })));
-  tr.appendChild(td(doc, removeButton(doc)));
+  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-length',    value: stock.length,    step: 0.125, min: 0 }), 'col-num'));
+  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-width',     value: stock.width,     step: 0.125, min: 0 }), 'col-num'));
+  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-thickness', value: stock.thickness, step: 0.125, min: 0 }), 'col-num'));
+  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-price',     value: stock.price,     step: 0.01,  min: 0 }), 'col-num'));
+  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-qty',       value: stock.quantity ?? '', step: 1, min: 1, placeholder: '\u221e' }), 'col-qty'));
+  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-onhand',    value: stock.onHand ?? 0,    step: 1, min: 0, placeholder: '0' }),       'col-qty'));
+  tr.appendChild(td(doc, removeButton(doc), 'col-remove'));
   return tr;
 }
 
 export function addPieceRow(tbody, piece = {}) {
   const tr = buildPieceRow(document, piece);
-  tr.querySelector('.btn-remove').addEventListener('click', () => tr.remove());
+  tr.querySelector('.btn-remove').addEventListener('click', () => {
+    tr.remove();
+    tbody.dispatchEvent(new Event('pieces-changed', { bubbles: true }));
+  });
   tbody.appendChild(tr);
+  tbody.dispatchEvent(new Event('pieces-changed', { bubbles: true }));
 }
 
 export function addStockRow(tbody, stock = {}) {
@@ -90,13 +130,14 @@ export function readPiecesFromTable(tbody) {
     const width = parseFloat(tr.querySelector('.piece-width').value);
     const thickness = parseFloat(tr.querySelector('.piece-thickness').value);
     if (isNaN(length) || isNaN(width) || isNaN(thickness)) continue;
+    const glueEl = tr.querySelector('.piece-glue');
     pieces.push({
       name: tr.querySelector('.piece-name').value.trim(),
       length,
       width,
       thickness,
       quantity: parseInt(tr.querySelector('.piece-qty').value) || 1,
-      canGlueWidth: tr.querySelector('.piece-glue').checked,
+      canGlueWidth: glueEl ? glueEl.checked : true,
       grainSensitive: tr.querySelector('.piece-grain').checked,
     });
   }
@@ -152,19 +193,24 @@ function pieceLabel(p) {
   return p.name || `${p.length}"\u00d7${p.width}"`;
 }
 
-// Build one result card. Pure: takes a document, returns an element.
-// All user-supplied names flow through textContent, never innerHTML.
+function fmtMoney(n) {
+  if (typeof n !== 'number' || Number.isNaN(n)) return '$0.00';
+  return `$${n.toFixed(2)}`;
+}
+
+// renderResultCard is used by XSS tests + as a legacy fallback. It produces
+// a card-like node for a single result; renderResults no longer uses it
+// but it stays exported.
 export function renderResultCard(doc, result, index) {
   const card = doc.createElement('div');
   card.setAttribute('class', 'result-card' + (index === 0 ? ' best' : ''));
 
-  // Header
   const header = doc.createElement('div');
   header.setAttribute('class', 'result-header');
   const left = doc.createElement('div');
   const cost = doc.createElement('span');
   cost.setAttribute('class', 'result-cost');
-  cost.textContent = `$${Number(result.totalCost).toFixed(2)}`;
+  cost.textContent = fmtMoney(result.totalCost);
   const meta = doc.createElement('span');
   meta.setAttribute('class', 'result-meta');
   meta.textContent = `${result.totalCuts} cut${result.totalCuts !== 1 ? 's' : ''}`;
@@ -177,7 +223,6 @@ export function renderResultCard(doc, result, index) {
   header.appendChild(strategy);
   card.appendChild(header);
 
-  // Purchase list
   const purchaseTitle = doc.createElement('div');
   purchaseTitle.setAttribute('class', 'result-section-title');
   purchaseTitle.textContent = 'Purchase List';
@@ -192,7 +237,6 @@ export function renderResultCard(doc, result, index) {
   }
   card.appendChild(purchaseUl);
 
-  // Cut diagrams container
   const diagTitle = doc.createElement('div');
   diagTitle.setAttribute('class', 'result-section-title');
   diagTitle.textContent = 'Cut Diagrams';
@@ -201,7 +245,6 @@ export function renderResultCard(doc, result, index) {
   diagContainer.setAttribute('class', 'diagram-container');
   card.appendChild(diagContainer);
 
-  // Assignments
   const assignTitle = doc.createElement('div');
   assignTitle.setAttribute('class', 'result-section-title');
   assignTitle.textContent = 'Cut Assignments';
@@ -218,7 +261,6 @@ export function renderResultCard(doc, result, index) {
   }
   card.appendChild(assignUl);
 
-  // Unassigned warning
   if (result.unassigned && result.unassigned.length > 0) {
     const warn = doc.createElement('div');
     warn.setAttribute('class', 'unassigned-warning');
@@ -230,19 +272,154 @@ export function renderResultCard(doc, result, index) {
   return card;
 }
 
-export function renderResults(container, results) {
-  // Clear children safely without parsing an HTML string.
+// CW16: renderResults now writes into the A v2 results pane (cost hero,
+// solution tabs, board strips, shopping list). Callers pass a container,
+// but we read specific mount points off document for the rich layout. If
+// those mounts aren't there (tests), we fall back to the legacy cards.
+export function renderResults(container, results, { activeIndex = 0, onPickSolution } = {}) {
+  const hero  = document.getElementById('cost-hero');
+  const tabs  = document.getElementById('solution-tabs');
+  const diag  = document.getElementById('board-diagrams');
+  const shop  = document.getElementById('shopping-list');
+  const empty = document.getElementById('empty-results');
+  const sect  = document.getElementById('results-section');
+  const hasA2 = hero && tabs && diag && shop;
+
+  if (!hasA2) {
+    // Legacy fallback (test harnesses & older paths).
+    while (container.firstChild) container.removeChild(container.firstChild);
+    results.forEach((result, i) => {
+      container.appendChild(renderResultCard(document, result, i));
+    });
+    return;
+  }
+
+  // Clear the old legacy container too.
   while (container.firstChild) container.removeChild(container.firstChild);
-  results.forEach((result, i) => {
-    const card = renderResultCard(document, result, i);
-    container.appendChild(card);
-    if (result.boards && result.boards.length > 0) {
-      const diagramContainer = card.querySelector('.diagram-container');
-      const assignList = card.querySelector('.assign-list');
-      renderDiagrams(diagramContainer, result.boards, assignList);
-      wireAssignListHover(assignList, diagramContainer);
-    }
+
+  if (!results || results.length === 0) {
+    if (sect) sect.hidden = true;
+    if (empty) empty.hidden = false;
+    return;
+  }
+  if (sect) sect.hidden = false;
+  if (empty) empty.hidden = true;
+
+  const idx = Math.min(Math.max(0, activeIndex | 0), results.length - 1);
+  const current = results[idx];
+
+  // Count own-free boards for the hero meta line.
+  const ownFree = (current.boards || []).filter(b => b.stock && (b.stock.isOwned || (b.stock.price === 0 && b.stock.onHand))).length;
+  const totalBoards = (current.boards || []).length;
+  const totalCuts = current.totalCuts || 0;
+  const glueUps = (current.assignments || []).filter(a => a.glueUp).length;
+
+  // Hero
+  while (hero.firstChild) hero.removeChild(hero.firstChild);
+  const heroLeft = document.createElement('div');
+  heroLeft.className = 'cost-hero-left';
+  const label = document.createElement('div');
+  label.className = 'label';
+  label.textContent = idx === 0 ? 'Cheapest' : `Option ${String.fromCharCode(65 + idx)}`;
+  heroLeft.appendChild(label);
+  const costRow = document.createElement('div');
+  costRow.className = 'cost-hero-cost';
+  const amount = document.createElement('div');
+  amount.className = 'cost-hero-amount num';
+  amount.textContent = fmtMoney(current.totalCost);
+  const meta = document.createElement('div');
+  meta.className = 'cost-hero-meta';
+  const bits = [`${totalBoards} board${totalBoards !== 1 ? 's' : ''}`, `${totalCuts} cut${totalCuts !== 1 ? 's' : ''}`];
+  if (glueUps > 0) bits.push(`${glueUps} glue-up`);
+  if (ownFree > 0) bits.push(`${ownFree} board ★ free`);
+  meta.textContent = bits.join(' · ');
+  costRow.appendChild(amount);
+  costRow.appendChild(meta);
+  heroLeft.appendChild(costRow);
+  hero.appendChild(heroLeft);
+
+  // Tabs
+  while (tabs.firstChild) tabs.removeChild(tabs.firstChild);
+  const letters = ['A', 'B', 'C', 'D', 'E'];
+  results.forEach((r, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'solution-tab num';
+    btn.setAttribute('data-solution-index', String(i));
+    if (i === idx) btn.setAttribute('data-active', 'true');
+    btn.textContent = `${letters[i] || `#${i + 1}`} · ${fmtMoney(r.totalCost)}`;
+    btn.addEventListener('click', () => onPickSolution && onPickSolution(i));
+    tabs.appendChild(btn);
   });
+  tabs.hidden = results.length <= 1;
+
+  // Board diagrams
+  while (diag.firstChild) diag.removeChild(diag.firstChild);
+  renderBoardStrips(diag, current.boards || []);
+
+  // Shopping list
+  while (shop.firstChild) shop.removeChild(shop.firstChild);
+  const title = document.createElement('div');
+  title.className = 'shopping-list-title';
+  title.textContent = 'Shopping list';
+  shop.appendChild(title);
+  let subtotal = 0;
+  for (const p of current.purchases || []) {
+    const row = document.createElement('div');
+    const isFree = (p.stock.isOwned || p.stock.price === 0);
+    row.className = 'shopping-list-row' + (isFree ? ' own' : '');
+    const name = document.createElement('span');
+    name.textContent = `${p.quantity}× ${p.stock.name || 'stock'}${isFree ? ' ★' : ''}`;
+    row.appendChild(name);
+    const price = document.createElement('span');
+    price.className = 'amount num';
+    const lineCost = isFree ? 0 : (p.stock.price || 0) * p.quantity;
+    subtotal += lineCost;
+    price.textContent = fmtMoney(lineCost);
+    row.appendChild(price);
+    shop.appendChild(row);
+  }
+  // Overage/kerf: the difference between the hero cost and the raw sum,
+  // if any. The optimizer may price boards differently from the stock list
+  // (e.g. with blade/overage baked in), so show the delta explicitly.
+  const overage = Math.max(0, +(current.totalCost - subtotal).toFixed(2));
+  if (overage > 0) {
+    const row = document.createElement('div');
+    row.className = 'shopping-list-overage';
+    const name = document.createElement('span');
+    name.textContent = 'Blade + overage';
+    const amt  = document.createElement('span');
+    amt.className = 'amount num';
+    amt.textContent = fmtMoney(overage);
+    row.appendChild(name);
+    row.appendChild(amt);
+    shop.appendChild(row);
+  }
+  const total = document.createElement('div');
+  total.className = 'shopping-list-total';
+  const totLabel = document.createElement('span');
+  totLabel.textContent = 'Total';
+  const totAmt = document.createElement('span');
+  totAmt.className = 'amount';
+  totAmt.textContent = fmtMoney(current.totalCost);
+  total.appendChild(totLabel);
+  total.appendChild(totAmt);
+  shop.appendChild(total);
+
+  if (current.unassigned && current.unassigned.length > 0) {
+    const warn = document.createElement('div');
+    warn.className = 'unassigned-warning';
+    const names = current.unassigned.map(pieceLabel).join(', ');
+    warn.textContent = `Could not fit: ${names}`;
+    shop.appendChild(warn);
+  }
+
+  const printBtn = document.createElement('button');
+  printBtn.type = 'button';
+  printBtn.className = 'btn-print';
+  printBtn.textContent = 'Print cut sheet';
+  printBtn.addEventListener('click', () => window.print());
+  shop.appendChild(printBtn);
 }
 
 export function parsePastedPieces(text) {

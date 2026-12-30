@@ -1,60 +1,94 @@
-import { createNeededPiece, createStockItem, createConstraints } from './models.js';
+// CW16: OptiPlank — A v2 workbench.
+//
+// Three views (workbench / my-stock / history) sharing the same top bar,
+// stock comes from the global pool filtered by library chips.
+
+import { createNeededPiece, createStockItem, createStock, createConstraints, createLibrary, defaultLibraryColor, DEFAULT_CONSTRAINTS } from './models.js';
 import { optimize } from './optimizer.js';
 import { DIMENSIONAL_PRESETS, SHEET_PRESETS } from './presets.js';
 import {
-  addPieceRow, addStockRow,
-  readPiecesFromTable, readStockFromTable,
+  addPieceRow,
+  readPiecesFromTable,
   readConstraints, setConstraints,
   renderResults, parsePastedPieces,
 } from './ui.js';
 import { signInWithGoogle, signOut, initAuth, onAuthStateChanged } from './auth.js';
 import { createStorage } from './storage.js';
 import { createCompoundStorage } from './compound-storage.js';
-import { buildProjectSwitcher, handleSwitcherKey, visibleProjectNames } from './switcher.js';
+import { buildProjectSwitcher, handleSwitcherKey } from './switcher.js';
 import { createCalcEntry, pushCalcEntry, restoreProjectFromEntry } from './history.js';
-import { buildMyStockView } from './stock-view.js';
+import { buildMyStockView, filterStocksByLibraries } from './stock-view.js';
 import { renderMyStockPanel } from './stock-panel.js';
 import { renderHistoryPanel } from './history-panel.js';
 import { migrateToGlobalStock } from './global-stock.js';
+import {
+  renderStockInlineChips,
+  renderStockInlineTable,
+  renderStockInlineMeta,
+} from './stock-inline.js';
 
-// --- Storage: local-first, cloud mirror is optional and attached on sign-in.
 const localDriver = createStorage(window.localStorage);
 const storage = createCompoundStorage(localDriver, null);
 
-const piecesBody = document.getElementById('needed-pieces-body');
-const stockBody = document.getElementById('stock-body');
-const resultsContainer = document.getElementById('results-container');
-const resultsSection = document.getElementById('results-section');
+// ---- Element refs -----------------------------------------------------
 
-// --- Auth UI elements ---
-const signInModal = document.getElementById('sign-in-modal');
-const userIndicator = document.getElementById('user-indicator');
-const userAvatar = document.getElementById('user-avatar');
-const userName = document.getElementById('user-name');
+const $ = (id) => document.getElementById(id);
+
+const body            = document.body;
+const piecesBody      = $('needed-pieces-body');
+const resultsContainer = $('results-container');
+const resultsSection  = $('results-section');
+const emptyResults    = $('empty-results');
+const signInModal     = $('sign-in-modal');
+const userIndicator   = $('user-indicator');
+const userAvatar      = $('user-avatar');
+const userName        = $('user-name');
+
+const viewWorkbench   = $('view-workbench');
+const viewMyStock     = $('view-mystock');
+const viewHistory     = $('view-history');
+const mystockMount    = $('mystock-mount');
+const historyMount    = $('history-mount');
+
+const stockInlineChips = $('stock-inline-chips');
+const stockInlineBody  = $('stock-inline-body');
+const stockInlineMeta  = $('stock-inline-meta');
+const stockInlineWrap  = $('stock-inline-wrap');
+
+const piecesTableWrap  = $('pieces-table-wrap');
+const piecesEmptyState = $('pieces-empty-state');
+const piecesCountEl    = $('pieces-count');
+const autosaveNote     = $('autosave-note');
+const topBreadcrumbProject = $('top-breadcrumb-project');
+const btnOptimize      = $('btn-optimize');
+
+// ---- View routing -----------------------------------------------------
+
+function showView(name) {
+  body.setAttribute('data-view', name);
+  viewWorkbench.hidden = name !== 'workbench';
+  viewMyStock.hidden   = name !== 'mystock';
+  viewHistory.hidden   = name !== 'history';
+  // Topbar slot show/hide.
+  for (const el of document.querySelectorAll('[data-topbar-views]')) {
+    const views = (el.getAttribute('data-topbar-views') || '').split(/\s+/);
+    el.hidden = !views.includes(name);
+  }
+}
+
+// ---- Auth UI ----------------------------------------------------------
 
 function hideSignInModal() { signInModal.hidden = true; }
+function showSignInModal() { signInModal.hidden = false; }
 
-document.getElementById('btn-google-sign-in').addEventListener('click', async () => {
-  try {
-    await signInWithGoogle();
-    hideSignInModal();
-  } catch (e) {
-    alert(e.message || 'Sign-in failed');
-  }
+$('btn-sign-in').addEventListener('click', showSignInModal);
+$('btn-google-sign-in').addEventListener('click', async () => {
+  try { await signInWithGoogle(); hideSignInModal(); }
+  catch (e) { alert(e.message || 'Sign-in failed'); }
 });
+$('btn-modal-cancel').addEventListener('click', (e) => { e.preventDefault(); hideSignInModal(); });
+$('btn-sign-out').addEventListener('click', async (e) => { e.preventDefault(); await signOut(); });
 
-document.getElementById('btn-modal-cancel').addEventListener('click', (e) => {
-  e.preventDefault();
-  hideSignInModal();
-});
-
-// --- Sign out ---
-document.getElementById('btn-sign-out').addEventListener('click', async (e) => {
-  e.preventDefault();
-  await signOut();
-});
-
-// --- Auth state handler ---
 async function handleAuthStateChanged(user) {
   if (user) {
     const { createFirestoreStorage } = await import('./firestore-storage.js');
@@ -63,87 +97,139 @@ async function handleAuthStateChanged(user) {
     userAvatar.src = user.photoURL || '';
     userName.textContent = user.displayName || user.email || 'User';
     userIndicator.hidden = false;
+    $('btn-sign-in').hidden = true;
   } else {
     await storage.setSecondary(null);
     userIndicator.hidden = true;
     userAvatar.src = '';
     userName.textContent = '';
+    $('btn-sign-in').hidden = false;
   }
   await refreshProjectList();
-  await refreshStockList();
+  await reloadStockPool();
+  renderInlineStock();
   const savedConstraints = await storage.loadConstraints();
   if (savedConstraints) setConstraints(savedConstraints);
 }
 
-// --- Needed Pieces ---
-document.getElementById('btn-add-piece').addEventListener('click', () => addPieceRow(piecesBody));
+// ---- Pieces UI --------------------------------------------------------
 
-document.getElementById('btn-paste-pieces').addEventListener('click', () => {
+function updatePiecesEmptyState() {
+  const count = piecesBody.querySelectorAll('tr').length;
+  if (piecesCountEl) piecesCountEl.textContent = ` · ${count}`;
+  if (piecesEmptyState && piecesTableWrap) {
+    piecesEmptyState.hidden = count > 0;
+    piecesTableWrap.hidden = count === 0;
+  }
+  if (btnOptimize) {
+    btnOptimize.disabled = count === 0;
+    btnOptimize.textContent = count === 0 ? '⌁ Calculate (add pieces first)' : '⌁ Calculate';
+  }
+}
+
+piecesBody.addEventListener('pieces-changed', updatePiecesEmptyState);
+
+$('btn-add-piece').addEventListener('click', (ev) => {
+  ev.preventDefault();
+  addPieceRow(piecesBody);
+});
+$('btn-add-piece-empty').addEventListener('click', () => addPieceRow(piecesBody));
+function openPasteDialog() {
   const text = prompt('Paste tab-separated data:\nName\\tLength\\tWidth\\tThickness\\tQty\\tCanGlue\\tGrain');
   if (!text) return;
   const pieces = parsePastedPieces(text);
   for (const p of pieces) addPieceRow(piecesBody, p);
+}
+$('btn-paste-pieces').addEventListener('click', (ev) => { ev.preventDefault(); openPasteDialog(); });
+$('btn-paste-pieces-empty').addEventListener('click', (ev) => { ev.preventDefault(); openPasteDialog(); });
+
+// ---- Presets (empty-state quick-start) --------------------------------
+
+const PRESET_PIECES = {
+  'table-top':      [{ name: 'Top', length: 48, width: 18, thickness: 0.75, quantity: 1, grainSensitive: true }],
+  'bookcase':       [
+    { name: 'Side',  length: 48, width: 11, thickness: 0.75, quantity: 2, grainSensitive: true },
+    { name: 'Shelf', length: 30, width: 11, thickness: 0.75, quantity: 4, grainSensitive: true },
+    { name: 'Back',  length: 48, width: 30, thickness: 0.25, quantity: 1 },
+  ],
+  'cutting-board':  [{ name: 'Board', length: 14, width: 10, thickness: 1.5, quantity: 1 }],
+  'drawer-box':     [
+    { name: 'Side',   length: 18, width: 5, thickness: 0.5, quantity: 2 },
+    { name: 'Front',  length: 12, width: 5, thickness: 0.5, quantity: 1 },
+    { name: 'Back',   length: 12, width: 5, thickness: 0.5, quantity: 1 },
+    { name: 'Bottom', length: 12, width: 18, thickness: 0.25, quantity: 1 },
+  ],
+};
+
+document.querySelectorAll('.preset').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-preset');
+    const pieces = PRESET_PIECES[key] || [];
+    for (const p of pieces) addPieceRow(piecesBody, p);
+  });
 });
 
-// --- Available Stock ---
-document.getElementById('btn-add-stock').addEventListener('click', () => addStockRow(stockBody));
-
-document.getElementById('btn-load-presets').addEventListener('click', () => {
-  for (const p of DIMENSIONAL_PRESETS) addStockRow(stockBody, p);
-  for (const p of SHEET_PRESETS) addStockRow(stockBody, p);
+$('btn-reset-settings').addEventListener('click', (ev) => {
+  ev.preventDefault();
+  setConstraints(DEFAULT_CONSTRAINTS);
 });
 
-// --- Scan Label ---
-const scanFile = document.getElementById('scan-file');
-const scanPreview = document.getElementById('scan-preview');
-const scanImageEl = document.getElementById('scan-image');
-const scanStatus = document.getElementById('scan-status');
+// ---- Scan Label -------------------------------------------------------
 
-document.getElementById('btn-scan-label').addEventListener('click', () => {
-  scanFile.click();
-});
+const scanFile = $('scan-file');
+const scanPreview = $('scan-preview');
+const scanImageEl = $('scan-image');
+const scanStatus = $('scan-status');
+
+$('btn-scan-label').addEventListener('click', (ev) => { ev.preventDefault(); scanFile.click(); });
 
 scanFile.addEventListener('change', async () => {
   const file = scanFile.files[0];
   if (!file) return;
-
   scanPreview.hidden = false;
   scanImageEl.src = URL.createObjectURL(file);
-  scanStatus.textContent = 'Scanning...';
+  scanStatus.textContent = 'Scanning…';
   scanStatus.className = 'scanning';
-
   try {
     const { scanImage } = await import('./scanner.js');
     const result = await scanImage(file);
-
     if (!result.thickness && !result.width && !result.length && !result.price) {
       scanStatus.textContent = "Couldn't read label — try a clearer photo";
       scanStatus.className = 'error';
     } else {
-      scanStatus.textContent = 'Done! Review the row below.';
+      scanStatus.textContent = 'Done! Saved to My Stock.';
       scanStatus.className = 'success';
-      addStockRow(stockBody, {
-        name: result.name || '',
+      // CW16: scanned labels go straight into the global stock pool,
+      // not into a legacy per-list editor. The user can open My Stock to
+      // tag them with a library.
+      const stock = createStock({
+        id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        name: result.name || 'Scanned stock',
         type: result.type || 'dimensional',
-        length: result.length || '',
-        width: result.width || '',
-        thickness: result.thickness || '',
-        price: result.price || '',
+        length: result.length || 96,
+        width: result.width || 1,
+        thickness: result.thickness || 0.75,
+        price: result.price || 0,
         quantity: null,
+        onHand: 0,
+        libraries: [],
       });
+      await storage.saveStock(stock);
+      await reloadStockPool();
+      renderInlineStock();
     }
   } catch (e) {
     scanStatus.textContent = 'Scanner unavailable';
     scanStatus.className = 'error';
     console.error('Scan error:', e);
   }
-
   scanFile.value = '';
 });
 
-// --- Project save/load: CW12 switcher is rendered into #project-switcher.
-const projectSwitcherSlot = document.getElementById('project-switcher');
-const projectName = document.getElementById('project-name');
+// ---- Project switcher -------------------------------------------------
+
+const projectSwitcherSlot = $('project-switcher');
+const projectName = $('project-name');
 
 const switcherState = {
   current: '',
@@ -165,11 +251,17 @@ async function openProject(name) {
   switcherState.open = false;
   switcherState.search = '';
   switcherState.highlighted = 0;
+  // Restore activeLibraries (used for library-chip filter state).
+  activeLibraries = Array.isArray(project.activeLibraries) ? [...project.activeLibraries] : [];
   renderSwitcher();
+  renderInlineStock();
+  updatePiecesEmptyState();
+  if (topBreadcrumbProject) topBreadcrumbProject.textContent = name;
+  resultsSection.hidden = true;
+  emptyResults.hidden = false;
 }
 
 function renderSwitcher() {
-  // Preserve search focus + caret across re-renders so typing feels continuous.
   const prevSearchEl = projectSwitcherSlot.querySelector('[data-switcher-search]');
   const searchHadFocus = prevSearchEl && document.activeElement === prevSearchEl;
   const caretPos = searchHadFocus ? prevSearchEl.selectionStart : null;
@@ -183,7 +275,17 @@ function renderSwitcher() {
     highlighted: switcherState.highlighted,
     onToggle: () => { switcherState.open = !switcherState.open; switcherState.highlighted = 0; renderSwitcher(); },
     onPick:   (name) => { openProject(name); },
-    onNew:    () => { switcherState.open = false; switcherState.current = ''; projectName.value = ''; piecesBody.innerHTML = ''; addPieceRow(piecesBody); renderSwitcher(); },
+    onNew:    () => {
+      switcherState.open = false;
+      switcherState.current = '';
+      projectName.value = '';
+      piecesBody.innerHTML = '';
+      activeLibraries = [];
+      renderSwitcher();
+      renderInlineStock();
+      updatePiecesEmptyState();
+      if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
+    },
     onSearch: (q) => { switcherState.search = q; switcherState.highlighted = 0; renderSwitcher(); },
   });
   projectSwitcherSlot.innerHTML = '';
@@ -201,6 +303,10 @@ function renderSwitcher() {
     }
   }
   switcherState._wasOpen = switcherState.open;
+
+  if (autosaveNote) {
+    autosaveNote.textContent = switcherState.current ? 'auto-saved' : '';
+  }
 }
 
 async function refreshProjectList() {
@@ -218,17 +324,51 @@ async function refreshProjectList() {
   renderSwitcher();
 }
 
-document.getElementById('btn-save-project').addEventListener('click', async () => {
+// Autosave: any edit to the pieces body saves to the current project.
+async function autosaveProject() {
+  const name = switcherState.current;
+  if (!name) return;
+  const existing = await storage.loadProject(name);
+  if (!existing) return;
+  const pieces = readPiecesFromTable(piecesBody);
+  await storage.saveProject(name, { ...existing, pieces, activeLibraries: [...activeLibraries] });
+  if (autosaveNote) autosaveNote.textContent = 'auto-saved just now';
+}
+piecesBody.addEventListener('pieces-changed', () => {
+  autosaveProject().catch(() => {});
+});
+piecesBody.addEventListener('input', () => {
+  autosaveProject().catch(() => {});
+});
+
+// If there's no current project when the user types pieces, materialise
+// one as "Untitled" on first calculate.
+async function ensureProject() {
+  if (switcherState.current) return switcherState.current;
+  let base = 'Untitled';
+  let candidate = base;
+  let i = 2;
+  const names = await storage.listProjects();
+  while (names.includes(candidate)) { candidate = `${base} ${i}`; i++; }
+  await storage.saveProject(candidate, { name: candidate, pieces: readPiecesFromTable(piecesBody), activeLibraries: [...activeLibraries] });
+  switcherState.current = candidate;
+  projectName.value = candidate;
+  await refreshProjectList();
+  if (topBreadcrumbProject) topBreadcrumbProject.textContent = candidate;
+  return candidate;
+}
+
+$('btn-save-project').addEventListener('click', async () => {
   const name = projectName.value.trim();
   if (!name) { alert('Enter a project name'); return; }
   const pieces = readPiecesFromTable(piecesBody);
-  await storage.saveProject(name, { name, pieces });
+  await storage.saveProject(name, { name, pieces, activeLibraries: [...activeLibraries] });
   await refreshProjectList();
   switcherState.current = name;
   renderSwitcher();
 });
 
-document.getElementById('btn-delete-project').addEventListener('click', async () => {
+$('btn-delete-project').addEventListener('click', async () => {
   const name = switcherState.current;
   if (!name) return;
   if (!confirm(`Delete project "${name}"?`)) return;
@@ -237,13 +377,9 @@ document.getElementById('btn-delete-project').addEventListener('click', async ()
   piecesBody.innerHTML = '';
   projectName.value = '';
   await refreshProjectList();
+  updatePiecesEmptyState();
 });
 
-// Click-outside closes the dropdown. We can't rely on `contains(ev.target)`
-// alone because re-render replaces the slot's children synchronously during
-// the click; the detached old nodes are no longer "contained." Checking
-// closest('[data-switcher-trigger]') on the detached node still walks the
-// (now orphan) parent chain, which is what we want.
 document.addEventListener('click', (ev) => {
   if (!switcherState.open) return;
   if (projectSwitcherSlot.contains(ev.target)) return;
@@ -253,8 +389,6 @@ document.addEventListener('click', (ev) => {
   renderSwitcher();
 });
 
-// Keyboard: Cmd/Ctrl+K anywhere opens the panel; Escape closes; arrows move
-// the highlighted row; Enter picks it.
 document.addEventListener('keydown', (ev) => {
   const { nextState, action, preventDefault, pickName } = handleSwitcherKey(switcherState, ev);
   if (nextState !== switcherState) {
@@ -268,15 +402,13 @@ document.addEventListener('keydown', (ev) => {
   if (action === 'pick' && pickName) openProject(pickName);
 });
 
-// --- CW15: My Stock + History panels wired into the top-bar buttons.
-const mystockMount = document.getElementById('mystock-mount');
-const historyMount = document.getElementById('history-mount');
-// Cache the stock + library snapshots we fetched on panel-open so that
-// typing in the search box or toggling a library doesn't re-pull the
-// whole pool from storage (and the cloud mirror) on every keystroke.
-const mystockState = { selected: [], search: '', stocks: null, libraries: null };
+// ---- Global stock pool ------------------------------------------------
 
-async function reloadMyStockData() {
+let activeLibraries = []; // selected library chip filter — per project
+
+const stockPool = { stocks: [], libraries: [] };
+
+async function reloadStockPool() {
   const [stockIds, libNames] = await Promise.all([
     storage.listStocks(),
     storage.listLibraries(),
@@ -285,19 +417,71 @@ async function reloadMyStockData() {
     Promise.all(stockIds.map(id => storage.loadStock(id))),
     Promise.all(libNames.map(n  => storage.loadLibrary(n))),
   ]);
-  mystockState.stocks = stocks.filter(Boolean);
-  mystockState.libraries = libraries.filter(Boolean);
+  stockPool.stocks = stocks.filter(Boolean);
+  stockPool.libraries = libraries.filter(Boolean);
 }
 
-function renderMyStockFromCache() {
-  // Preserve search caret across re-renders.
+function renderInlineStock() {
+  const view = buildMyStockView({
+    stocks: stockPool.stocks,
+    libraries: stockPool.libraries,
+    selected: activeLibraries,
+    search: '',
+  });
+  renderStockInlineChips(stockInlineChips, view, activeLibraries, {
+    onToggleLibrary: (name) => {
+      if (name === '__untagged__') return; // filter row toggles not wired for untagged yet
+      const i = activeLibraries.indexOf(name);
+      if (i === -1) activeLibraries = [...activeLibraries, name];
+      else          activeLibraries = activeLibraries.filter(n => n !== name);
+      renderInlineStock();
+      autosaveProject().catch(() => {});
+    },
+    onSaveLibrary: async () => {
+      // "+ Save current as library" — not reachable yet (no row selection
+      // in the inline table). Kept here so the chip has a working handler.
+      alert('Open My Stock to pick stocks and save them as a new library.');
+    },
+  });
+  renderStockInlineTable(stockInlineBody, view.stocks, stockPool.libraries, {
+    onPick: () => {}, // no-op; My Stock is where editing happens
+  });
+  renderStockInlineMeta(stockInlineMeta, {
+    visibleCount: view.stocks.length,
+    totalCount: stockPool.stocks.length,
+    usedInCheapest: 0,
+  });
+}
+
+// ---- Nav buttons ------------------------------------------------------
+
+async function openMyStock() {
+  await reloadStockPool();
+  renderMyStock();
+  showView('mystock');
+}
+async function openHistory() {
+  await renderHistoryView();
+  showView('history');
+}
+
+$('btn-nav-mystock').addEventListener('click', (ev) => { ev.preventDefault(); openMyStock(); });
+$('btn-nav-history').addEventListener('click', (ev) => { ev.preventDefault(); openHistory(); });
+$('btn-manage-all-stock').addEventListener('click', (ev) => { ev.preventDefault(); openMyStock(); });
+$('btn-back-workbench').addEventListener('click', () => showView('workbench'));
+
+// ---- My Stock view ----------------------------------------------------
+
+const mystockState = { selected: [], search: '' };
+
+function renderMyStock() {
   const prev = mystockMount.querySelector('[data-stock-search]');
   const hadFocus = prev && document.activeElement === prev;
   const caret = hadFocus ? prev.selectionStart : null;
 
   const view = buildMyStockView({
-    stocks: mystockState.stocks || [],
-    libraries: mystockState.libraries || [],
+    stocks: stockPool.stocks,
+    libraries: stockPool.libraries,
     selected: mystockState.selected,
     search: mystockState.search,
   });
@@ -308,9 +492,39 @@ function renderMyStockFromCache() {
       const i = mystockState.selected.indexOf(name);
       if (i === -1) mystockState.selected = [...mystockState.selected, name];
       else          mystockState.selected = mystockState.selected.filter(n => n !== name);
-      renderMyStockFromCache();
+      renderMyStock();
     },
-    onSearch: (q) => { mystockState.search = q; renderMyStockFromCache(); },
+    onSearch: (q) => { mystockState.search = q; renderMyStock(); },
+    onDeleteStock: async (s) => {
+      if (!confirm(`Delete "${s.name}" from your stock?`)) return;
+      await storage.deleteStock(s.id);
+      await reloadStockPool();
+      renderMyStock();
+      renderInlineStock();
+    },
+    onAddStock: async () => {
+      const name = prompt('Stock name (e.g. "1x4 Poplar 72\\"")');
+      if (!name) return;
+      const type = prompt('Type: dimensional / hardwood / sheet', 'dimensional') || 'dimensional';
+      const length = parseFloat(prompt('Length (inches)', '96'));
+      const width = parseFloat(prompt('Width (inches)', '3.5'));
+      const thickness = parseFloat(prompt('Thickness (inches)', '0.75'));
+      const price = parseFloat(prompt('Price ($)', '0'));
+      if ([length, width, thickness, price].some(v => Number.isNaN(v))) {
+        alert('All dimensions and price must be numeric.');
+        return;
+      }
+      const stock = createStock({
+        id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        name, type, length, width, thickness, price,
+        quantity: null, onHand: 0, libraries: [],
+      });
+      await storage.saveStock(stock);
+      await reloadStockPool();
+      renderMyStock();
+      renderInlineStock();
+    },
+    onScanStock: () => scanFile.click(),
   });
   mystockMount.innerHTML = '';
   mystockMount.appendChild(node);
@@ -326,161 +540,129 @@ function renderMyStockFromCache() {
   }
 }
 
-async function renderHistory() {
+// ---- History view -----------------------------------------------------
+
+const historyState = { activeIndex: 0 };
+
+async function renderHistoryView() {
   const name = switcherState.current;
   const project = name ? await storage.loadProject(name) : null;
   const history = (project && Array.isArray(project.history)) ? project.history : [];
-  const node = renderHistoryPanel(document, { history }, {
+  historyState.activeIndex = Math.min(historyState.activeIndex, Math.max(0, history.length - 1));
+
+  const node = renderHistoryPanel(document, {
+    history,
+    projectName: name || '',
+    activeIndex: historyState.activeIndex,
+    boards: [],
+  }, {
     onRestore: async (entry) => {
       if (!name) return;
       try {
-        // Re-read the live project so newer history or lastCost added
-        // after this panel was rendered don't get clobbered. This is the
-        // read-then-write guard the CW15 review flagged.
         const live = await storage.loadProject(name);
         if (!live) {
           alert('This project no longer exists.');
-          historyMount.hidden = true;
+          showView('workbench');
           return;
         }
         const restored = restoreProjectFromEntry(live, entry);
         await storage.saveProject(name, restored);
         piecesBody.innerHTML = '';
         for (const p of restored.pieces) addPieceRow(piecesBody, p);
-        historyMount.hidden = true;
+        activeLibraries = [...(restored.activeLibraries || [])];
+        showView('workbench');
+        updatePiecesEmptyState();
+        renderInlineStock();
         await refreshProjectList();
       } catch (err) {
         alert(`Could not restore: ${err && err.message ? err.message : err}`);
       }
     },
+    onPickEntry: (entry, idx) => {
+      historyState.activeIndex = idx;
+      renderHistoryView();
+    },
   });
   historyMount.innerHTML = '';
   historyMount.appendChild(node);
+
+  if (topBreadcrumbProject) topBreadcrumbProject.textContent = name || 'Project';
 }
 
-document.getElementById('btn-open-mystock').addEventListener('click', async () => {
-  const willOpen = mystockMount.hidden;
-  mystockMount.hidden = !willOpen;
-  if (willOpen) {
-    // Full reload only on open; keystrokes re-render from the cache.
-    await reloadMyStockData();
-    renderMyStockFromCache();
-  }
-});
-document.getElementById('btn-open-history').addEventListener('click', async () => {
-  const willOpen = historyMount.hidden;
-  historyMount.hidden = !willOpen;
-  if (willOpen) await renderHistory();
-});
+// ---- Migration (CW10 → CW16 still valid) ------------------------------
 
-// CW15: run the one-shot migration from CW10 on boot. It's idempotent
-// (content-key dedupe + per-list atomic delete) so re-running on every
-// boot is safe and lets a user who stored data via the legacy per-list
-// editor see it in the new My Stock panel without a manual step.
 migrateToGlobalStock(storage).catch(err => console.warn('stock migration:', err));
 
-// --- Stock list save/load ---
-const stockSelect = document.getElementById('stock-select');
-const stockName = document.getElementById('stock-name');
+// ---- Calculate --------------------------------------------------------
 
-async function refreshStockList() {
-  const names = await storage.listStockLists();
-  stockSelect.innerHTML = '<option value="">— New list —</option>';
-  for (const name of names) {
-    const opt = document.createElement('option');
-    opt.value = name;
-    opt.textContent = name;
-    stockSelect.appendChild(opt);
-  }
-}
-
-document.getElementById('btn-save-stock').addEventListener('click', async () => {
-  const name = stockName.value.trim();
-  if (!name) { alert('Enter a stock list name'); return; }
-  const items = readStockFromTable(stockBody);
-  await storage.saveStockList(name, { name, items });
-  await refreshStockList();
-  stockSelect.value = name;
-});
-
-stockSelect.addEventListener('change', async () => {
-  const name = stockSelect.value;
-  if (!name) return;
-  const list = await storage.loadStockList(name);
-  if (!list) return;
-  stockBody.innerHTML = '';
-  for (const item of list.items) addStockRow(stockBody, item);
-  stockName.value = name;
-});
-
-document.getElementById('btn-delete-stock').addEventListener('click', async () => {
-  const name = stockSelect.value;
-  if (!name) return;
-  if (!confirm(`Delete stock list "${name}"?`)) return;
-  await storage.deleteStockList(name);
-  await refreshStockList();
-  stockBody.innerHTML = '';
-  stockName.value = '';
-});
-
-// --- Optimize ---
-document.getElementById('btn-optimize').addEventListener('click', async () => {
+btnOptimize.addEventListener('click', async () => {
   const rawPieces = readPiecesFromTable(piecesBody);
-  const rawStock = readStockFromTable(stockBody);
-  const rawConstraints = readConstraints();
-
   if (rawPieces.length === 0) { alert('Add at least one needed piece'); return; }
-  if (rawStock.length === 0) { alert('Add at least one stock item'); return; }
 
+  const filtered = filterStocksByLibraries(stockPool.stocks, activeLibraries);
+  if (filtered.length === 0) {
+    alert(activeLibraries.length > 0
+      ? 'No stock in the selected libraries. Pick a different library chip or add stock in My Stock.'
+      : 'Your stock list is empty. Open My Stock to add some.');
+    return;
+  }
+
+  const rawConstraints = readConstraints();
   const pieces = rawPieces.map(p => createNeededPiece(p));
-  const stock = rawStock.map(s => createStockItem(s));
+  const stock = filtered.map(s => createStockItem({
+    name: s.name, type: s.type, length: s.length, width: s.width,
+    thickness: s.thickness, price: s.price, quantity: s.quantity, onHand: s.onHand || 0,
+  }));
   const constraints = createConstraints(rawConstraints);
 
   await storage.saveConstraints(constraints);
   const results = optimize(pieces, stock, constraints);
 
-  renderResults(resultsContainer, results);
+  function paintSolution(idx) {
+    renderResults(resultsContainer, results, { activeIndex: idx, onPickSolution: paintSolution });
+  }
+  paintSolution(0);
   resultsSection.hidden = false;
-  resultsSection.scrollIntoView({ behavior: 'smooth' });
+  emptyResults.hidden = true;
 
-  // CW13: record this run on the active project (if there is one). We
-  // append a history entry and stamp lastCost/lastAt, but we DO NOT touch
-  // project.pieces — "Save Project" stays the only explicit save. If the
-  // project record was deleted in another tab we don't silently re-create
-  // it; we clear the stale switcher reference and skip the write.
-  const activeName = switcherState.current;
+  // Record on the active project (materialise one if needed).
+  const activeName = await ensureProject();
   if (activeName && Array.isArray(results) && results.length > 0) {
     const existing = await storage.loadProject(activeName);
-    if (!existing) {
-      switcherState.current = '';
-      await refreshProjectList();
-    } else {
+    if (existing) {
       const best = results.reduce((a, b) => (a.totalCost <= b.totalCost ? a : b));
       const entry = createCalcEntry({
         cost: best.totalCost,
         strategyName: best.strategyName || best.name || 'Optimal',
         pieces,
-        activeLibraries: [],
+        activeLibraries: [...activeLibraries],
         activeStocks: [],
-        boardsSummary: `${best.boardsUsed ?? best.bins?.length ?? 0} boards`,
+        boardsSummary: `${best.boardsUsed ?? best.bins?.length ?? (best.boards && best.boards.length) ?? 0} boards`,
       });
       const withHistory = pushCalcEntry(existing, entry);
       withHistory.lastCost = best.totalCost;
       withHistory.lastAt = entry.ts;
+      withHistory.pieces = readPiecesFromTable(piecesBody);
+      withHistory.activeLibraries = [...activeLibraries];
       await storage.saveProject(activeName, withHistory);
       await refreshProjectList();
     }
   }
 });
 
-// --- Import/Export ---
-document.getElementById('btn-export').addEventListener('click', async () => {
+// ---- Import / Export --------------------------------------------------
+
+$('btn-export').addEventListener('click', async () => {
   const projects = {};
   const stockLists = {};
+  const stocks = {};
+  const libraries = {};
   for (const name of await storage.listProjects()) projects[name] = await storage.loadProject(name);
   for (const name of await storage.listStockLists()) stockLists[name] = await storage.loadStockList(name);
+  for (const id   of await storage.listStocks())    stocks[id] = await storage.loadStock(id);
+  for (const name of await storage.listLibraries()) libraries[name] = await storage.loadLibrary(name);
   const constraints = await storage.loadConstraints();
-  const data = JSON.stringify({ projects, stockLists, constraints }, null, 2);
+  const data = JSON.stringify({ projects, stockLists, stocks, libraries, constraints }, null, 2);
   const blob = new Blob([data], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -490,8 +672,8 @@ document.getElementById('btn-export').addEventListener('click', async () => {
   URL.revokeObjectURL(url);
 });
 
-const importFile = document.getElementById('import-file');
-document.getElementById('btn-import').addEventListener('click', () => importFile.click());
+const importFile = $('import-file');
+$('btn-import').addEventListener('click', () => importFile.click());
 importFile.addEventListener('change', async () => {
   const file = importFile.files[0];
   if (!file) return;
@@ -505,9 +687,16 @@ importFile.addEventListener('change', async () => {
       if (data.stockLists) {
         for (const [name, stockList] of Object.entries(data.stockLists)) await storage.saveStockList(name, stockList);
       }
+      if (data.stocks) {
+        for (const stock of Object.values(data.stocks)) await storage.saveStock(stock);
+      }
+      if (data.libraries) {
+        for (const lib of Object.values(data.libraries)) await storage.saveLibrary(lib);
+      }
       if (data.constraints) await storage.saveConstraints(data.constraints);
       await refreshProjectList();
-      await refreshStockList();
+      await reloadStockPool();
+      renderInlineStock();
       alert('Data imported successfully');
     } catch (e) {
       alert('Import failed: ' + e.message);
@@ -517,17 +706,54 @@ importFile.addEventListener('change', async () => {
   importFile.value = '';
 });
 
-// --- Init ---
-async function init() {
-  addPieceRow(piecesBody);
-  addStockRow(stockBody);
+// ---- Mobile segment switcher -----------------------------------------
 
-  // Load local-first state so the app is useful immediately, before (and
-  // without) sign-in.
+document.querySelectorAll('#mobile-segment button[data-segment]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const which = btn.getAttribute('data-segment');
+    document.querySelectorAll('#mobile-segment button[data-segment]').forEach(b => {
+      b.setAttribute('data-active', b === btn ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-mobile-segment]').forEach(el => {
+      el.hidden = el.getAttribute('data-mobile-segment') !== which && window.matchMedia('(max-width: 720px)').matches;
+    });
+  });
+});
+
+// ---- Init -------------------------------------------------------------
+
+async function init() {
+  showView('workbench');
+  await reloadStockPool();
+  // Seed with common lumber preset libraries if the pool is empty and no
+  // user data exists yet, so the empty state has something useful to show
+  // the first time a visitor lands on the page.
+  if (stockPool.stocks.length === 0) {
+    const seed = [];
+    const hdLib = createLibrary({ name: 'Home Depot', color: defaultLibraryColor('Home Depot') });
+    try { await storage.saveLibrary(hdLib); } catch {}
+    for (const p of DIMENSIONAL_PRESETS) {
+      seed.push(createStock({
+        id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        ...p, libraries: ['Home Depot'],
+      }));
+    }
+    for (const p of SHEET_PRESETS) {
+      seed.push(createStock({
+        id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        ...p, libraries: ['Home Depot'],
+      }));
+    }
+    for (const s of seed) await storage.saveStock(s);
+    await reloadStockPool();
+  }
+  renderInlineStock();
+
+  // Load local-first state so the app is useful immediately.
   await refreshProjectList();
-  await refreshStockList();
   const savedConstraints = await storage.loadConstraints();
   if (savedConstraints) setConstraints(savedConstraints);
+  updatePiecesEmptyState();
 
   try {
     onAuthStateChanged(handleAuthStateChanged);

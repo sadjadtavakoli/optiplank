@@ -6,131 +6,232 @@
   <title>OptiPlank — Lumber Cut Optimizer</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <header>
-    <h1>OptiPlank</h1>
-    <p class="subtitle">Optimize lumber purchases by price</p>
-    <div id="user-indicator" hidden>
-      <img id="user-avatar" alt="" width="24" height="24">
-      <span id="user-name"></span>
-      <a href="#" id="btn-sign-out">Sign out</a>
+<body data-view="workbench">
+
+  <!-- ====================================================================
+       Top bar — three variants keyed by data-topbar-views; JS toggles.
+       ==================================================================== -->
+  <header class="topbar" id="topbar">
+    <span class="wordmark">OptiPlank</span>
+
+    <!-- Workbench crumbs -->
+    <span class="topbar-divider"            data-topbar-views="workbench"></span>
+    <div id="project-switcher"              data-topbar-views="workbench"></div>
+    <span class="autosave-note" id="autosave-note" data-topbar-views="workbench"></span>
+
+    <!-- My Stock crumbs -->
+    <span class="topbar-breadcrumb"         data-topbar-views="mystock">›</span>
+    <span class="topbar-title"              data-topbar-views="mystock">My Stock</span>
+    <span class="topbar-tagline"            data-topbar-views="mystock">· one list, every project</span>
+
+    <!-- History crumbs -->
+    <span class="topbar-breadcrumb"         data-topbar-views="history">›</span>
+    <a href="#" id="top-breadcrumb-project" data-topbar-views="history">Project</a>
+    <span class="topbar-breadcrumb"         data-topbar-views="history">›</span>
+    <span class="topbar-title"              data-topbar-views="history">History</span>
+
+    <div class="topbar-right">
+      <!-- Legacy inputs app.js still reads — kept, hidden from view. -->
+      <input type="text" id="project-name" placeholder="Project name" hidden>
+      <button id="btn-save-project" type="button" hidden>Save</button>
+      <button id="btn-delete-project" type="button" hidden>Delete</button>
+
+      <a href="#" id="btn-nav-history"  class="topbar-link"                 data-topbar-views="workbench mystock">History</a>
+      <a href="#" id="btn-nav-mystock"  class="topbar-link"                 data-topbar-views="workbench history">My Stock</a>
+      <button id="btn-import"           class="btn-secondary" type="button" data-topbar-views="workbench mystock">Import</button>
+      <input type="file" id="import-file" accept=".json" hidden>
+      <button id="btn-export"           class="btn-secondary" type="button" data-topbar-views="workbench mystock history">Export</button>
+
+      <button id="btn-back-workbench"   class="btn-primary"   type="button" data-topbar-views="mystock history">Back to workbench</button>
+
+      <!-- Auth -->
+      <button id="btn-sign-in"          class="btn-primary"   type="button" data-topbar-views="workbench mystock history">Sign in</button>
+      <span id="user-indicator" hidden>
+        <img id="user-avatar" alt="" width="24" height="24">
+        <span id="user-name"></span>
+        <a href="#" id="btn-sign-out">Sign out</a>
+      </span>
     </div>
   </header>
 
-  <main>
-    <!-- Project management + workbench top bar -->
-    <section id="project-bar" class="workbench-bar">
-      <!-- CW12: switcher is rendered by js/switcher.js into this slot. -->
-      <div id="project-switcher" class="project-switcher-slot"></div>
-      <input type="text" id="project-name" placeholder="Project name">
-      <button id="btn-save-project">Save</button>
-      <button id="btn-delete-project">Delete</button>
-      <div class="workbench-bar-right">
-        <!-- CW15: open the global stock pool + the project's calc history. -->
-        <button id="btn-open-mystock" type="button">My Stock</button>
-        <button id="btn-open-history" type="button">History</button>
-      </div>
-    </section>
+  <main class="app-body">
 
-    <!-- CW15: panel mounts (filled on open; empty while closed). -->
-    <section id="mystock-mount" class="panel-mount" hidden></section>
-    <section id="history-mount" class="panel-mount" hidden></section>
+    <!-- ================================================================
+         WORKBENCH VIEW
+         ================================================================ -->
+    <section id="view-workbench" class="view">
+      <div class="workbench">
 
-    <!-- Needed Pieces -->
-    <section id="needed-pieces-section">
-      <h2>Needed Pieces</h2>
-      <table id="needed-pieces-table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Length (in)</th>
-            <th>Width (in)</th>
-            <th>Thickness (in)</th>
-            <th>Qty</th>
-            <th>Can Glue?</th>
-            <th>Grain?</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="needed-pieces-body"></tbody>
-      </table>
-      <button id="btn-add-piece">+ Add Piece</button>
-      <button id="btn-paste-pieces">Paste from Spreadsheet</button>
-    </section>
-
-    <!-- Available Stock -->
-    <section id="stock-section">
-      <h2>Available Stock</h2>
-      <div id="stock-bar">
-        <label for="stock-select">Stock list:</label>
-        <select id="stock-select"><option value="">— New list —</option></select>
-        <input type="text" id="stock-name" placeholder="Stock list name">
-        <button id="btn-save-stock">Save</button>
-        <button id="btn-delete-stock">Delete</button>
-        <button id="btn-load-presets">Load Presets</button>
-      </div>
-      <table id="stock-table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Length (in)</th>
-            <th>Width (in)</th>
-            <th>Thickness (in)</th>
-            <th>Price ($)</th>
-            <th>Qty</th>
-            <th>On Hand</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="stock-body"></tbody>
-      </table>
-      <button id="btn-add-stock">+ Add Stock</button>
-      <button id="btn-scan-label">Scan Label</button>
-      <input type="file" id="scan-file" accept="image/*" capture="environment" hidden>
-      <div id="scan-preview" hidden>
-        <img id="scan-image" alt="Label preview">
-        <span id="scan-status">Scanning...</span>
-      </div>
-    </section>
-
-    <!-- Settings -->
-    <section id="settings-section">
-      <details>
-        <summary><h2>Settings</h2></summary>
-        <div class="settings-grid">
-          <label for="kerf-width">Kerf width (in):</label>
-          <input type="number" id="kerf-width" value="0.125" step="0.001" min="0">
-
-          <label for="min-glue-strip">Min glue strip width (in):</label>
-          <input type="number" id="min-glue-strip" value="2" step="0.25" min="0">
-
-          <label for="max-glue-joints">Max glue joints:</label>
-          <input type="number" id="max-glue-joints" value="4" step="1" min="1">
-
-          <label for="overage-margin">Overage margin (in):</label>
-          <input type="number" id="overage-margin" value="0.5" step="0.125" min="0">
+        <!-- Mobile segment switcher (hidden on desktop by CSS) -->
+        <div class="mobile-segment" id="mobile-segment">
+          <button type="button" data-segment="pieces" data-active="true">Pieces</button>
+          <button type="button" data-segment="stock">Stock</button>
+          <button type="button" data-segment="plan">Plan</button>
         </div>
-      </details>
+
+        <!-- Left pane -->
+        <div class="workbench-left" id="workbench-left">
+
+          <!-- Pieces -->
+          <div class="section" id="pieces-section" data-mobile-segment="pieces">
+            <div class="section-head">
+              <div>
+                <span class="section-title">Pieces</span>
+                <span class="section-title-count" id="pieces-count"> · 0</span>
+              </div>
+              <div class="section-head-actions">
+                <a href="#" id="btn-add-piece">+ add</a>
+                <span>·</span>
+                <a href="#" id="btn-paste-pieces">paste</a>
+                <span>·</span>
+                <a href="#" id="btn-scan-label">scan</a>
+              </div>
+            </div>
+            <div class="inline-table-wrap" id="pieces-table-wrap">
+              <table class="inline-table" id="pieces-table">
+                <thead>
+                  <tr>
+                    <th class="col-name">Name</th>
+                    <th class="col-num">L</th>
+                    <th class="col-num">W</th>
+                    <th class="col-num">T</th>
+                    <th class="col-qty">Qty</th>
+                    <th>Grain</th>
+                    <th class="col-remove"></th>
+                  </tr>
+                </thead>
+                <tbody id="needed-pieces-body"></tbody>
+              </table>
+            </div>
+            <div id="pieces-empty-state" class="pieces-empty" hidden>
+              <div class="big-icon">⎕</div>
+              <div style="margin-bottom:12px">No pieces yet</div>
+              <button type="button" id="btn-add-piece-empty" class="btn-primary">+ Add first piece</button>
+              <div style="margin-top:10px; font-size:12px">or <a href="#" id="btn-paste-pieces-empty">paste from a spreadsheet</a></div>
+              <div style="margin-top:14px; font-size:12px; text-align:left">Start from a preset:</div>
+              <div class="preset-row" id="preset-row">
+                <button type="button" class="preset" data-preset="table-top">Table top</button>
+                <button type="button" class="preset" data-preset="bookcase">Bookcase</button>
+                <button type="button" class="preset" data-preset="cutting-board">Cutting board</button>
+                <button type="button" class="preset" data-preset="drawer-box">Drawer box</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stock inline (library-filtered view of the global pool) -->
+          <div class="section" id="stock-inline-section" data-mobile-segment="stock">
+            <div class="section-head">
+              <div class="section-title">Stock for this project</div>
+              <a href="#" id="btn-manage-all-stock">Manage all stock →</a>
+            </div>
+            <div class="muted" style="font-size:12px">Filter your global stock list. Libraries are saved filters — toggle to include.</div>
+            <div class="lib-filter-row" id="stock-inline-chips"></div>
+            <div class="stock-meta-line" id="stock-inline-meta"></div>
+            <div class="inline-table-wrap" id="stock-inline-wrap">
+              <table class="inline-table" id="stock-inline-table">
+                <thead>
+                  <tr>
+                    <th class="col-name">Stock</th>
+                    <th class="col-num">$</th>
+                    <th class="col-num">★</th>
+                    <th>Libraries</th>
+                  </tr>
+                </thead>
+                <tbody id="stock-inline-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Scanner mounts -->
+          <input type="file" id="scan-file" accept="image/*" capture="environment" hidden>
+          <div id="scan-preview" hidden>
+            <img id="scan-image" alt="Label preview">
+            <span id="scan-status">Scanning...</span>
+          </div>
+
+          <!-- Shop settings -->
+          <div class="section">
+            <div class="section-head">
+              <div class="section-title">Shop settings</div>
+              <a href="#" id="btn-reset-settings">reset to defaults</a>
+            </div>
+            <div class="settings-grid">
+              <div class="setting">
+                <label for="kerf-width">Kerf (in)</label>
+                <input type="number" id="kerf-width" value="0.125" step="0.001" min="0">
+              </div>
+              <div class="setting">
+                <label for="overage-margin">Margin (in)</label>
+                <input type="number" id="overage-margin" value="0.5" step="0.125" min="0">
+              </div>
+              <div class="setting">
+                <label for="min-glue-strip">Min strip (in)</label>
+                <input type="number" id="min-glue-strip" value="2" step="0.25" min="0">
+              </div>
+              <div class="setting">
+                <label for="max-glue-joints">Max joints</label>
+                <input type="number" id="max-glue-joints" value="4" step="1" min="1">
+              </div>
+            </div>
+          </div>
+
+          <!-- Calculate -->
+          <button id="btn-optimize" class="btn-calculate" type="button">⌁ Calculate</button>
+        </div>
+
+        <!-- Right pane -->
+        <div class="workbench-right" id="workbench-right" data-mobile-segment="plan">
+          <section id="results-section" hidden>
+            <div id="history-strip" class="history-strip" hidden></div>
+            <div class="cost-hero" id="cost-hero"></div>
+            <div class="solution-tabs" id="solution-tabs"></div>
+            <div class="results-grid">
+              <div class="board-diagrams" id="board-diagrams"></div>
+              <div class="shopping-list" id="shopping-list"></div>
+            </div>
+            <div id="results-container" hidden></div>
+          </section>
+
+          <div id="empty-results" class="empty-results">
+            <div class="empty-results-inner">
+              <svg viewBox="0 0 320 120" aria-hidden="true">
+                <rect x="4" y="30" width="312" height="22" fill="#FFFFFF" stroke="#D9CFBE"/>
+                <rect x="4" y="58" width="312" height="22" fill="#FFFFFF" stroke="#D9CFBE"/>
+                <rect x="4" y="86" width="312" height="22" fill="#FFFFFF" stroke="#D9CFBE"/>
+                <rect x="4" y="30" width="110" height="22" fill="#E8DCC2"/>
+                <rect x="118" y="30" width="60" height="22" fill="#D9BE94"/>
+                <rect x="4" y="58" width="80" height="22" fill="#C4A574"/>
+                <rect x="4" y="86" width="150" height="22" fill="#E8DCC2"/>
+                <text x="160" y="18" fill="#8A8276" font-size="11" text-anchor="middle">cut diagrams go here</text>
+              </svg>
+              <div class="title">Nothing calculated yet</div>
+              <div class="copy">Enter the pieces you need and the stock you can buy, then press <strong>Calculate</strong>. You'll get three price options, per-board cut diagrams, and a shopping list.</div>
+              <div class="features">
+                <div>⌁ ILP solver</div>
+                <div>· 100% in your browser</div>
+                <div>· no sign-in required</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
     </section>
 
-    <!-- Optimize button -->
-    <section id="optimize-section">
-      <button id="btn-optimize">Optimize</button>
+    <!-- ================================================================
+         MY STOCK VIEW
+         ================================================================ -->
+    <section id="view-mystock" class="view" hidden>
+      <div id="mystock-mount"></div>
     </section>
 
-    <!-- Results -->
-    <section id="results-section" hidden>
-      <h2>Results</h2>
-      <div id="results-container"></div>
+    <!-- ================================================================
+         HISTORY VIEW
+         ================================================================ -->
+    <section id="view-history" class="view" hidden>
+      <div id="history-mount"></div>
     </section>
 
-    <!-- Import/Export -->
-    <section id="io-section">
-      <button id="btn-export">Export All Data</button>
-      <button id="btn-import">Import Data</button>
-      <input type="file" id="import-file" accept=".json" hidden>
-    </section>
   </main>
 
   <!-- Sign-in Modal -->
@@ -138,7 +239,7 @@
     <div class="modal-card">
       <h3>Sign in to OptiPlank</h3>
       <p>Save your projects and access them from any device.</p>
-      <button id="btn-google-sign-in" class="btn-google">
+      <button id="btn-google-sign-in" class="btn-google" type="button">
         Sign in with Google
       </button>
       <a href="#" id="btn-modal-cancel" class="modal-cancel">Cancel</a>
