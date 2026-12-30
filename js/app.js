@@ -76,13 +76,19 @@ function showView(name) {
   }
   // The scanner preview is one shared element, triggered from either
   // the workbench or My Stock. Switching views should clear a leftover
-  // preview / error status so the next pane doesn't inherit it.
-  const sp = document.getElementById('scan-preview');
-  const si = document.getElementById('scan-image');
-  const ss = document.getElementById('scan-status');
-  if (sp) sp.hidden = true;
-  if (ss) { ss.textContent = ''; ss.className = ''; }
-  if (si) si.removeAttribute('src');
+  // preview / error status so the next pane doesn't inherit it — but
+  // NOT while a scan is in flight, otherwise the user switching tabs
+  // mid-OCR would wipe the status element that the completion callback
+  // is about to write "Done! Saved to My Stock." into, leaving them
+  // with no acknowledgement that the scan succeeded.
+  if (!scanInFlight) {
+    const sp = document.getElementById('scan-preview');
+    const si = document.getElementById('scan-image');
+    const ss = document.getElementById('scan-status');
+    if (sp) sp.hidden = true;
+    if (ss) { ss.textContent = ''; ss.className = ''; }
+    if (si) si.removeAttribute('src');
+  }
 }
 
 // ---- Auth UI ----------------------------------------------------------
@@ -99,21 +105,39 @@ $('btn-modal-cancel').addEventListener('click', (e) => { e.preventDefault(); hid
 $('btn-sign-out').addEventListener('click', async (e) => { e.preventDefault(); await signOut(); });
 
 let lastAuthUid = undefined; // undefined = pre-auth; null = signed-out; string = user uid
+let authSeq = 0;
 async function handleAuthStateChanged(user) {
+  // Serialize across overlapping auth transitions. Without this an
+  // in-flight sign-in that is still awaiting the dynamic import can
+  // land AFTER a later sign-out, writing Alice's createFirestoreStorage
+  // into storage.setSecondary while the UI shows "signed-out" — every
+  // subsequent write (autosave, chip toggle, Calculate append) would
+  // then silently go to Alice's Firestore. The seq counter makes each
+  // await a cancel-point for superseded handlers.
+  const myCall = ++authSeq;
   const uid = user ? user.uid : null;
   const principalChanged = lastAuthUid !== undefined && lastAuthUid !== uid;
   lastAuthUid = uid;
   if (user) {
     const { createFirestoreStorage } = await import('./firestore-storage.js');
+    if (myCall !== authSeq) return; // a newer auth handler has taken over
     await storage.setSecondary(createFirestoreStorage(user.uid));
+    if (myCall !== authSeq) return;
     hideSignInModal();
     if (user.photoURL) userAvatar.src = user.photoURL;
     else userAvatar.removeAttribute('src');
     userName.textContent = user.displayName || user.email || 'User';
     userIndicator.hidden = false;
     $('btn-sign-in').hidden = true;
+    // Record that this browser has had a signed-in principal at least
+    // once. maybeSeedPresets then stops injecting the Home Depot
+    // presets into local storage on later sign-outs — otherwise the
+    // next sign-in would merge 16 orphan presets on top of the user's
+    // own Firestore stocks.
+    try { localStorage.setItem('optiplank:has-ever-signed-in', '1'); } catch {}
   } else {
     await storage.setSecondary(null);
+    if (myCall !== authSeq) return;
     userIndicator.hidden = true;
     // removeAttribute, not src=''. An empty src resolves to the page URL
     // in Chrome/Safari, firing a request + a broken-image placeholder.
@@ -144,10 +168,15 @@ async function handleAuthStateChanged(user) {
   await refreshProjectList();
   await reloadStockPool();
   // Only seed preset lumber once auth has decided and only for a
-  // signed-out visitor with an empty pool. Seeding before auth settled
-  // would push 16 preset stocks into Firestore when a returning user
-  // signs in on a fresh device.
-  if (!user) await maybeSeedPresets();
+  // signed-out visitor with an empty pool AND one who has never been
+  // signed in on this browser. Without the has-ever-signed-in guard,
+  // a returning user who signs out would trigger a fresh seed into
+  // local storage (their Firestore data lives there transiently and
+  // reloadStockPool after sign-out shows 0 local stocks), then their
+  // next sign-in merges those 16 preset rows onto their own stocks.
+  let hasEverSignedIn = false;
+  try { hasEverSignedIn = localStorage.getItem('optiplank:has-ever-signed-in') === '1'; } catch {}
+  if (!user && !hasEverSignedIn) await maybeSeedPresets();
   renderInlineStock();
   const savedConstraints = await storage.loadConstraints();
   if (savedConstraints) setConstraints(savedConstraints);
@@ -231,9 +260,17 @@ $('btn-scan-label').addEventListener('click', (ev) => { ev.preventDefault(); sca
 // scan registers another URL that pins its Blob in memory for the
 // lifetime of the page.
 let currentScanObjectUrl = null;
+// Scan sequence number. If the user picks a second file while OCR on
+// the first is still running, the first's completion must not save,
+// render, or overwrite the second's status — both would complete and
+// the user would end up with two near-duplicate stocks.
+let scanSeq = 0;
+let scanInFlight = false;
 scanFile.addEventListener('change', async () => {
   const file = scanFile.files[0];
   if (!file) return;
+  const myScan = ++scanSeq;
+  scanInFlight = true;
   scanPreview.hidden = false;
   if (currentScanObjectUrl) URL.revokeObjectURL(currentScanObjectUrl);
   currentScanObjectUrl = URL.createObjectURL(file);
@@ -243,18 +280,23 @@ scanFile.addEventListener('change', async () => {
   let result;
   try {
     const { scanImage } = await import('./scanner.js');
+    if (myScan !== scanSeq) return; // superseded
     result = await scanImage(file);
+    if (myScan !== scanSeq) return;
   } catch (e) {
+    if (myScan !== scanSeq) return;
     scanStatus.textContent = 'Scanner unavailable';
     scanStatus.className = 'error';
     console.error('Scan error:', e);
     scanFile.value = '';
+    scanInFlight = false;
     return;
   }
   if (!result.thickness && !result.width && !result.length && !result.price) {
     scanStatus.textContent = "Couldn't read label — try a clearer photo";
     scanStatus.className = 'error';
     scanFile.value = '';
+    scanInFlight = false;
     return;
   }
   // Auto-tag the scanned stock with whichever library-chip filter the
@@ -282,7 +324,9 @@ scanFile.addEventListener('change', async () => {
       libraries: scanLibs,
     });
     await storage.saveStock(stock);
+    if (myScan !== scanSeq) return;
   } catch (e) {
+    if (myScan !== scanSeq) return;
     // Scan worked but either validation or persistence failed — don't
     // tell the user the scanner is broken when the issue is storage
     // or a bad field from OCR.
@@ -290,9 +334,11 @@ scanFile.addEventListener('change', async () => {
     scanStatus.className = 'error';
     console.error('Scan save error:', e);
     scanFile.value = '';
+    scanInFlight = false;
     return;
   }
   await reloadStockPool();
+  if (myScan !== scanSeq) return;
   renderInlineStock();
   // If the user opened the scanner from the My Stock full-page view,
   // re-render it too so the just-scanned row appears in the table in
@@ -301,6 +347,7 @@ scanFile.addEventListener('change', async () => {
   scanStatus.textContent = 'Done! Saved to My Stock.';
   scanStatus.className = 'success';
   scanFile.value = '';
+  scanInFlight = false;
 });
 
 // ---- Project switcher -------------------------------------------------
@@ -332,7 +379,16 @@ async function openProject(name) {
   const myCall = ++openSeq;
   const project = await storage.loadProject(name);
   if (myCall !== openSeq) return; // a newer openProject has taken over
-  if (!project) return;
+  if (!project) {
+    // The switcher row the user clicked is stale — the project was
+    // deleted by another tab or device. Close the dropdown, refresh
+    // the list, and let the user know why nothing happened.
+    switcherState.open = false;
+    renderSwitcher();
+    await refreshProjectList();
+    alert(`"${name}" is no longer available — it may have been deleted elsewhere.`);
+    return;
+  }
   // Suspend autosave while we rebuild piecesBody. addPieceRow dispatches
   // pieces-changed per row, which would otherwise schedule a 500 ms
   // debounced write of the just-loaded project back to storage, AND
@@ -919,7 +975,10 @@ btnOptimize.addEventListener('click', async () => {
           pieces,
           activeLibraries: activeLibrariesSnapshot,
           activeStocks: [],
-          boardsSummary: `${best.boardsUsed ?? best.bins?.length ?? (best.boards && best.boards.length) ?? 0} boards`,
+          boardsSummary: (() => {
+            const n = best.boardsUsed ?? best.bins?.length ?? (best.boards && best.boards.length) ?? 0;
+            return `${n} board${n === 1 ? '' : 's'}`;
+          })(),
         });
         const withHistory = pushCalcEntry(existing, entry);
         withHistory.lastCost = best.totalCost;
@@ -1039,7 +1098,7 @@ applyMobileSegment(currentSegment());
 // name + L×W×T don't collide to the same id.
 function presetStockId(preset) {
   const slug = `${preset.type || 'x'} ${preset.name || 'preset'} ${preset.length}x${preset.width}x${preset.thickness}`
-    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   return `preset:${slug}`;
 }
 
