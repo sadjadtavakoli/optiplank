@@ -116,6 +116,7 @@ async function handleAuthStateChanged(user) {
   // await a cancel-point for superseded handlers.
   const myCall = ++authSeq;
   const uid = user ? user.uid : null;
+  const previousAuthUid = lastAuthUid;
   const principalChanged = lastAuthUid !== undefined && lastAuthUid !== uid;
 
   // On a principal change (sign-out, or sign-in as a different user),
@@ -139,6 +140,13 @@ async function handleAuthStateChanged(user) {
     if (scanStatus) { scanStatus.textContent = ''; scanStatus.className = ''; }
     if (scanImageEl) scanImageEl.removeAttribute('src');
     if (scanFile) scanFile.value = '';
+    // Revoke the in-flight scan's Blob URL too — the superseded
+    // scan's finally block short-circuits (myScan !== scanSeq), so
+    // without this the Blob stays pinned for the rest of the session.
+    if (currentScanObjectUrl) {
+      URL.revokeObjectURL(currentScanObjectUrl);
+      currentScanObjectUrl = null;
+    }
     await flushPendingAutosave();
     if (myCall !== authSeq) return;
     switcherState.current = '';
@@ -167,10 +175,24 @@ async function handleAuthStateChanged(user) {
   try { hasEverSignedIn = localStorage.getItem('optiplank:has-ever-signed-in') === '1'; } catch {}
 
   if (user) {
-    const { createFirestoreStorage } = await import('./firestore-storage.js');
-    if (myCall !== authSeq) return; // a newer auth handler has taken over
-    await storage.setSecondary(createFirestoreStorage(user.uid));
-    if (myCall !== authSeq) return;
+    // If the dynamic import or setSecondary rejects (network failure,
+    // Firestore init throws), roll lastAuthUid back so the next auth
+    // event doesn't misclassify this transition as "same principal"
+    // and skip the per-user cleanup Alice still needs.
+    try {
+      const { createFirestoreStorage } = await import('./firestore-storage.js');
+      if (myCall !== authSeq) return;
+      await storage.setSecondary(createFirestoreStorage(user.uid));
+      if (myCall !== authSeq) return;
+    } catch (err) {
+      console.error('firestore attach failed:', err);
+      // Roll back to the previous principal (not undefined) so the next
+      // auth event still sees the right principalChanged, and Alice's
+      // UI gets cleared when she signs out for real.
+      lastAuthUid = previousAuthUid;
+      alert('Sign-in storage is unavailable — your changes will stay local until the connection recovers.');
+      return;
+    }
     hideSignInModal();
     if (user.photoURL) userAvatar.src = user.photoURL;
     else userAvatar.removeAttribute('src');
@@ -643,7 +665,23 @@ async function autosaveProject() {
   if (!name) return;
   return withProjectLock(name, async () => {
     const existing = await storage.loadProject(name);
-    if (!existing) return;
+    if (!existing) {
+      // The project was deleted by another tab/device while this user
+      // was editing. Silently bailing would throw every subsequent
+      // keystroke on the floor with 'auto-saved' still stamped from
+      // the last successful write. Make the loss visible and clear
+      // switcherState.current so the next edit materialises a fresh
+      // Untitled via ensureProject instead of targeting a ghost.
+      if (switcherState.current === name) {
+        switcherState.current = '';
+        clearAutosaveStamp();
+        if (autosaveNote) autosaveNote.textContent = 'project removed elsewhere — edits not saved';
+        if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
+      }
+      await refreshProjectList();
+      renderSwitcher();
+      return;
+    }
     const pieces = readPiecesFromTable(piecesBody);
     await storage.saveProject(name, { ...existing, pieces, activeLibraries: [...activeLibraries] });
     stampAutosave();
@@ -1247,7 +1285,16 @@ async function maybeSeedPresets() {
   for (const p of SHEET_PRESETS) {
     seed.push(createStock({ id: presetStockId(p), ...p, libraries: ['Home Depot'] }));
   }
-  for (const s of seed) await storage.saveStock(s);
+  // Per-stock try/catch: a failure on one stock (quota, 5xx, offline)
+  // shouldn't abort the whole loop and leave presetsSeeded=false,
+  // which would retry the entire list on every subsequent auth event
+  // and spam console with the same rejection.
+  let seedFailures = 0;
+  for (const s of seed) {
+    try { await storage.saveStock(s); }
+    catch (err) { seedFailures++; console.warn('preset seed failed for', s.id, err); }
+  }
+  if (seedFailures > 0) console.warn(`${seedFailures}/${seed.length} preset stocks failed to seed; will not retry.`);
   await reloadStockPool();
   presetsSeeded = true;
 }

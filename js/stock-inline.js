@@ -65,7 +65,12 @@ export function renderStockInlineTable(tbody, stocks, libraries, handlers = {}) 
   for (const s of stocks) {
     const own = (s.onHand || 0) > 0;
     const tr = document.createElement('tr');
-    tr.setAttribute('data-stock-inline-row', s.id);
+    // Only tag the row with its stable id. A stock minted outside
+    // createStock (legacy import, hand-edited JSON) may lack an id;
+    // writing `data-stock-inline-row="null"` on multiple such rows
+    // would collide on data-attribute selectors and let a lookup land
+    // on the wrong element.
+    if (s.id) tr.setAttribute('data-stock-inline-row', String(s.id));
     if (own) tr.style.background = '#F0F5EA';
 
     const name = document.createElement('td');
