@@ -1,4 +1,4 @@
-# CutWise Implementation Plan
+# OptiPlank Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -13,7 +13,7 @@
 ## File Structure
 
 ```
-cutwise/
+optiplank/
 ├── index.html              — Page structure, loads app.js as module
 ├── css/
 │   └── style.css           — All styles
@@ -1128,7 +1128,7 @@ Expected: FAIL with `Cannot find module '../js/storage.js'`
 Create `js/storage.js`:
 
 ```js
-const PREFIX = 'cutwise_';
+const PREFIX = 'optiplank_';
 const PROJECT_PREFIX = PREFIX + 'project_';
 const STOCK_PREFIX = PREFIX + 'stock_';
 const CONSTRAINTS_KEY = PREFIX + 'constraints';
@@ -1299,12 +1299,12 @@ Create `index.html`:
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CutWise — Lumber Cut Optimizer</title>
+  <title>OptiPlank — Lumber Cut Optimizer</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header>
-    <h1>CutWise</h1>
+    <h1>OptiPlank</h1>
     <p class="subtitle">Optimize lumber purchases by price</p>
   </header>
 
@@ -1996,7 +1996,7 @@ document.getElementById('btn-export').addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'cutwise-data.json';
+  a.download = 'optiplank-data.json';
   a.click();
   URL.revokeObjectURL(url);
 });
@@ -2039,7 +2039,7 @@ init();
 
 - [ ] **Step 3: Open in browser and verify the page loads**
 
-Run: `open /Users/sadjadtavakoli/Projects/personal/cutwise/index.html`
+Run: `open /Users/sadjadtavakoli/Projects/optiplank/index.html`
 
 Verify: Page renders with both tables, settings panel, optimize button, and import/export buttons.
 

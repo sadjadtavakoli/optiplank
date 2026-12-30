@@ -1,4 +1,4 @@
-# CutWise
+# OptiPlank
 
 Lumber purchase optimizer. Takes your project's bill of materials and available stock, then tells you what to buy and how to cut it to minimize total cost.
 
@@ -27,7 +27,7 @@ Lumber purchase optimizer. Takes your project's bill of materials and available 
 Serve with any HTTP server (ES modules require it):
 
 ```bash
-cd cutwise
+cd optiplank
 python3 -m http.server 8070
 # Open http://localhost:8070
 ```
@@ -55,9 +55,9 @@ Vanilla HTML + CSS + JS. No framework, no build step. Uses [javascript-lp-solver
 
 ## Cloudflare staging
 
-The `cutwise-staging` Worker serves only the generated static assets in `dist/` and is deployed from the `main` branch using Cloudflare Workers Builds.
+The `optiplank-staging` Worker serves only the generated static assets in `dist/` and is deployed from the `main` branch using Cloudflare Workers Builds.
 
-Staging URL: https://cutwise-staging.sadjadtavakoli.workers.dev
+Staging URL: https://optiplank-staging.sadjadtavakoli.workers.dev
 
 - Build command: `npm test && npm run build`
 - Deploy command: `npm run deploy:staging`

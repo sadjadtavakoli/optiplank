@@ -13,7 +13,7 @@
 ## File Structure
 
 ```
-cutwise/
+optiplank/
 ├── index.html              — Add Tesseract CDN script, scan button, file input, preview area
 ├── css/style.css           — Add scanner preview, spinner, status styles
 ├── js/
@@ -495,7 +495,7 @@ Also add the import at the top of `app.js` — actually, since we're using dynam
 
 - [ ] **Step 2: Test manually in browser**
 
-1. Serve with `python3 -m http.server 8070` from the cutwise directory
+1. Serve with `python3 -m http.server 8070` from the optiplank directory
 2. Open http://localhost:8070
 3. Click "Scan Label" — file picker should open
 4. Select a photo of a lumber shelf label

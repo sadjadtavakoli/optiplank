@@ -485,7 +485,7 @@ document.getElementById('btn-export').addEventListener('click', async () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'cutwise-data.json';
+  a.download = 'optiplank-data.json';
   a.click();
   URL.revokeObjectURL(url);
 });

@@ -1,4 +1,4 @@
-# CutWise — Design Spec
+# OptiPlank — Design Spec
 
 ## Overview
 

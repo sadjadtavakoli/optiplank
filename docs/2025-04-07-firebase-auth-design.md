@@ -2,7 +2,7 @@
 
 ## Overview
 
-Add user authentication (Google sign-in) and cloud storage (Firestore) to CutWise. Signed-in users can save/load projects and stock lists across devices. Non-signed-in users can use the app fully (enter data, optimize) but cannot save — clicking Save triggers a sign-in prompt.
+Add user authentication (Google sign-in) and cloud storage (Firestore) to OptiPlank. Signed-in users can save/load projects and stock lists across devices. Non-signed-in users can use the app fully (enter data, optimize) but cannot save — clicking Save triggers a sign-in prompt.
 
 ## User Flow
 
@@ -118,7 +118,7 @@ Firebase JS SDK v10 (modular) loaded from CDN via importmap. Lazy-loaded — not
 Simple centered overlay:
 - Dark semi-transparent backdrop
 - White card with:
-  - "Sign in to CutWise" heading
+  - "Sign in to OptiPlank" heading
   - "Save your projects and access them from any device" subtext
   - Google sign-in button (styled per Google brand guidelines)
   - "Cancel" link to dismiss

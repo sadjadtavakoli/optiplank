@@ -13,7 +13,7 @@
 ## File Structure
 
 ```
-cutwise/
+optiplank/
 ├── index.html                  — Add importmap entries for Firebase, sign-in modal HTML, user indicator
 ├── css/style.css               — Modal overlay, user indicator styles
 ├── js/
@@ -305,7 +305,7 @@ Replace the existing `<header>` block (lines 10-13):
 
 ```html
   <header>
-    <h1>CutWise</h1>
+    <h1>OptiPlank</h1>
     <p class="subtitle">Optimize lumber purchases by price</p>
     <div id="user-indicator" hidden>
       <img id="user-avatar" alt="" width="24" height="24">
@@ -323,7 +323,7 @@ Add before the `<script type="importmap">` line:
   <!-- Sign-in Modal -->
   <div id="sign-in-modal" class="modal-overlay" hidden>
     <div class="modal-card">
-      <h3>Sign in to CutWise</h3>
+      <h3>Sign in to OptiPlank</h3>
       <p>Save your projects and access them from any device.</p>
       <button id="btn-google-sign-in" class="btn-google">
         Sign in with Google
@@ -763,7 +763,7 @@ document.getElementById('btn-export').addEventListener('click', async () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'cutwise-data.json';
+  a.download = 'optiplank-data.json';
   a.click();
   URL.revokeObjectURL(url);
 });
@@ -878,7 +878,7 @@ This task requires manual Firebase console setup.
 - [ ] **Step 1: Create Firebase project**
 
 1. Go to https://console.firebase.google.com
-2. Click "Add project", name it "cutwise" (or similar)
+2. Click "Add project", name it "optiplank" (or similar)
 3. Disable Google Analytics (not needed)
 4. Click "Create project"
 
@@ -900,7 +900,7 @@ This task requires manual Firebase console setup.
 
 1. In Firebase Console → Project Settings → Your apps
 2. Click the web icon (`</>`) to add a web app
-3. Name it "CutWise", don't enable Firebase Hosting
+3. Name it "OptiPlank", don't enable Firebase Hosting
 4. Copy the `firebaseConfig` object
 5. Paste it into `js/firebase-config.js`, replacing the placeholders
 

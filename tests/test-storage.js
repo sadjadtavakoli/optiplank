@@ -98,3 +98,19 @@ function mockLocalStorage() {
 }
 
 console.log('test-storage: all passed');
+
+// Data saved under the old CutWise prefix moves to the OptiPlank prefix
+{
+  const ls = mockLocalStorage();
+  ls.setItem('cutwise_project_Bench', JSON.stringify({ name: 'Bench', pieces: [] }));
+  ls.setItem('cutwise_constraints', JSON.stringify({ kerfWidth: 0.1 }));
+  ls.setItem('cutwise_project_Desk', JSON.stringify({ name: 'old Desk', pieces: [] }));
+  ls.setItem('optiplank_project_Desk', JSON.stringify({ name: 'new Desk', pieces: [] }));
+  ls.setItem('other_app_key', 'untouched');
+  const storage = createStorage(ls);
+  assert.deepEqual(storage.listProjects().sort(), ['Bench', 'Desk']);
+  assert.equal(storage.loadProject('Desk').name, 'new Desk');
+  assert.deepEqual(storage.loadConstraints(), { kerfWidth: 0.1 });
+  assert.equal(ls.getItem('cutwise_project_Bench'), null);
+  assert.equal(ls.getItem('other_app_key'), 'untouched');
+}

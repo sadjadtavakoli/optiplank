@@ -3,7 +3,7 @@ import { stockCost } from './cost.js';
 import { sameThickness, sameDim, fits } from './geometry.js';
 
 /**
- * CutWise Optimizer — Cutting Stock ILP formulation
+ * OptiPlank Optimizer — Cutting Stock ILP formulation
  *
  * Uses ITEM TYPES (not individual items) to keep the ILP small.
  * A "stand" type has demand=16, not 16 separate variables.

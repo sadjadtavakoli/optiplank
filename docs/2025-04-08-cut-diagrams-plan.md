@@ -13,7 +13,7 @@
 ## File Structure
 
 ```
-cutwise/
+optiplank/
 ├── js/
 │   ├── diagram.js          — NEW: SVG rendering, piece layout, interactions
 │   ├── ilp-optimizer.js    — MODIFY: include patterns in result for diagram

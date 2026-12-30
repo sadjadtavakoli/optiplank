@@ -1,6 +1,8 @@
 import { assertValidEntityName } from './models.js';
 
-const PREFIX = 'cutwise_';
+const PREFIX = 'optiplank_';
+// The app was called CutWise before; data saved then lives under this prefix.
+const LEGACY_PREFIX = 'cutwise_';
 const PROJECT_PREFIX = PREFIX + 'project_';
 const STOCK_PREFIX = PREFIX + 'stock_';
 const CONSTRAINTS_KEY = PREFIX + 'constraints';
@@ -9,7 +11,25 @@ const STOCK_ITEM_PREFIX = PREFIX + 'stockitem_';
 // CW11: libraries (name + color).
 const LIBRARY_PREFIX = PREFIX + 'library_';
 
+// Move data saved under the old name to the new prefix. A key that already
+// exists under the new prefix is kept and the old copy is dropped.
+function moveLegacyKeys(localStorage) {
+  const legacyKeys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(LEGACY_PREFIX)) legacyKeys.push(key);
+  }
+  for (const key of legacyKeys) {
+    const newKey = PREFIX + key.slice(LEGACY_PREFIX.length);
+    if (localStorage.getItem(newKey) === null) {
+      localStorage.setItem(newKey, localStorage.getItem(key));
+    }
+    localStorage.removeItem(key);
+  }
+}
+
 export function createStorage(localStorage) {
+  moveLegacyKeys(localStorage);
   return {
     saveProject(name, project) {
       assertValidEntityName(name);
