@@ -34,6 +34,25 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   const sel = new Set((selected || []).map(x => String(x).normalize('NFC')));
   const { onToggleLibrary, onSearch, onStockClick, onDeleteStock, onAddStock, onScanStock } = handlers;
 
+  // Small wrapper so an unhandled throw from a host handler (prompt-based
+  // flows that call createStock can reject with a validation error, and
+  // storage writes can reject with Firestore/quota errors) becomes a
+  // visible alert instead of a silent no-op.
+  function runAsync(fn) {
+    try {
+      const r = typeof fn === 'function' ? fn() : undefined;
+      if (r && typeof r.catch === 'function') {
+        r.catch(err => {
+          console.error('My Stock handler error:', err);
+          alert(err && err.message ? err.message : String(err));
+        });
+      }
+    } catch (err) {
+      console.error('My Stock handler error:', err);
+      alert(err && err.message ? err.message : String(err));
+    }
+  }
+
   const root = doc.createElement('div');
   root.className = 'mystock stock-panel';
   root.setAttribute('data-panel', 'my-stock');
@@ -203,13 +222,13 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   scanBtn.type = 'button';
   scanBtn.className = 'btn-secondary';
   scanBtn.textContent = '📷 Scan tag';
-  scanBtn.addEventListener('click', () => onScanStock && onScanStock());
+  scanBtn.addEventListener('click', () => runAsync(onScanStock));
   headActions.appendChild(scanBtn);
   const addBtn = doc.createElement('button');
   addBtn.type = 'button';
   addBtn.className = 'btn-primary';
   addBtn.textContent = '+ Add stock';
-  addBtn.addEventListener('click', () => onAddStock && onAddStock());
+  addBtn.addEventListener('click', () => runAsync(onAddStock));
   headActions.appendChild(addBtn);
   mainHead.appendChild(headActions);
   main.appendChild(mainHead);
@@ -301,7 +320,7 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
       delBtn.className = 'delete-x';
       delBtn.title = 'Delete';
       delBtn.textContent = '×';
-      delBtn.addEventListener('click', () => onDeleteStock && onDeleteStock(s));
+      delBtn.addEventListener('click', () => runAsync(() => onDeleteStock && onDeleteStock(s)));
       delTd.appendChild(delBtn);
       tr.appendChild(delTd);
 

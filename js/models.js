@@ -50,10 +50,15 @@ export function createConstraints(overrides = {}) {
 // Shared by the diagram, the shopping list, and the hero meta so they
 // can't disagree (e.g. one rendering a $0 stock with onHand=0 as
 // 'bought' while the other calls it 'free').
+//
+// Strict: a board is free only when the optimizer flagged it as the
+// owned-variant it minted from expandStocksWithOnHand. Falling back to
+// price===0 here used to tag a legitimately-priced $0 stock (a free
+// sample, or a user who left the price at 0 by mistake) as owned,
+// painting the hero / shopping list / diagram green for inventory the
+// user hasn't actually acquired.
 export function isFreeStock(stock) {
-  if (!stock) return false;
-  if (stock.isOwned === true) return true;
-  return (stock.price || 0) === 0;
+  return !!stock && stock.isOwned === true;
 }
 
 // CW11: a Library is the display face of a stock tag — a colour swatch

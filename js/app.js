@@ -305,10 +305,12 @@ async function openProject(name) {
   switcherState.highlighted = 0;
   // Restore activeLibraries (used for library-chip filter state).
   activeLibraries = Array.isArray(project.activeLibraries) ? [...project.activeLibraries] : [];
+  historyState.activeIndex = 0; // land on the newest entry in the new project
   renderSwitcher();
   renderInlineStock();
   updatePiecesEmptyState();
   if (topBreadcrumbProject) topBreadcrumbProject.textContent = name;
+  if (autosaveNote) autosaveNote.textContent = 'auto-saved';
   resultsSection.hidden = true;
   emptyResults.hidden = false;
 }
@@ -335,11 +337,13 @@ function renderSwitcher() {
       switcherState.current = '';
       piecesBody.innerHTML = '';
       activeLibraries = [];
+      historyState.activeIndex = 0;
       // Reset the results pane the same way openProject does — without
       // this, the previous project's hero cost, strips and shopping
       // list stay visible under the new project's empty pieces table.
       resultsSection.hidden = true;
       emptyResults.hidden = false;
+      if (autosaveNote) autosaveNote.textContent = '';
       renderSwitcher();
       renderInlineStock();
       updatePiecesEmptyState();
@@ -362,10 +366,12 @@ function renderSwitcher() {
         switcherState.current = '';
         piecesBody.innerHTML = '';
         activeLibraries = [];
+        historyState.activeIndex = 0;
         resultsSection.hidden = true;
         emptyResults.hidden = false;
         updatePiecesEmptyState();
         if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
+        if (autosaveNote) autosaveNote.textContent = '';
       }
       await refreshProjectList();
     },
@@ -386,9 +392,10 @@ function renderSwitcher() {
   }
   switcherState._wasOpen = switcherState.open;
 
-  if (autosaveNote) {
-    autosaveNote.textContent = switcherState.current ? 'auto-saved' : '';
-  }
+  // Do NOT touch autosaveNote here. renderSwitcher runs on every search
+  // keystroke / toggle / pick, and clobbering this text would erase the
+  // 10-second "auto-saved just now" stamp stampAutosave writes. The
+  // label is now owned by openProject / onNew / onDelete / stampAutosave.
 }
 
 async function refreshProjectList() {
@@ -452,7 +459,14 @@ function stampAutosave() {
 let autosaveTimer = null;
 function autosaveSoon() {
   if (autosaveTimer) clearTimeout(autosaveTimer);
-  autosaveTimer = setTimeout(() => { autosaveProject().catch(() => {}); }, 500);
+  autosaveTimer = setTimeout(() => {
+    // Null the id as the first thing the callback does, so after the
+    // timer fires flushPendingAutosave's `if (autosaveTimer)` check
+    // correctly reads "no pending save" instead of thinking the dead
+    // id means a save is still queued.
+    autosaveTimer = null;
+    autosaveProject().catch(() => {});
+  }, 500);
 }
 // Cancel any pending debounced autosave and let every in-flight save
 // finish before returning. Call before any state swap (openProject,
@@ -544,6 +558,19 @@ async function reloadStockPool() {
   ]);
   stockPool.stocks = stocks.filter(Boolean);
   stockPool.libraries = libraries.filter(Boolean);
+  // Prune ghost names from activeLibraries: a library the user had
+  // selected whose last tagged stock was just deleted still lives in
+  // activeLibraries, which filterStocksByLibraries would use to
+  // return an empty pool and leave the user with a "no stock in
+  // selected libraries" alert and no visible chip to clear.
+  if (activeLibraries.length) {
+    const live = new Set(stockPool.libraries.map(l => l && l.name));
+    const pruned = activeLibraries.filter(n => live.has(n));
+    if (pruned.length !== activeLibraries.length) {
+      activeLibraries = pruned;
+      autosaveSoon();
+    }
+  }
 }
 
 function renderInlineStock() {
