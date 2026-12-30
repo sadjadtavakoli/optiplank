@@ -7,6 +7,8 @@
 // renderDiagrams / wireAssignListHover are kept as compatibility shims
 // so legacy code (and the CW15 tests) don't break.
 
+import { isFreeStock } from './models.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const WOOD_PALETTE = ['#D9BE94', '#C4A574', '#A58050', '#E8DCC2'];
@@ -28,8 +30,9 @@ function makeSvg(doc, viewBoxW, viewBoxH) {
 }
 
 function isOwnBoard(board) {
-  if (!board || !board.stock) return false;
-  return !!(board.stock.isOwned || (board.stock.price === 0 && (board.stock.onHand > 0)));
+  // Shared predicate — see isFreeStock in models.js. Keeps diagram, hero
+  // meta, and shopping list in agreement on which boards read as "free".
+  return board ? isFreeStock(board.stock) : false;
 }
 
 function boardLibraryTag(board) {
@@ -216,9 +219,13 @@ export function renderBoardStrips(container, boards) {
     }
 
     // Trailing scrap region: if the strips didn't use the full board, show
-    // a translucent rust band after them.
+    // a translucent rust band after them. The 1 px per-rect kerf plus
+    // float rounding leaves a tiny sliver on boards that are packed to
+    // their exact length; widen the threshold so we only draw a scrap
+    // band when there's real waste the user can see (6 px ≈ 2% of the
+    // strip, below which the band is just visual noise).
     const used = rects.length > 0 ? rects[rects.length - 1].x + rects[rects.length - 1].w : 0;
-    if (used < svgW - 2) {
+    if (used < svgW - 6) {
       const scrap = document.createElementNS(SVG_NS, 'rect');
       scrap.setAttribute('x', String(used));
       scrap.setAttribute('y', '0');

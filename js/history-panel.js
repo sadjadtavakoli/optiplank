@@ -108,21 +108,24 @@ export function renderHistoryPanel(doc, state, handlers = {}) {
     spark.appendChild(svg);
     const legend = doc.createElement('div');
     legend.className = 'spark-card-legend';
-    const lo = doc.createElement('span');
-    lo.className = 'num';
-    lo.textContent = fmtMoney(max);
+    // Legend reads left-to-right: highest cost on the left, trend delta
+    // in the middle, lowest on the right. Keep the names matched to the
+    // values so the next edit here doesn't accidentally swap them.
+    const hiEl = doc.createElement('span');
+    hiEl.className = 'num';
+    hiEl.textContent = fmtMoney(max);
     // Trend delta: current cost vs the oldest. Using max would make this
     // non-negative by construction and silently hide a rising trend.
     const delta = costs[costs.length - 1] - costs[0];
     const mid = doc.createElement('span');
     mid.className = 'num ' + (delta <= 0 ? 'saved' : 'up');
     mid.textContent = `${delta <= 0 ? '↓' : '↑'} ${fmtMoney(Math.abs(delta))} ${delta <= 0 ? 'saved' : 'added'}`;
-    const hi = doc.createElement('span');
-    hi.className = 'num';
-    hi.textContent = fmtMoney(min);
-    legend.appendChild(lo);
+    const loEl = doc.createElement('span');
+    loEl.className = 'num';
+    loEl.textContent = fmtMoney(min);
+    legend.appendChild(hiEl);
     legend.appendChild(mid);
-    legend.appendChild(hi);
+    legend.appendChild(loEl);
     spark.appendChild(legend);
     rail.appendChild(spark);
   }

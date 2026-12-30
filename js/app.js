@@ -387,29 +387,46 @@ function autosaveSoon() {
   if (autosaveTimer) clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => { autosaveProject().catch(() => {}); }, 500);
 }
-// Cancel any pending debounced autosave and run one now against the
-// CURRENT project. Call before any state swap that would make a pending
-// timer save the wrong pieces to the wrong project.
+// Cancel any pending debounced autosave and let every in-flight save
+// finish before returning. Call before any state swap (openProject,
+// onNew) that would make a late write land on the wrong project.
+//
+// Three paths write to a project: the debounced keystroke autosave
+// (autosaveSoon → setTimeout → autosaveProject), the chip-toggle
+// autosave (direct autosaveProject call), and Calculate's history
+// append. The first is caught by the timer flush; the other two sit
+// on withProjectLock's chain, so we also have to await whatever is
+// queued for the current project name before we swap state.
 async function flushPendingAutosave() {
   if (autosaveTimer) {
     clearTimeout(autosaveTimer);
     autosaveTimer = null;
     await autosaveProject().catch(() => {});
   }
+  const name = switcherState.current;
+  if (name) {
+    const queued = saveQueues.get(name);
+    if (queued) await queued.catch(() => {});
+  }
 }
 piecesBody.addEventListener('pieces-changed', autosaveSoon);
 piecesBody.addEventListener('input', autosaveSoon);
 
 // If there's no current project when the user types pieces, materialise
-// one as "Untitled" on first calculate.
+// one as "Untitled" on first calculate. The uniqueness check + save sit
+// under a registry-level lock so two rapid Calculates can't both read
+// an empty list and race-save the same "Untitled" name.
 async function ensureProject() {
   if (switcherState.current) return switcherState.current;
-  let base = 'Untitled';
-  let candidate = base;
-  let i = 2;
-  const names = await storage.listProjects();
-  while (names.includes(candidate)) { candidate = `${base} ${i}`; i++; }
-  await storage.saveProject(candidate, { name: candidate, pieces: readPiecesFromTable(piecesBody), activeLibraries: [...activeLibraries] });
+  const candidate = await withProjectLock('__new-project__', async () => {
+    let base = 'Untitled';
+    let name = base;
+    let i = 2;
+    const names = await storage.listProjects();
+    while (names.includes(name)) { name = `${base} ${i}`; i++; }
+    await storage.saveProject(name, { name, pieces: readPiecesFromTable(piecesBody), activeLibraries: [...activeLibraries] });
+    return name;
+  });
   switcherState.current = candidate;
   await refreshProjectList();
   if (topBreadcrumbProject) topBreadcrumbProject.textContent = candidate;
@@ -774,8 +791,15 @@ function presetStockId(preset) {
   return `preset:${slug}`;
 }
 
+// Per-boot guard so maybeSeedPresets is a strict no-op after its first
+// completed call, regardless of which code path (auth-null, Firebase-
+// unavailable catch) calls it. The stable presetStockId already makes
+// repeat seeds idempotent, but a future preset with a random id would
+// quietly duplicate on second-call without this.
+let presetsSeeded = false;
 async function maybeSeedPresets() {
-  if (stockPool.stocks.length > 0) return;
+  if (presetsSeeded) return;
+  if (stockPool.stocks.length > 0) { presetsSeeded = true; return; }
   const hdLib = createLibrary({ name: 'Home Depot', color: defaultLibraryColor('Home Depot') });
   try { await storage.saveLibrary(hdLib); } catch {}
   const seed = [];
@@ -787,6 +811,7 @@ async function maybeSeedPresets() {
   }
   for (const s of seed) await storage.saveStock(s);
   await reloadStockPool();
+  presetsSeeded = true;
 }
 
 async function init() {

@@ -12,6 +12,7 @@
 //   renderResults, renderResultCard, parsePastedPieces
 
 import { renderBoardStrips } from './diagram.js';
+import { isFreeStock } from './models.js';
 
 function td(doc, child, className) {
   const el = doc.createElement('td');
@@ -309,7 +310,7 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   const current = results[idx];
 
   // Count own-free boards for the hero meta line.
-  const ownFree = (current.boards || []).filter(b => b.stock && (b.stock.isOwned || (b.stock.price === 0 && b.stock.onHand))).length;
+  const ownFree = (current.boards || []).filter(b => isFreeStock(b.stock)).length;
   const totalBoards = (current.boards || []).length;
   const totalCuts = current.totalCuts || 0;
   const glueUps = (current.assignments || []).filter(a => a.glueUp).length;
@@ -331,7 +332,7 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   meta.className = 'cost-hero-meta';
   const bits = [`${totalBoards} board${totalBoards !== 1 ? 's' : ''}`, `${totalCuts} cut${totalCuts !== 1 ? 's' : ''}`];
   if (glueUps > 0) bits.push(`${glueUps} glue-up`);
-  if (ownFree > 0) bits.push(`${ownFree} board ★ free`);
+  if (ownFree > 0) bits.push(`${ownFree} board${ownFree !== 1 ? 's' : ''} ★ free`);
   meta.textContent = bits.join(' · ');
   costRow.appendChild(amount);
   costRow.appendChild(meta);
@@ -366,7 +367,7 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   let subtotal = 0;
   for (const p of current.purchases || []) {
     const row = document.createElement('div');
-    const isFree = (p.stock.isOwned || p.stock.price === 0);
+    const isFree = isFreeStock(p.stock);
     row.className = 'shopping-list-row' + (isFree ? ' own' : '');
     const name = document.createElement('span');
     name.textContent = `${p.quantity}× ${p.stock.name || 'stock'}${isFree ? ' ★' : ''}`;

@@ -46,6 +46,16 @@ export function createConstraints(overrides = {}) {
   return Object.freeze({ ...DEFAULT_CONSTRAINTS, ...overrides });
 }
 
+// Single source of truth for "this board costs the user nothing".
+// Shared by the diagram, the shopping list, and the hero meta so they
+// can't disagree (e.g. one rendering a $0 stock with onHand=0 as
+// 'bought' while the other calls it 'free').
+export function isFreeStock(stock) {
+  if (!stock) return false;
+  if (stock.isOwned === true) return true;
+  return (stock.price || 0) === 0;
+}
+
 // CW11: a Library is the display face of a stock tag — a colour swatch
 // and (someday) icons, pinned-ness, etc. Its name IS its id; the same
 // string in Stock.libraries names the library. Colours default to a
