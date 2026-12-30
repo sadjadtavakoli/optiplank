@@ -86,8 +86,13 @@ export function renderHistoryPanel(doc, state, handlers = {}) {
     const svgNs = 'http://www.w3.org/2000/svg';
     const svg = doc.createElementNS(svgNs, 'svg');
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    // The sparkline card is only emitted when history.length >= 2 (see
+    // the guard above), so costs.length is always >= 2 here. Keep the
+    // formula simple — if someone lowers that guard, they'll remember
+    // to bring back the single-point special-case here instead of
+    // relying on an unreachable ternary branch.
     const pts = costs.map((c, i) => {
-      const x = costs.length === 1 ? w / 2 : 10 + (i * (w - 20)) / (costs.length - 1);
+      const x = 10 + (i * (w - 20)) / (costs.length - 1);
       const y = 10 + ((max - c) / range) * (h - 20);
       return [x, y];
     });

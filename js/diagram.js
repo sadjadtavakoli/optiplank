@@ -41,10 +41,18 @@ function boardLibraryTag(board) {
   return '';
 }
 
-// Layout a single board along its length, collapsing sections by section-
-// width (rip columns) then packing crosscut pieces. For the strip view we
-// only need horizontal placement, so we flatten to a single horizontal
-// strip and draw each piece as a rectangle whose width is piece length.
+// Layout a single board along its length. This is a projection, not a
+// true 2D layout: we flatten all placed-sections into a horizontal
+// strip for the one-row visual in the mockup. To keep the strip from
+// drawing pieces past the board's edge when the solver plans two or
+// more rip columns (whose section-lengths together sum to more than
+// the board's length), we scale by max(stripLen, Σ lengths). Pieces
+// then fit within the SVG, and the strip correctly shows no trailing
+// scrap in that case — matching the area-based utilization %.
+//
+// This under-represents multi-rip layouts (stacked ripples read as
+// end-to-end here), but it never shows a visually impossible overflow.
+// A true 2D stacked-row layout is a follow-up card.
 function sectionsToStrip(board, stripLen, stripWidthPx) {
   const sections = [];
   for (const bp of board.pieces || []) {
@@ -55,7 +63,9 @@ function sectionsToStrip(board, stripLen, stripWidthPx) {
   if (sections.length === 0) return [];
   // Sort widest-first so the visual reads like a rip-then-cross plan.
   sections.sort((a, b) => b.width - a.width);
-  const scale = stripLen > 0 ? stripWidthPx / stripLen : 1;
+  const totalLen = sections.reduce((a, s) => a + (s.length || 0), 0);
+  const effectiveLen = Math.max(stripLen, totalLen);
+  const scale = effectiveLen > 0 ? stripWidthPx / effectiveLen : 1;
   const rects = [];
   let xOffset = 0;
   const kerfPx = 1; // 1px visual separator between adjacent cuts

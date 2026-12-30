@@ -242,6 +242,10 @@ scanFile.addEventListener('change', async () => {
   }
   await reloadStockPool();
   renderInlineStock();
+  // If the user opened the scanner from the My Stock full-page view,
+  // re-render it too so the just-scanned row appears in the table in
+  // front of them. Otherwise the scan looks lost.
+  if (body.getAttribute('data-view') === 'mystock') renderMyStock();
   scanStatus.textContent = 'Done! Saved to My Stock.';
   scanStatus.className = 'success';
   scanFile.value = '';
@@ -260,6 +264,7 @@ const switcherState = {
   _wasOpen: false,
 };
 
+let openSeq = 0;
 async function openProject(name) {
   if (!name) return;
   // Flush any pending debounced autosave against the OUTGOING project
@@ -268,7 +273,13 @@ async function openProject(name) {
   // versa, depending on timing). This is what loses the last typed
   // character when the user switches projects quickly.
   await flushPendingAutosave();
+  // Serialize openProject against itself: if the user clicks A then
+  // quickly clicks B and B's loadProject resolves first, A's would
+  // otherwise resolve later and overwrite B's piecesBody while
+  // switcherState.current already says 'B'. Only the newest call writes.
+  const myCall = ++openSeq;
   const project = await storage.loadProject(name);
+  if (myCall !== openSeq) return; // a newer openProject has taken over
   if (!project) return;
   piecesBody.innerHTML = '';
   for (const p of project.pieces) addPieceRow(piecesBody, p);
@@ -413,21 +424,26 @@ piecesBody.addEventListener('pieces-changed', autosaveSoon);
 piecesBody.addEventListener('input', autosaveSoon);
 
 // If there's no current project when the user types pieces, materialise
-// one as "Untitled" on first calculate. The uniqueness check + save sit
-// under a registry-level lock so two rapid Calculates can't both read
-// an empty list and race-save the same "Untitled" name.
+// one as "Untitled" on first calculate. The *entire* check-then-create
+// sits under a registry-level lock — including the switcherState.current
+// short-circuit — so two rapid Calculates can't both see current='',
+// both pass the gate, and both end up creating a new project.
 async function ensureProject() {
-  if (switcherState.current) return switcherState.current;
   const candidate = await withProjectLock('__new-project__', async () => {
+    // Re-check inside the lock. Click 1 already set switcherState.current
+    // before releasing; click 2 sees it here and returns the same name.
+    if (switcherState.current) return switcherState.current;
     let base = 'Untitled';
     let name = base;
     let i = 2;
     const names = await storage.listProjects();
     while (names.includes(name)) { name = `${base} ${i}`; i++; }
     await storage.saveProject(name, { name, pieces: readPiecesFromTable(piecesBody), activeLibraries: [...activeLibraries] });
+    // Set current inside the lock so the next waiter sees it on their
+    // re-check above and skips re-creating a project.
+    switcherState.current = name;
     return name;
   });
-  switcherState.current = candidate;
   await refreshProjectList();
   if (topBreadcrumbProject) topBreadcrumbProject.textContent = candidate;
   return candidate;
@@ -521,6 +537,15 @@ $('btn-nav-mystock').addEventListener('click', (ev) => { ev.preventDefault(); op
 $('btn-nav-history').addEventListener('click', (ev) => { ev.preventDefault(); openHistory(); });
 $('btn-manage-all-stock').addEventListener('click', (ev) => { ev.preventDefault(); openMyStock(); });
 $('btn-back-workbench').addEventListener('click', () => showView('workbench'));
+// The History view's top-bar breadcrumb reads "<project> › History".
+// Clicking the project crumb should take the user back to the workbench,
+// not follow the placeholder href="#" which would jump the page.
+if (topBreadcrumbProject) {
+  topBreadcrumbProject.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    showView('workbench');
+  });
+}
 
 // ---- My Stock view ----------------------------------------------------
 
@@ -659,8 +684,15 @@ btnOptimize.addEventListener('click', async () => {
     return;
   }
 
+  // Snapshot the inputs NOW, before any await. The history entry and the
+  // project save must both reflect what the user clicked on, not what
+  // piecesBody or activeLibraries read some milliseconds later while
+  // optimize was running.
+  const piecesSnapshot = rawPieces;
+  const activeLibrariesSnapshot = [...activeLibraries];
+
   const rawConstraints = readConstraints();
-  const pieces = rawPieces.map(p => createNeededPiece(p));
+  const pieces = piecesSnapshot.map(p => createNeededPiece(p));
   // Carry id + libraries through so the diagram can render the library
   // pill and the shopping list can tell apart own vs bought stock.
   const stock = filtered.map(s => createStockItem({
@@ -677,8 +709,14 @@ btnOptimize.addEventListener('click', async () => {
     renderResults(resultsContainer, results, { activeIndex: idx, onPickSolution: paintSolution });
   }
   paintSolution(0);
-  resultsSection.hidden = false;
-  emptyResults.hidden = true;
+  // renderResults flips sect/empty visibility based on results.length,
+  // so only override when we have something to show. Otherwise a
+  // pathological optimize that returns [] would end up with the
+  // empty-state card hidden under a blank results pane.
+  if (results.length > 0) {
+    resultsSection.hidden = false;
+    emptyResults.hidden = true;
+  }
 
   // Record on the active project (materialise one if needed). Done under
   // the project's save lock so an in-flight autosave can't clobber the
@@ -694,15 +732,18 @@ btnOptimize.addEventListener('click', async () => {
         cost: best.totalCost,
         strategyName: best.strategyName || best.name || 'Optimal',
         pieces,
-        activeLibraries: [...activeLibraries],
+        activeLibraries: activeLibrariesSnapshot,
         activeStocks: [],
         boardsSummary: `${best.boardsUsed ?? best.bins?.length ?? (best.boards && best.boards.length) ?? 0} boards`,
       });
       const withHistory = pushCalcEntry(existing, entry);
       withHistory.lastCost = best.totalCost;
       withHistory.lastAt = entry.ts;
-      withHistory.pieces = readPiecesFromTable(piecesBody);
-      withHistory.activeLibraries = [...activeLibraries];
+      // Use the snapshot, not a fresh read: the user could have edited
+      // piecesBody while optimize was running, and that edit shouldn't
+      // silently become part of the just-recorded calculation.
+      withHistory.pieces = piecesSnapshot;
+      withHistory.activeLibraries = activeLibrariesSnapshot;
       await storage.saveProject(activeName, withHistory);
     });
     await refreshProjectList();
