@@ -190,11 +190,18 @@ const scanStatus = $('scan-status');
 
 $('btn-scan-label').addEventListener('click', (ev) => { ev.preventDefault(); scanFile.click(); });
 
+// The Blob URL of the previous scan preview, held so we can revoke it
+// before replacing scanImageEl.src on the next scan. Without this, each
+// scan registers another URL that pins its Blob in memory for the
+// lifetime of the page.
+let currentScanObjectUrl = null;
 scanFile.addEventListener('change', async () => {
   const file = scanFile.files[0];
   if (!file) return;
   scanPreview.hidden = false;
-  scanImageEl.src = URL.createObjectURL(file);
+  if (currentScanObjectUrl) URL.revokeObjectURL(currentScanObjectUrl);
+  currentScanObjectUrl = URL.createObjectURL(file);
+  scanImageEl.src = currentScanObjectUrl;
   scanStatus.textContent = 'Scanning…';
   scanStatus.className = 'scanning';
   let result;
@@ -214,9 +221,13 @@ scanFile.addEventListener('change', async () => {
     scanFile.value = '';
     return;
   }
-  // Auto-tag the scanned stock with every library the workbench chip
-  // filter has active, so it shows up in the inline table instead of
-  // being hidden by the filter the user just scanned under.
+  // Auto-tag the scanned stock with whichever library-chip filter the
+  // user is currently looking at — the workbench's activeLibraries or
+  // the My Stock view's mystockState.selected — so the new row shows
+  // up in the table in front of them rather than being hidden by that
+  // view's filter.
+  const inMyStock = body.getAttribute('data-view') === 'mystock';
+  const scanLibs = inMyStock ? [...mystockState.selected] : [...activeLibraries];
   const stock = createStock({
     id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     name: result.name || 'Scanned stock',
@@ -227,7 +238,7 @@ scanFile.addEventListener('change', async () => {
     price: result.price || 0,
     quantity: null,
     onHand: 0,
-    libraries: [...activeLibraries],
+    libraries: scanLibs,
   });
   try {
     await storage.saveStock(stock);
@@ -319,6 +330,11 @@ function renderSwitcher() {
       switcherState.current = '';
       piecesBody.innerHTML = '';
       activeLibraries = [];
+      // Reset the results pane the same way openProject does — without
+      // this, the previous project's hero cost, strips and shopping
+      // list stay visible under the new project's empty pieces table.
+      resultsSection.hidden = true;
+      emptyResults.hidden = false;
       renderSwitcher();
       renderInlineStock();
       updatePiecesEmptyState();
@@ -722,31 +738,42 @@ btnOptimize.addEventListener('click', async () => {
   // the project's save lock so an in-flight autosave can't clobber the
   // history entry we're about to append (it'd re-read the snapshot the
   // autosave saw and overwrite our just-appended entry).
-  const activeName = await ensureProject();
-  if (activeName && Array.isArray(results) && results.length > 0) {
-    await withProjectLock(activeName, async () => {
-      const existing = await storage.loadProject(activeName);
-      if (!existing) return;
-      const best = results.reduce((a, b) => (a.totalCost <= b.totalCost ? a : b));
-      const entry = createCalcEntry({
-        cost: best.totalCost,
-        strategyName: best.strategyName || best.name || 'Optimal',
-        pieces,
-        activeLibraries: activeLibrariesSnapshot,
-        activeStocks: [],
-        boardsSummary: `${best.boardsUsed ?? best.bins?.length ?? (best.boards && best.boards.length) ?? 0} boards`,
+  //
+  // Wrapped in try/catch: a storage rejection (quota, offline, perms)
+  // would otherwise be an unhandled rejection and leave the user
+  // thinking the plan was saved when it wasn't. We show the results
+  // regardless — they're a pure in-memory render — but we surface a
+  // visible error on the persistence failure.
+  try {
+    const activeName = await ensureProject();
+    if (activeName && Array.isArray(results) && results.length > 0) {
+      await withProjectLock(activeName, async () => {
+        const existing = await storage.loadProject(activeName);
+        if (!existing) return;
+        const best = results.reduce((a, b) => (a.totalCost <= b.totalCost ? a : b));
+        const entry = createCalcEntry({
+          cost: best.totalCost,
+          strategyName: best.strategyName || best.name || 'Optimal',
+          pieces,
+          activeLibraries: activeLibrariesSnapshot,
+          activeStocks: [],
+          boardsSummary: `${best.boardsUsed ?? best.bins?.length ?? (best.boards && best.boards.length) ?? 0} boards`,
+        });
+        const withHistory = pushCalcEntry(existing, entry);
+        withHistory.lastCost = best.totalCost;
+        withHistory.lastAt = entry.ts;
+        // Use the snapshot, not a fresh read: the user could have edited
+        // piecesBody while optimize was running, and that edit shouldn't
+        // silently become part of the just-recorded calculation.
+        withHistory.pieces = piecesSnapshot;
+        withHistory.activeLibraries = activeLibrariesSnapshot;
+        await storage.saveProject(activeName, withHistory);
       });
-      const withHistory = pushCalcEntry(existing, entry);
-      withHistory.lastCost = best.totalCost;
-      withHistory.lastAt = entry.ts;
-      // Use the snapshot, not a fresh read: the user could have edited
-      // piecesBody while optimize was running, and that edit shouldn't
-      // silently become part of the just-recorded calculation.
-      withHistory.pieces = piecesSnapshot;
-      withHistory.activeLibraries = activeLibrariesSnapshot;
-      await storage.saveProject(activeName, withHistory);
-    });
-    await refreshProjectList();
+      await refreshProjectList();
+    }
+  } catch (err) {
+    console.error('Calculate save error:', err);
+    alert(`Plan computed, but couldn't save it: ${err && err.message ? err.message : err}`);
   }
 });
 

@@ -40,7 +40,11 @@
       <button id="btn-back-workbench"   class="btn-primary"   type="button" data-topbar-views="mystock history">Back to workbench</button>
 
       <!-- Auth -->
-      <button id="btn-sign-in"          class="btn-primary"   type="button" data-topbar-views="workbench mystock history">Sign in</button>
+      <!-- No data-topbar-views: visibility is owned by the auth state
+           handler, not by showView. Otherwise a view switch while
+           signed in would re-show the Sign-in button next to the
+           user's avatar. -->
+      <button id="btn-sign-in"          class="btn-primary"   type="button">Sign in</button>
       <span id="user-indicator" hidden>
         <img id="user-avatar" alt="" width="24" height="24">
         <span id="user-name"></span>
