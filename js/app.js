@@ -979,15 +979,20 @@ function renderMyStock() {
       if (thicknessRaw === null) return;
       const priceRaw = prompt('Price ($)', String(s.price ?? 0));
       if (priceRaw === null) return;
-      const onHandRaw = prompt('On-hand (how many you own)', String(s.onHand ?? 0));
+      const onHandRaw = prompt('On-hand (how many you own, whole number)', String(s.onHand ?? 0));
       if (onHandRaw === null) return;
       const length = parseFloat(lengthRaw);
       const width = parseFloat(widthRaw);
       const thickness = parseFloat(thicknessRaw);
       const price = parseFloat(priceRaw);
-      const onHand = parseFloat(onHandRaw);
-      if ([length, width, thickness, price, onHand].some(v => Number.isNaN(v))) {
-        alert('All dimensions, price and on-hand must be numeric.');
+      // On-hand is a count, not a measurement — createStockItem rejects
+      // non-integers with 'onHand must be a non-negative integer'.
+      // parseInt + Number.isInteger catches '2.5' etc. before the
+      // model-layer throw, so the user sees an alert instead of a
+      // silent unhandled rejection.
+      const onHand = parseInt(onHandRaw, 10);
+      if ([length, width, thickness, price].some(v => Number.isNaN(v)) || !Number.isInteger(onHand) || onHand < 0) {
+        alert('Dimensions and price must be numeric; on-hand must be a non-negative whole number.');
         return;
       }
       const updated = createStock({
@@ -1082,27 +1087,41 @@ async function renderHistoryView() {
     onRestore: async (entry) => {
       if (!name) return;
       try {
-        const live = await storage.loadProject(name);
-        if (!live) {
-          alert('This project no longer exists.');
-          showView('workbench');
-          return;
-        }
-        const restored = restoreProjectFromEntry(live, entry);
-        await storage.saveProject(name, restored);
-        // Suspend autosave while rebuilding piecesBody. Every
-        // addPieceRow dispatches 'pieces-changed'; without this guard
-        // each row schedules an autosaveSoon that writes the restored
-        // state back 500 ms later (a redundant write) AND fires
-        // stampAutosave for content the user didn't actually edit.
-        isLoadingProject = true;
-        try {
-          piecesBody.innerHTML = '';
-          for (const p of (restored.pieces || [])) addPieceRow(piecesBody, p);
-        } finally {
-          isLoadingProject = false;
-        }
-        activeLibraries = [...(restored.activeLibraries || [])];
+        // Flush any pending autosave against the workbench FIRST, so a
+        // 500 ms timer armed by pre-restore typing can't fire DURING
+        // the load+save below and clobber the restored record with
+        // the stale pieces still in piecesBody.
+        await flushPendingAutosave();
+      } catch (err) {
+        console.warn('flushPendingAutosave before restore failed:', err);
+      }
+      try {
+        // Serialize the load+save under the per-project lock so an
+        // autosave queued between flush and the save below (debounce
+        // armed, or a chip toggle) waits its turn instead of racing.
+        await withProjectLock(name, async () => {
+          const live = await storage.loadProject(name);
+          if (!live) {
+            alert('This project no longer exists.');
+            showView('workbench');
+            return;
+          }
+          const restored = restoreProjectFromEntry(live, entry);
+          await storage.saveProject(name, restored);
+          // Suspend autosave while rebuilding piecesBody. Every
+          // addPieceRow dispatches 'pieces-changed'; without this guard
+          // each row schedules an autosaveSoon that writes the restored
+          // state back 500 ms later (a redundant write) AND fires
+          // stampAutosave for content the user didn't actually edit.
+          isLoadingProject = true;
+          try {
+            piecesBody.innerHTML = '';
+            for (const p of (restored.pieces || [])) addPieceRow(piecesBody, p);
+          } finally {
+            isLoadingProject = false;
+          }
+          activeLibraries = [...(restored.activeLibraries || [])];
+        });
         showView('workbench');
         updatePiecesEmptyState();
         renderInlineStock();

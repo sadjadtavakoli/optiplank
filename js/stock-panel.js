@@ -291,7 +291,12 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
       nameTd.style.fontWeight = '500';
       nameTd.textContent = s.name || '(unnamed)';
       nameTd.style.cursor = 'pointer';
-      nameTd.addEventListener('click', () => onStockClick && onStockClick(s));
+      // Route through runAsync so a throw from the host's onStockClick
+      // (model validation or a storage write failure) surfaces as an
+      // alert, matching onAddStock / onDeleteStock / onScanStock.
+      // Previously the rejection was silently swallowed and the table
+      // read as if the edit landed.
+      nameTd.addEventListener('click', () => runAsync(() => onStockClick && onStockClick(s)));
       tr.appendChild(nameTd);
       // Type
       const typeTd = doc.createElement('td');
