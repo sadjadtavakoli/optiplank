@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CutWise — Workbench (empty)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+  body { margin: 0; font-family: -apple-system, system-ui, 'Segoe UI', sans-serif; color: #1A1510; font-size: 13px; line-height: 1.4; }
+  .serif { font-family: Georgia, 'Times New Roman', serif; }
+  a { color: #B5651D; }
+  .preset { background: #FBF7EF; border: 1px solid #E4DACB; border-radius: 6px; padding: 8px 12px; font: inherit; cursor: pointer; color: #1A1510; }
+  .preset:hover { background: #F0E8D8; }
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; background: #F8F4EC; box-sizing: border-box; display: flex; flex-direction: column; font-family: inherit">
+
+  <div style="height: 56px; background: #FFFFFF; border-bottom: 1px solid #E4DACB; display: flex; align-items: center; padding: 0 24px; gap: 20px">
+    <div class="serif" style="font-size: 22px; font-weight: 600; letter-spacing: -0.01em">CutWise</div>
+    <div style="width: 1px; height: 24px; background: #E4DACB"></div>
+    <div style="display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px dashed #D9CFBE; border-radius: 6px; color: #8A8276">
+      <span>Untitled project</span>
+    </div>
+    <div style="flex: 1"></div>
+    <button style="background: transparent; border: 1px solid #E4DACB; padding: 7px 14px; border-radius: 6px; font: inherit; cursor: pointer">Import JSON</button>
+    <button style="background: #1A1510; color: #F8F4EC; border: none; padding: 7px 14px; border-radius: 6px; font: inherit; cursor: pointer">Sign in</button>
+  </div>
+
+  <div style="flex: 1; display: grid; grid-template-columns: 420px 1fr; min-height: 0">
+
+    <!-- Left: inputs (empty) -->
+    <div style="background: #FBF7EF; border-right: 1px solid #E4DACB; padding: 20px; display: flex; flex-direction: column; gap: 20px">
+
+      <div>
+        <div class="serif" style="font-size: 17px; font-weight: 600; margin-bottom: 10px">What you're building</div>
+        <div style="background: #FFFFFF; border: 1.5px dashed #D9CFBE; border-radius: 8px; padding: 22px; text-align: center; color: #8A8276">
+          <div style="font-size: 36px; line-height: 1; color: #D9CFBE; margin-bottom: 8px">⎕</div>
+          <div style="margin-bottom: 12px">No pieces yet</div>
+          <button style="background: #1A1510; color: #F8F4EC; border: none; padding: 8px 16px; border-radius: 6px; font: inherit; cursor: pointer">+ Add first piece</button>
+          <div style="margin-top: 10px; font-size: 12px">or <a href="#" style="text-decoration: none">paste from a spreadsheet</a></div>
+        </div>
+        <div style="margin-top: 10px; font-size: 12px; color: #8A8276">Start from a preset:</div>
+        <div style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px">
+          <button class="preset">Table top</button>
+          <button class="preset">Bookcase</button>
+          <button class="preset">Cutting board</button>
+          <button class="preset">Drawer box</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="serif" style="font-size: 17px; font-weight: 600; margin-bottom: 10px">Stock on hand</div>
+        <div style="background: #FFFFFF; border: 1.5px dashed #D9CFBE; border-radius: 8px; padding: 22px; text-align: center; color: #8A8276">
+          <div style="margin-bottom: 12px">No stock yet</div>
+          <button style="background: transparent; border: 1px solid #B5651D; color: #B5651D; padding: 8px 14px; border-radius: 6px; font: inherit; cursor: pointer">Load common lumber sizes</button>
+          <div style="margin-top: 10px; font-size: 12px">or <a href="#" style="text-decoration: none">📷 scan a lumber-yard tag</a></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="serif" style="font-size: 17px; font-weight: 600; margin-bottom: 8px">Shop settings <span style="font-weight: 400; color: #8A8276; font-size: 12px">· sensible defaults</span></div>
+        <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 8px; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; font-size: 12px">
+          <div><div style="color: #8A8276; font-size: 11px">Kerf</div><div style="font-weight: 500">⅛″</div></div>
+          <div><div style="color: #8A8276; font-size: 11px">Margin</div><div style="font-weight: 500">½″</div></div>
+          <div><div style="color: #8A8276; font-size: 11px">Min strip</div><div style="font-weight: 500">2″</div></div>
+          <div><div style="color: #8A8276; font-size: 11px">Max joints</div><div style="font-weight: 500">4</div></div>
+        </div>
+      </div>
+
+      <button disabled style="background: #D9CFBE; color: #8A8276; border: none; padding: 14px; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 500; cursor: not-allowed">⌁ Calculate (add pieces first)</button>
+    </div>
+
+    <!-- Right: empty results -->
+    <div style="padding: 24px 28px; display: flex; align-items: center; justify-content: center">
+      <div style="max-width: 440px; text-align: center">
+        <svg viewBox="0 0 320 120" style="width: 280px; height: 100px; margin: 0 auto 20px; display: block">
+          <rect x="4" y="30" width="312" height="22" fill="#FFFFFF" stroke="#D9CFBE"/>
+          <rect x="4" y="58" width="312" height="22" fill="#FFFFFF" stroke="#D9CFBE"/>
+          <rect x="4" y="86" width="312" height="22" fill="#FFFFFF" stroke="#D9CFBE"/>
+          <rect x="4" y="30" width="110" height="22" fill="#E8DCC2"/>
+          <rect x="118" y="30" width="60" height="22" fill="#D9BE94"/>
+          <rect x="4" y="58" width="80" height="22" fill="#C4A574"/>
+          <rect x="4" y="86" width="150" height="22" fill="#E8DCC2"/>
+          <text x="160" y="18" fill="#8A8276" font-size="11" font-family="system-ui" text-anchor="middle">cut diagrams go here</text>
+        </svg>
+        <div class="serif" style="font-size: 24px; font-weight: 600; margin-bottom: 8px">Nothing calculated yet</div>
+        <div style="color: #6B6358; line-height: 1.6; margin-bottom: 20px">Enter the pieces you need and the stock you can buy, then press <strong style="color: #1A1510">Calculate</strong>. You'll get three price options, per-board cut diagrams, and a shopping list.</div>
+        <div style="display: flex; gap: 24px; justify-content: center; font-size: 12px; color: #8A8276">
+          <div>⌁ ILP solver</div>
+          <div>· 100% in your browser</div>
+          <div>· no sign-in required</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

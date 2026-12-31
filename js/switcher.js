@@ -35,12 +35,15 @@ function fmtAge(ts, now = Date.now()) {
   return `${Math.floor(d / 30)}mo`;
 }
 
-function row(doc, project, section, highlighted, onPick) {
-  const el = doc.createElement('button');
+function row(doc, project, section, highlighted, onPick, onDelete) {
+  // Row body is a div[role=button] so a nested Delete <button> is valid
+  // HTML (nested <button> inside <button> is not). Keyboard activation
+  // on the row still works via the keydown handler below.
+  const el = doc.createElement('div');
   el.setAttribute('data-project-row', project.name);
   el.setAttribute('data-section', section);
-  el.setAttribute('type', 'button');
-  el.setAttribute('role', 'option');
+  el.setAttribute('role', 'button');
+  el.setAttribute('tabindex', '0');
   if (highlighted) el.setAttribute('data-row-highlighted', 'true');
   el.className = 'switcher-row'
     + (section === 'current' ? ' switcher-row-current' : '')
@@ -65,7 +68,32 @@ function row(doc, project, section, highlighted, onPick) {
   cost.textContent = fmtCost(project.lastCost);
   el.appendChild(cost);
 
+  // Delete control. Only rendered when the host passes onDelete, so the
+  // existing tests that leave it out stay unaffected.
+  if (typeof onDelete === 'function') {
+    const del = doc.createElement('button');
+    del.setAttribute('type', 'button');
+    del.setAttribute('data-project-delete', project.name);
+    del.setAttribute('aria-label', `Delete project ${project.name}`);
+    del.className = 'switcher-row-delete';
+    del.textContent = '\u00D7'; // ×
+    del.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      onDelete(project.name);
+    });
+    el.appendChild(del);
+  }
+
   el.addEventListener('click', () => onPick(project.name));
+  el.addEventListener('keydown', (ev) => {
+    // Only on the row itself — otherwise Enter on the Delete button
+    // bubbles here and we'd cancel its native click.
+    if (ev.target !== el) return;
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      if (typeof ev.preventDefault === 'function') ev.preventDefault();
+      onPick(project.name);
+    }
+  });
   return el;
 }
 
@@ -113,7 +141,7 @@ export function handleSwitcherKey(state, ev) {
 
 export function buildProjectSwitcher(doc, state) {
   const { current, projects = [], open, search = '', highlighted = 0,
-          onToggle, onPick, onNew, onSearch } = state;
+          onToggle, onPick, onNew, onSearch, onDelete } = state;
 
   const wrap = doc.createElement('div');
   wrap.className = 'switcher';
@@ -128,7 +156,7 @@ export function buildProjectSwitcher(doc, state) {
   trigger.className = 'switcher-trigger';
   const label = doc.createElement('span');
   label.className = 'switcher-trigger-label';
-  label.textContent = 'Project';
+  label.textContent = 'PROJECT';
   const name = doc.createElement('span');
   name.className = 'switcher-trigger-name';
   name.textContent = current || 'Untitled';
@@ -172,7 +200,7 @@ export function buildProjectSwitcher(doc, state) {
     header.className = 'switcher-section-head';
     header.textContent = 'Current';
     panel.appendChild(header);
-    panel.appendChild(row(doc, current_project, 'current', idx === highlighted, onPick || (() => {})));
+    panel.appendChild(row(doc, current_project, 'current', idx === highlighted, onPick || (() => {}), onDelete));
     idx++;
   }
   if (visible.length > 0) {
@@ -181,7 +209,7 @@ export function buildProjectSwitcher(doc, state) {
     header.textContent = 'Recent';
     panel.appendChild(header);
     for (const p of visible) {
-      panel.appendChild(row(doc, p, 'recent', idx === highlighted, onPick || (() => {})));
+      panel.appendChild(row(doc, p, 'recent', idx === highlighted, onPick || (() => {}), onDelete));
       idx++;
     }
   }
@@ -201,3 +229,8 @@ export function buildProjectSwitcher(doc, state) {
   wrap.appendChild(panel);
   return wrap;
 }
+
+// Section headings in the dropdown render as "Current" / "Recent". The
+// A v2 mockup shows a dim backdrop behind the open panel; the host adds
+// it once per open, outside the switcher element, so the switcher keeps
+// its pure doc→DOM shape.

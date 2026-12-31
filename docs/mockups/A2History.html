@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CutWise — Project history</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+  body { margin: 0; font-family: -apple-system, system-ui, 'Segoe UI', sans-serif; color: #1A1510; font-size: 13px; line-height: 1.45; }
+  .serif { font-family: Georgia, serif; }
+  .num { font-variant-numeric: tabular-nums; }
+  a { color: #B5651D; }
+  .time-row { padding: 10px 14px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 12px; }
+  .time-row:hover { background: #F0E8D8; }
+  .time-row.active { background: #1A1510; color: #F8F4EC; }
+  .time-row.active .dim { color: #D9CFBE; }
+  .dim { color: #8A8276; font-size: 11px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; }
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; background: #F8F4EC; box-sizing: border-box; display: flex; flex-direction: column">
+
+  <!-- Top bar -->
+  <div style="height: 52px; background: #FFFFFF; border-bottom: 1px solid #E4DACB; display: flex; align-items: center; padding: 0 20px; gap: 16px">
+    <div class="serif" style="font-size: 21px; font-weight: 600">CutWise</div>
+    <div style="color: #8A8276">›</div>
+    <a href="#" style="text-decoration: none">Walnut dresser</a>
+    <div style="color: #8A8276">›</div>
+    <div style="font-weight: 500">History</div>
+    <div style="flex: 1"></div>
+    <button style="background: transparent; border: 1px solid #E4DACB; padding: 6px 12px; border-radius: 6px; font: inherit">Export CSV</button>
+    <button style="background: #1A1510; color: #F8F4EC; border: none; padding: 6px 12px; border-radius: 6px; font: inherit">Back to workbench</button>
+  </div>
+
+  <div style="flex: 1; display: grid; grid-template-columns: 340px 1fr; min-height: 0">
+
+    <!-- Left: timeline list -->
+    <div style="background: #FBF7EF; border-right: 1px solid #E4DACB; padding: 18px; overflow: auto; display: flex; flex-direction: column; gap: 4px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px">
+        <div class="serif" style="font-size: 18px; font-weight: 600">4 calculations</div>
+        <div class="dim">for Walnut dresser</div>
+      </div>
+
+      <!-- Spark trend -->
+      <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px">
+        <div class="dim" style="margin-bottom: 4px">Price over time</div>
+        <svg viewBox="0 0 280 60" style="width: 100%; height: 60px; display: block">
+          <polyline points="10,20 90,30 170,36 250,44" fill="none" stroke="#B5651D" stroke-width="2"/>
+          <circle cx="10" cy="20" r="3.5" fill="#B5651D"/>
+          <circle cx="90" cy="30" r="3.5" fill="#B5651D"/>
+          <circle cx="170" cy="36" r="3.5" fill="#B5651D"/>
+          <circle cx="250" cy="44" r="4" fill="#1A1510"/>
+        </svg>
+        <div style="display: flex; justify-content: space-between; font-size: 11px; color: #8A8276"><span class="num">$58.00</span><span class="num" style="color: #4A6D3A">↓ $10.20 saved</span><span class="num">$47.80</span></div>
+      </div>
+
+      <div class="time-row active">
+        <div style="flex: 1">
+          <div style="font-weight: 600">Today · 2:14 pm</div>
+          <div class="dim">+ added ★ on-hand 1×4 Poplar</div>
+        </div>
+        <div style="text-align: right">
+          <div class="serif num" style="font-weight: 600">$47.80</div>
+          <div class="dim" style="color: #D9CFBE">current</div>
+        </div>
+      </div>
+      <div class="time-row">
+        <div style="flex: 1">
+          <div style="font-weight: 500">Today · 1:08 pm</div>
+          <div class="dim">+ added Drawer front piece</div>
+        </div>
+        <div style="text-align: right">
+          <div class="serif num">$49.60</div>
+          <div class="dim" style="color: #A94A2A">+$1.80</div>
+        </div>
+      </div>
+      <div class="time-row">
+        <div style="flex: 1">
+          <div style="font-weight: 500">Yesterday · 4:22 pm</div>
+          <div class="dim">switched to Home Depot library</div>
+        </div>
+        <div style="text-align: right">
+          <div class="serif num">$52.00</div>
+          <div class="dim" style="color: #A94A2A">+$4.20</div>
+        </div>
+      </div>
+      <div class="time-row">
+        <div style="flex: 1">
+          <div style="font-weight: 500">Dec 27 · 10:11 am</div>
+          <div class="dim">first calc · Local hardwood yard</div>
+        </div>
+        <div style="text-align: right">
+          <div class="serif num">$58.00</div>
+          <div class="dim">initial</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid #E4DACB">
+        <div style="font-weight: 600; font-size: 12px; margin-bottom: 6px">Other projects</div>
+        <a href="#" style="text-decoration: none; display: block; padding: 6px 2px">Spice rack · 3 calcs</a>
+        <a href="#" style="text-decoration: none; display: block; padding: 6px 2px">Cutting board · 2 calcs</a>
+      </div>
+    </div>
+
+    <!-- Right: detail of selected calc -->
+    <div style="padding: 20px 28px; overflow: auto; display: flex; flex-direction: column; gap: 16px">
+
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div>
+          <div style="font-size: 11px; color: #8A8276; text-transform: uppercase; letter-spacing: 0.05em">Today · 2:14 pm</div>
+          <div class="serif" style="font-size: 32px; font-weight: 600"><span class="num">$47.80</span> <span style="color: #4A6D3A; font-size: 16px; font-weight: 500">↓ $1.80 vs previous</span></div>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button style="background: transparent; border: 1px solid #E4DACB; padding: 8px 14px; border-radius: 6px; font: inherit">Copy as new project</button>
+          <button style="background: transparent; border: 1px solid #E4DACB; padding: 8px 14px; border-radius: 6px; font: inherit">Export cut sheet</button>
+          <button style="background: #B5651D; color: #FFFFFF; border: none; padding: 8px 14px; border-radius: 6px; font: inherit; font-weight: 500">Restore this state</button>
+        </div>
+      </div>
+
+      <!-- Diff block -->
+      <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px; padding: 14px 16px">
+        <div style="font-weight: 600; margin-bottom: 10px">What changed since 1:08 pm</div>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+          <div style="display: flex; align-items: center; gap: 10px"><span class="chip" style="background: #E8F0E2; color: #4A6D3A">★ added</span><span>Stock library <strong>My workshop stash</strong> enabled — 2× 1×4 Poplar on-hand</span></div>
+          <div style="display: flex; align-items: center; gap: 10px"><span class="chip" style="background: #FBF7EF; color: #6B6358; border: 1px solid #E4DACB">no piece changes</span></div>
+          <div style="display: flex; align-items: center; gap: 10px"><span class="chip" style="background: #E8F0E2; color: #4A6D3A">↓ saved</span><span>Rails now cut from owned stock · $7.80 → $0.00</span></div>
+        </div>
+      </div>
+
+      <!-- Snapshot: tiny versions of pieces/stock/boards -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px">
+        <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px; padding: 12px 14px">
+          <div style="font-weight: 600; margin-bottom: 6px">Pieces at this time</div>
+          <div style="font-size: 12px; color: #6B6358; display: flex; flex-direction: column; gap: 4px">
+            <div class="num">Top · 48×18×¾ · ×1 · long</div>
+            <div class="num">Side · 28×18×¾ · ×2 · long</div>
+            <div class="num">Rail · 36×3×¾ · ×2 · any</div>
+            <div class="num">Drawer front · 12×6×¾ · ×2 · long</div>
+          </div>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px; padding: 12px 14px">
+          <div style="font-weight: 600; margin-bottom: 6px">Stock libraries applied</div>
+          <div style="font-size: 12px; color: #6B6358; display: flex; flex-direction: column; gap: 4px">
+            <div>✓ Home Depot · 12 items</div>
+            <div style="color: #4A6D3A">✓ My workshop stash · ★2 owned</div>
+            <div style="color: #8A8276">— Local hardwood yard (off)</div>
+            <div style="color: #8A8276">— Rockler plywood (off)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layout -->
+      <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px; padding: 14px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px">
+          <div style="font-weight: 600">Result layout · 3 boards</div>
+          <div class="dim">A · cheapest (A=$47.80, B=$49.20, C=$58.00)</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <svg viewBox="0 0 800 28" style="width: 100%; height: 28px"><rect width="800" height="28" fill="#FBF7EF" stroke="#E4DACB"/><rect width="400" height="28" fill="#D9BE94"/><rect x="405" width="233" height="28" fill="#C4A574"/><rect x="643" width="100" height="28" fill="#B5651D" opacity="0.65"/></svg>
+          <svg viewBox="0 0 800 28" style="width: 100%; height: 28px"><rect width="800" height="28" fill="#FBF7EF" stroke="#E4DACB"/><rect width="233" height="28" fill="#C4A574"/><rect x="238" width="100" height="28" fill="#B5651D" opacity="0.65"/></svg>
+          <svg viewBox="0 0 800 20" style="width: 100%; height: 20px"><rect width="800" height="20" fill="#F0F5EA" stroke="#C8DBB8"/><rect width="400" height="20" fill="#A58050"/><rect x="400" width="400" height="20" fill="#A58050"/><line x1="400" y1="0" x2="400" y2="20" stroke="#1A1510"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

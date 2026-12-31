@@ -14,7 +14,7 @@ export function createNeededPiece({ name = '', length, width, thickness, quantit
   return Object.freeze({ name, length, width, thickness, quantity, canGlueWidth, grainSensitive });
 }
 
-export function createStockItem({ name = '', type, length, width, thickness, price, quantity = null, onHand = 0 } = {}) {
+export function createStockItem({ name = '', type, length, width, thickness, price, quantity = null, onHand = 0, id = null, libraries = [] } = {}) {
   if (type == null) throw new Error('type is required');
   if (!VALID_STOCK_TYPES.includes(type)) throw new Error(`type must be one of: ${VALID_STOCK_TYPES.join(', ')}`);
   if (length == null) throw new Error('length is required');
@@ -23,7 +23,8 @@ export function createStockItem({ name = '', type, length, width, thickness, pri
   if (price == null) throw new Error('price is required');
   if (!Number.isInteger(onHand) || onHand < 0) throw new Error('onHand must be a non-negative integer');
   if (quantity !== null && onHand > quantity) throw new Error('onHand cannot exceed quantity');
-  return Object.freeze({ name, type, length, width, thickness, price, quantity, onHand });
+  if (!Array.isArray(libraries)) throw new Error('libraries must be an array');
+  return Object.freeze({ name, type, length, width, thickness, price, quantity, onHand, id, libraries: Object.freeze([...libraries]) });
 }
 
 // CW10: a Stock is a StockItem that lives in the global pool. It carries an
@@ -36,11 +37,28 @@ export function createStock({ id, libraries = [], ...rest } = {}) {
   const item = createStockItem(rest);
   // Dedupe library tags so re-tagging never produces a stock with ['HD','HD'].
   const uniqueLibs = Array.from(new Set(libraries));
-  return Object.freeze({ id, libraries: Object.freeze(uniqueLibs), ...item });
+  // Spread `...item` FIRST so the outer id/libraries overwrite item's
+  // defaults (createStockItem now defaults id:null, libraries:[]).
+  return Object.freeze({ ...item, id, libraries: Object.freeze(uniqueLibs) });
 }
 
 export function createConstraints(overrides = {}) {
   return Object.freeze({ ...DEFAULT_CONSTRAINTS, ...overrides });
+}
+
+// Single source of truth for "this board costs the user nothing".
+// Shared by the diagram, the shopping list, and the hero meta so they
+// can't disagree (e.g. one rendering a $0 stock with onHand=0 as
+// 'bought' while the other calls it 'free').
+//
+// Strict: a board is free only when the optimizer flagged it as the
+// owned-variant it minted from expandStocksWithOnHand. Falling back to
+// price===0 here used to tag a legitimately-priced $0 stock (a free
+// sample, or a user who left the price at 0 by mistake) as owned,
+// painting the hero / shopping list / diagram green for inventory the
+// user hasn't actually acquired.
+export function isFreeStock(stock) {
+  return !!stock && stock.isOwned === true;
 }
 
 // CW11: a Library is the display face of a stock tag — a colour swatch

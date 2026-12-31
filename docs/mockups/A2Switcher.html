@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CutWise — Project switcher open</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+  body { margin: 0; font-family: -apple-system, system-ui, 'Segoe UI', sans-serif; color: #1A1510; font-size: 13px; line-height: 1.45; }
+  .serif { font-family: Georgia, serif; }
+  .num { font-variant-numeric: tabular-nums; }
+  a { color: #B5651D; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 6px; cursor: pointer; }
+  .row:hover { background: #F0E8D8; }
+  .row .meta { color: #8A8276; font-size: 11px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #B5651D; }
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; background: #F8F4EC; box-sizing: border-box; display: flex; flex-direction: column; position: relative">
+
+  <!-- Top bar -->
+  <div style="height: 56px; background: #FFFFFF; border-bottom: 1px solid #E4DACB; display: flex; align-items: center; padding: 0 20px; gap: 14px; position: relative; z-index: 2">
+    <div class="serif" style="font-size: 21px; font-weight: 600; letter-spacing: -0.01em">CutWise</div>
+    <div style="width: 1px; height: 22px; background: #E4DACB"></div>
+
+    <button style="display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #1A1510; border-radius: 8px; padding: 6px 12px 6px 10px; cursor: pointer; font: inherit; color: #1A1510; box-shadow: 0 4px 10px rgba(26,21,16,0.08)">
+      <span style="color: #8A8276; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em">Project</span>
+      <span class="serif" style="font-size: 16px; font-weight: 600">Walnut dresser</span>
+      <span style="color: #1A1510; font-size: 14px">▴</span>
+    </button>
+    <div style="color: #8A8276; font-size: 12px">auto-saved 2m ago</div>
+    <div style="flex: 1"></div>
+    <a href="#" style="text-decoration: none; color: #6B6358">History</a>
+    <a href="#" style="text-decoration: none; color: #6B6358">Libraries</a>
+    <button style="background: transparent; border: 1px solid #E4DACB; padding: 6px 12px; border-radius: 6px; font: inherit">Export</button>
+    <button style="background: #1A1510; color: #F8F4EC; border: none; padding: 6px 14px; border-radius: 6px; font: inherit">Sign in</button>
+  </div>
+
+  <!-- Dim overlay -->
+  <div style="position: absolute; left: 0; right: 0; top: 56px; bottom: 0; background: rgba(26,21,16,0.18); z-index: 1"></div>
+
+  <!-- Dropdown panel anchored under the project switcher -->
+  <div style="position: absolute; top: 60px; left: 158px; width: 440px; background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 12px; box-shadow: 0 16px 36px rgba(26,21,16,0.18); padding: 10px; z-index: 3; display: flex; flex-direction: column; gap: 4px">
+
+    <!-- Search -->
+    <div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #E4DACB; border-radius: 8px; background: #FBF7EF; color: #8A8276; margin-bottom: 6px">
+      <span>🔍</span><span>search projects…</span>
+      <div style="flex: 1"></div>
+      <span style="font-size: 11px; color: #8A8276; background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 4px; padding: 1px 6px; font-family: ui-monospace, monospace">⌘K</span>
+    </div>
+
+    <!-- Current -->
+    <div style="font-size: 11px; color: #8A8276; text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 12px 2px">Current</div>
+    <div class="row" style="background: #1A1510; color: #F8F4EC">
+      <div style="flex: 1">
+        <div style="font-weight: 600">Walnut dresser</div>
+        <div class="meta" style="color: #D9CFBE">5 pieces · 4 calcs · active</div>
+      </div>
+      <div class="num" style="font-weight: 600">$47.80</div>
+      <span style="color: #D9CFBE">✓</span>
+    </div>
+
+    <!-- Recent -->
+    <div style="font-size: 11px; color: #8A8276; text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 12px 2px">Recent</div>
+    <div class="row">
+      <div style="flex: 1">
+        <div style="font-weight: 500">Spice rack</div>
+        <div class="meta">4 pieces · 2 days ago</div>
+      </div>
+      <div class="num" style="color: #6B6358">$12.40</div>
+    </div>
+    <div class="row">
+      <div style="flex: 1">
+        <div style="font-weight: 500">Wall shelf</div>
+        <div class="meta">3 pieces · 1 week ago</div>
+      </div>
+      <div style="color: #8A8276; font-size: 11px">draft</div>
+    </div>
+    <div class="row">
+      <div style="flex: 1">
+        <div style="font-weight: 500">Cutting board</div>
+        <div class="meta">1 piece · 3 weeks ago</div>
+      </div>
+      <div class="num" style="color: #6B6358">$8.00</div>
+    </div>
+    <div class="row">
+      <div style="flex: 1">
+        <div style="font-weight: 500">Oak coffee table</div>
+        <div class="meta">8 pieces · Nov 12</div>
+      </div>
+      <div class="num" style="color: #6B6358">$124.60</div>
+    </div>
+    <div class="row">
+      <div style="flex: 1">
+        <div style="font-weight: 500">Nightstand (×2)</div>
+        <div class="meta">6 pieces · Oct 30</div>
+      </div>
+      <div class="num" style="color: #6B6358">$68.20</div>
+    </div>
+
+    <div style="border-top: 1px solid #E4DACB; margin-top: 6px; padding-top: 4px; display: flex; gap: 4px; padding-left: 4px; padding-right: 4px">
+      <button style="flex: 1; background: #B5651D; color: #FFFFFF; border: none; padding: 9px 12px; border-radius: 6px; font: inherit; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 6px">+ New project</button>
+      <button style="flex: 1; background: transparent; border: 1px solid #E4DACB; padding: 9px 12px; border-radius: 6px; font: inherit; display: flex; align-items: center; justify-content: center; gap: 6px">Manage all 12 →</button>
+    </div>
+  </div>
+
+  <!-- Dim preview of workbench underneath (simplified) -->
+  <div style="flex: 1; display: grid; grid-template-columns: 460px 1fr; min-height: 0; opacity: 0.45">
+    <div style="background: #FBF7EF; border-right: 1px solid #E4DACB; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="height: 20px; width: 60%; background: #E4DACB; border-radius: 3px"></div>
+      <div style="height: 180px; background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 8px"></div>
+      <div style="height: 180px; background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 8px"></div>
+      <div style="height: 80px; background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 8px"></div>
+      <div style="height: 48px; background: #1A1510; border-radius: 8px"></div>
+    </div>
+    <div style="padding: 22px 28px; display: flex; flex-direction: column; gap: 14px">
+      <div style="height: 54px; background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px"></div>
+      <div style="height: 80px; background: #FBF7EF; border-radius: 6px"></div>
+      <div style="display: grid; grid-template-columns: 1fr 300px; gap: 20px; flex: 1">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="height: 92px; background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px"></div>
+          <div style="height: 92px; background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px"></div>
+          <div style="height: 82px; background: #FFFFFF; border: 1px solid #C8DBB8; border-radius: 10px"></div>
+        </div>
+        <div style="height: 240px; background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

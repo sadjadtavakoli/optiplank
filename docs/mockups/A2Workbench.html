@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CutWise — Workbench v2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+  body { margin: 0; font-family: -apple-system, system-ui, 'Segoe UI', sans-serif; color: #1A1510; font-size: 13px; line-height: 1.45; }
+  .serif { font-family: Georgia, serif; }
+  .num { font-variant-numeric: tabular-nums; }
+  a { color: #B5651D; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th { text-align: left; font-weight: 500; color: #8A8276; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 8px; border-bottom: 1px solid #E4DACB; }
+  td { padding: 7px 8px; border-bottom: 1px solid #F0E8D8; }
+  .filter-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px; cursor: pointer; border: 1px solid #E4DACB; background: #FFFFFF; }
+  .filter-chip.on { background: #1A1510; color: #F8F4EC; border-color: #1A1510; }
+  .filter-chip.on-own { background: #4A6D3A; color: #FFFFFF; border-color: #4A6D3A; }
+  .tag { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 500; }
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; background: #F8F4EC; box-sizing: border-box; display: flex; flex-direction: column">
+
+  <!-- Top bar -->
+  <div style="height: 56px; background: #FFFFFF; border-bottom: 1px solid #E4DACB; display: flex; align-items: center; padding: 0 20px; gap: 14px">
+    <div class="serif" style="font-size: 21px; font-weight: 600; letter-spacing: -0.01em">CutWise</div>
+    <div style="width: 1px; height: 22px; background: #E4DACB"></div>
+    <button style="display: flex; align-items: center; gap: 10px; background: #FBF7EF; border: 1px solid #E4DACB; border-radius: 8px; padding: 6px 12px 6px 10px; cursor: pointer; font: inherit; color: #1A1510">
+      <span style="color: #8A8276; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em">Project</span>
+      <span class="serif" style="font-size: 16px; font-weight: 600">Walnut dresser</span>
+      <span style="color: #B5651D; font-size: 14px">▾</span>
+    </button>
+    <div style="color: #8A8276; font-size: 12px">auto-saved 2m ago</div>
+    <div style="flex: 1"></div>
+    <a href="#" style="text-decoration: none; color: #6B6358">History</a>
+    <a href="#" style="text-decoration: none; color: #6B6358; font-weight: 500">My Stock</a>
+    <button style="background: transparent; border: 1px solid #E4DACB; padding: 6px 12px; border-radius: 6px; font: inherit">Import</button>
+    <button style="background: transparent; border: 1px solid #E4DACB; padding: 6px 12px; border-radius: 6px; font: inherit">Export</button>
+    <button style="background: #1A1510; color: #F8F4EC; border: none; padding: 6px 14px; border-radius: 6px; font: inherit">Sign in</button>
+  </div>
+
+  <div style="flex: 1; display: grid; grid-template-columns: 460px 1fr; min-height: 0">
+
+    <!-- Inputs pane -->
+    <div style="background: #FBF7EF; border-right: 1px solid #E4DACB; padding: 18px 20px; display: flex; flex-direction: column; gap: 18px; overflow: auto">
+
+      <!-- Pieces (per-project, stays here) -->
+      <div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px">
+          <div class="serif" style="font-size: 17px; font-weight: 600">Pieces <span style="color: #8A8276; font-weight: 400; font-size: 13px">· 5</span></div>
+          <div style="font-size: 12px"><a href="#" style="text-decoration: none">+ add</a> · <a href="#" style="text-decoration: none">paste</a> · <a href="#" style="text-decoration: none">scan</a></div>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 8px; padding: 2px 10px">
+          <table>
+            <thead><tr><th>Name</th><th class="num">L</th><th class="num">W</th><th class="num">T</th><th class="num">Qty</th><th>Grain</th></tr></thead>
+            <tbody>
+              <tr><td>Top</td><td class="num">48</td><td class="num">18</td><td class="num">¾</td><td class="num">1</td><td style="color: #B5651D">long</td></tr>
+              <tr><td>Side</td><td class="num">28</td><td class="num">18</td><td class="num">¾</td><td class="num">2</td><td style="color: #B5651D">long</td></tr>
+              <tr><td>Rail</td><td class="num">36</td><td class="num">3</td><td class="num">¾</td><td class="num">2</td><td style="color: #6B6358">any</td></tr>
+              <tr><td>Drawer front</td><td class="num">12</td><td class="num">6</td><td class="num">¾</td><td class="num">2</td><td style="color: #B5651D">long</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Stock: filtered view of the GLOBAL stock list -->
+      <div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px">
+          <div class="serif" style="font-size: 17px; font-weight: 600">Stock for this project</div>
+          <a href="#" style="font-size: 12px; text-decoration: none">Manage all stock →</a>
+        </div>
+        <div style="color: #8A8276; font-size: 12px; margin-bottom: 10px">Filter your global stock list. Libraries are saved filters — toggle to include.</div>
+
+        <!-- Library chips as filters -->
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center">
+          <span style="color: #8A8276; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; margin-right: 2px">Libraries</span>
+          <button class="filter-chip on">✓ Home Depot</button>
+          <button class="filter-chip on-own">★ My workshop</button>
+          <button class="filter-chip">Local hardwood</button>
+          <button class="filter-chip">Rockler ply</button>
+          <button class="filter-chip" style="border-style: dashed; color: #B5651D">+ Save current as library</button>
+        </div>
+        <div style="color: #6B6358; font-size: 12px; margin-bottom: 8px">Showing <strong>15 of 28</strong> stocks · 3 used in cheapest plan</div>
+
+        <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 8px; padding: 2px 10px; max-height: 220px; overflow: auto">
+          <table>
+            <thead><tr><th>Stock</th><th class="num">$</th><th class="num">★</th><th>Libraries</th></tr></thead>
+            <tbody>
+              <tr><td>1×12 Poplar · 96″</td><td class="num">$18.40</td><td class="num">0</td><td><span class="tag" style="background: #FBF7EF; color: #6B6358">HD</span></td></tr>
+              <tr><td>1×10 Poplar · 96″</td><td class="num">$15.90</td><td class="num">0</td><td><span class="tag" style="background: #FBF7EF; color: #6B6358">HD</span></td></tr>
+              <tr><td>1×8 Poplar · 96″</td><td class="num">$13.80</td><td class="num">0</td><td><span class="tag" style="background: #FBF7EF; color: #6B6358">HD</span></td></tr>
+              <tr><td>1×6 Poplar · 96″</td><td class="num">$12.60</td><td class="num">0</td><td><span class="tag" style="background: #FBF7EF; color: #6B6358">HD</span></td></tr>
+              <tr style="background: #F0F5EA"><td>1×4 Poplar · 72″</td><td class="num">$7.80</td><td class="num" style="color: #4A6D3A; font-weight: 600">★2</td><td><span class="tag" style="background: #4A6D3A; color: #FFFFFF">Shop</span> <span class="tag" style="background: #FBF7EF; color: #6B6358">HD</span></td></tr>
+              <tr><td>2×4 SPF · 96″</td><td class="num">$4.20</td><td class="num">0</td><td><span class="tag" style="background: #FBF7EF; color: #6B6358">HD</span></td></tr>
+              <tr><td>Birch ply ¾" · 48×96</td><td class="num">$52.00</td><td class="num">0</td><td><span class="tag" style="background: #FBF7EF; color: #6B6358">HD</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px">
+          <div class="serif" style="font-size: 17px; font-weight: 600">Shop settings</div>
+          <a href="#" style="font-size: 12px; text-decoration: none">reset to defaults</a>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 8px; padding: 12px; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px 14px; font-size: 12px">
+          <div><div style="color: #8A8276; font-size: 11px">Kerf</div><div style="font-weight: 500">⅛″</div></div>
+          <div><div style="color: #8A8276; font-size: 11px">Margin</div><div style="font-weight: 500">½″</div></div>
+          <div><div style="color: #8A8276; font-size: 11px">Min strip</div><div style="font-weight: 500">2″</div></div>
+          <div><div style="color: #8A8276; font-size: 11px">Max joints</div><div style="font-weight: 500">4</div></div>
+        </div>
+      </div>
+
+      <button style="background: #1A1510; color: #F8F4EC; border: none; padding: 14px; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 500">⌁ Calculate</button>
+    </div>
+
+    <!-- Results -->
+    <div style="padding: 22px 28px; overflow: auto; display: flex; flex-direction: column; gap: 16px">
+
+      <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; gap: 16px">
+        <div style="color: #8A8276; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em">History</div>
+        <svg viewBox="0 0 160 30" style="width: 110px; height: 24px; flex-shrink: 0">
+          <polyline points="4,10 44,16 84,20 124,22 156,22" fill="none" stroke="#B5651D" stroke-width="1.5"/>
+          <circle cx="4" cy="10" r="2" fill="#B5651D"/><circle cx="44" cy="16" r="2" fill="#B5651D"/><circle cx="84" cy="20" r="2" fill="#B5651D"/><circle cx="124" cy="22" r="2" fill="#B5651D"/><circle cx="156" cy="22" r="3" fill="#1A1510"/>
+        </svg>
+        <div style="color: #4A6D3A; font-size: 12px; font-weight: 500">↓ $10.20 since first calc</div>
+        <div style="width: 1px; height: 20px; background: #E4DACB"></div>
+        <div style="color: #6B6358; font-size: 12px">4 calcs · last change 1:08 pm (★ on-hand added)</div>
+        <div style="flex: 1"></div>
+        <a href="#" style="text-decoration: none; font-size: 12px">Open history →</a>
+      </div>
+
+      <div style="display: flex; align-items: flex-end; justify-content: space-between">
+        <div>
+          <div style="font-size: 11px; color: #8A8276; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px">Cheapest · unchanged since 1:08 pm</div>
+          <div style="display: flex; align-items: baseline; gap: 12px">
+            <div class="serif" style="font-size: 42px; font-weight: 600; line-height: 1">$47.80</div>
+            <div style="color: #6B6358; font-size: 13px">3 boards · 7 cuts · 1 glue-up · 1 board ★ free</div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 2px; background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 8px; padding: 3px; font-size: 12px">
+          <button style="background: #B5651D; color: #FFFFFF; border: none; padding: 7px 14px; border-radius: 5px; font: inherit">A · $47.80</button>
+          <button style="background: transparent; border: none; padding: 7px 14px; font: inherit; color: #1A1510">B · $49.20</button>
+          <button style="background: transparent; border: none; padding: 7px 14px; font: inherit; color: #1A1510">C · $58.00</button>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 300px; gap: 20px; flex: 1; min-height: 0">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px; padding: 14px">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; font-size: 12px"><span><strong>Board 1</strong> · 1×12 Poplar · 96″ · <span style="color: #8A8276">HD</span></span><span style="color: #6B6358">$18.40 · 68%</span></div>
+            <svg viewBox="0 0 700 46" style="width: 100%; height: 46px; display: block">
+              <rect width="700" height="46" fill="#FBF7EF" stroke="#E4DACB"/><rect width="350" height="46" fill="#D9BE94"/><rect x="355" width="204" height="46" fill="#C4A574"/><rect x="565" width="88" height="46" fill="#B5651D" opacity="0.65"/>
+              <text x="10" y="28" font-size="12">Top · 48″</text><text x="365" y="28" font-size="12">Side · 28″</text><text x="572" y="28" font-size="11" fill="#FFFFFF">Drawer</text>
+            </svg>
+          </div>
+          <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px; padding: 14px">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; font-size: 12px"><span><strong>Board 2</strong> · 1×12 Poplar · 96″ · <span style="color: #8A8276">HD</span></span><span style="color: #6B6358">$18.40 · 42%</span></div>
+            <svg viewBox="0 0 700 46" style="width: 100%; height: 46px; display: block">
+              <rect width="700" height="46" fill="#FBF7EF" stroke="#E4DACB"/><rect width="204" height="46" fill="#C4A574"/><rect x="209" width="88" height="46" fill="#B5651D" opacity="0.65"/>
+              <text x="10" y="28" font-size="12">Side · 28″</text><text x="217" y="28" font-size="11" fill="#FFFFFF">Drawer</text><text x="440" y="28" font-size="11" fill="#8A8276">scrap</text>
+            </svg>
+          </div>
+          <div style="background: #FFFFFF; border: 1px solid #C8DBB8; border-radius: 10px; padding: 14px">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; font-size: 12px"><span><strong>Board 3</strong> · 1×4 Poplar · 72″ · <span style="color: #4A6D3A">★ Shop</span></span><span style="color: #4A6D3A">free · 100%</span></div>
+            <svg viewBox="0 0 700 36" style="width: 100%; height: 36px; display: block">
+              <rect width="700" height="36" fill="#F0F5EA" stroke="#C8DBB8"/><rect width="350" height="36" fill="#A58050"/><rect x="350" width="350" height="36" fill="#A58050"/><line x1="350" y1="0" x2="350" y2="36" stroke="#1A1510"/>
+              <text x="10" y="22" fill="#FFFFFF" font-size="12">Rail · 36″</text><text x="360" y="22" fill="#FFFFFF" font-size="12">Rail · 36″</text>
+            </svg>
+          </div>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E4DACB; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; height: fit-content">
+          <div class="serif" style="font-size: 16px; font-weight: 600">Shopping list</div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px"><span>2× 1×12 Poplar · 96″</span><span class="num">$36.80</span></div>
+          <div style="display: flex; justify-content: space-between; color: #4A6D3A; font-size: 13px"><span>1× 1×4 Poplar · 72″ ★</span><span class="num">$0.00</span></div>
+          <div style="border-top: 1px solid #E4DACB; padding-top: 8px; display: flex; justify-content: space-between; color: #6B6358; font-size: 12px"><span>Blade + overage</span><span class="num">$11.00</span></div>
+          <div style="border-top: 2px solid #1A1510; padding-top: 8px; display: flex; justify-content: space-between; font-weight: 600"><span>Total</span><span class="num serif" style="font-size: 18px">$47.80</span></div>
+          <button style="background: #B5651D; color: #FFFFFF; border: none; padding: 10px; border-radius: 6px; font: inherit; font-weight: 500">Print cut sheet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
