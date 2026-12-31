@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B1 · My Stock — Topbar filters, no rail</title>
+<style>
+  :root {
+    --paper: #F8F4EC;
+    --panel: #FBF7EF;
+    --card: #FFFFFF;
+    --ink: #1A1510;
+    --ink-inverse: #FBF7EF;
+    --rust: #B5651D;
+    --green: #4A6D3A;
+    --red: #8A2B2B;
+    --border: #E4DACB;
+    --border-mid: #D4C9B7;
+    --border-light: #EDE4D4;
+    --muted: #6B6358;
+    --muted-2: #8A8278;
+    --green-bg: #F0EEDD;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --font-serif: "Playfair Display", "Baskerville", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); font-size: 13px; }
+  .wrap { min-height: 100vh; display: flex; flex-direction: column; }
+  /* Top bar: calmer. OptiPlank · breadcrumb on left, sign in only on right. */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .wordmark { font-family: var(--font-serif); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .back {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent; border: 1px solid var(--border);
+    color: var(--ink); padding: 5px 12px 5px 10px; border-radius: 6px;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .back:hover { background: var(--border-light); color: var(--rust); border-color: var(--rust); }
+  .spacer { flex: 1; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--rust); color: var(--ink-inverse); display: grid; place-items: center; font-weight: 600; font-size: 12px; }
+
+  /* Page container with real margins. */
+  main { padding: 28px 40px 48px; max-width: 1480px; width: 100%; align-self: center; flex: 1; }
+
+  /* Page header: large title, meta line, primary actions on the right. */
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .page-head h1 {
+    font-family: var(--font-serif);
+    font-size: 30px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: -0.015em;
+  }
+  .page-head .meta { color: var(--muted); font-size: 13px; }
+  .page-head .meta strong { color: var(--ink); font-weight: 600; }
+  .head-actions { display: flex; gap: 8px; }
+  .btn-primary { background: var(--ink); color: var(--ink-inverse); border: none; padding: 7px 14px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer; }
+  .btn-primary:hover { background: #2a221b; }
+  .btn-secondary { background: transparent; border: 1px solid var(--border); padding: 7px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--ink); }
+  .btn-secondary:hover { background: var(--panel); border-color: var(--border-mid); }
+
+  /* Toolbar strip: library chips + search in one horizontal row. */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 4px 10px 4px 8px;
+    border-radius: 999px;
+    font-size: 12.5px; color: var(--ink); cursor: pointer;
+  }
+  .chip.on { background: var(--ink); color: var(--ink-inverse); border-color: var(--ink); }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rust); flex-shrink: 0; }
+  .chip.on .dot { box-shadow: 0 0 0 1.5px var(--ink-inverse); }
+  .chip-add { border-style: dashed; color: var(--muted); }
+  .chip-add:hover { color: var(--rust); border-color: var(--rust); }
+  .divider-v { width: 1px; height: 22px; background: var(--border); }
+  .search { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 180px; }
+  .search input { flex: 1; padding: 6px 10px; border: 1px solid var(--border); background: var(--paper); border-radius: 6px; font-size: 13px; }
+  .search input:focus { outline: none; border-color: var(--rust); background: var(--card); }
+
+  /* Table card. */
+  .table-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; font-weight: 500; color: var(--muted-2);
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--panel); }
+  .num { font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 4px; background: var(--border-light); font-size: 11px; color: var(--muted); }
+  .pill.lib { background: rgba(181,101,29,0.12); color: var(--rust); }
+  .delete-x { color: var(--muted-2); background: transparent; border: none; cursor: pointer; font-size: 15px; padding: 2px 6px; border-radius: 4px; }
+  .delete-x:hover { color: var(--red); background: var(--border-light); }
+
+  /* Variant note. */
+  .mock-tag { position: fixed; top: 10px; right: 10px; background: var(--ink); color: var(--ink-inverse); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-family: var(--font-sans); }
+</style>
+</head>
+<body>
+<div class="mock-tag">Mockup B1 · topbar filters, no rail</div>
+<div class="wrap">
+  <header>
+    <button class="back" title="Back to workbench"><span>←</span><span>Workbench</span></button>
+    <span class="wordmark">OptiPlank</span>
+    <span class="spacer"></span>
+    <button class="btn-secondary">Import</button>
+    <button class="btn-secondary">Export</button>
+    <div class="avatar">S</div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>My stock</h1>
+        <div class="meta"><strong>15</strong> stocks · <strong>1</strong> library · <strong>0</strong> ★ on-hand</div>
+      </div>
+      <div class="head-actions">
+        <button class="btn-secondary">📷 Scan tag</button>
+        <button class="btn-primary">+ Add stock</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="chips">
+        <span class="chip on"><span class="dot"></span>Home Depot<span style="opacity:0.6">15</span></span>
+        <span class="chip chip-add">＋ New library</span>
+      </div>
+      <div class="divider-v"></div>
+      <div class="search">
+        <span style="color:var(--muted-2)">🔍</span>
+        <input placeholder="Search by name, size, or type">
+      </div>
+      <div style="color: var(--muted-2); font-size: 12px;">Showing <strong style="color:var(--ink)">15</strong></div>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th class="num">Length</th>
+            <th class="num">Width</th>
+            <th class="num">Thick</th>
+            <th class="num">Price</th>
+            <th class="num">★ Own</th>
+            <th>Libraries</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1x12 8ft</td><td><span class="pill">dimensional</span></td><td class="num">96"</td><td class="num">11.25"</td><td class="num">0.75"</td><td class="num">$18.00</td><td class="num">0</td><td><span class="pill lib">Home Depot</span></td><td><button class="delete-x">×</button></td></tr>
+          <tr><td>1/2" Plywood 4x8</td><td><span class="pill">sheet</span></td><td class="num">96"</td><td class="num">48"</td><td class="num">0.5"</td><td class="num">$35.00</td><td class="num">0</td><td><span class="pill lib">Home Depot</span></td><td><button class="delete-x">×</button></td></tr>
+          <tr><td>1x6 8ft</td><td><span class="pill">dimensional</span></td><td class="num">96"</td><td class="num">5.5"</td><td class="num">0.75"</td><td class="num">$8.00</td><td class="num">0</td><td><span class="pill lib">Home Depot</span></td><td><button class="delete-x">×</button></td></tr>
+          <tr><td>2x8 8ft</td><td><span class="pill">dimensional</span></td><td class="num">96"</td><td class="num">7.25"</td><td class="num">1.5"</td><td class="num">$9.00</td><td class="num">0</td><td><span class="pill lib">Home Depot</span></td><td><button class="delete-x">×</button></td></tr>
+          <tr><td>3/4" Plywood 4x8</td><td><span class="pill">sheet</span></td><td class="num">96"</td><td class="num">48"</td><td class="num">0.75"</td><td class="num">$45.00</td><td class="num">0</td><td><span class="pill lib">Home Depot</span></td><td><button class="delete-x">×</button></td></tr>
+          <tr><td>2x6 8ft</td><td><span class="pill">dimensional</span></td><td class="num">96"</td><td class="num">5.5"</td><td class="num">1.5"</td><td class="num">$6.50</td><td class="num">0</td><td><span class="pill lib">Home Depot</span></td><td><button class="delete-x">×</button></td></tr>
+          <tr><td>1/4" Plywood 4x8</td><td><span class="pill">sheet</span></td><td class="num">96"</td><td class="num">48"</td><td class="num">0.25"</td><td class="num">$25.00</td><td class="num">0</td><td><span class="pill lib">Home Depot</span></td><td><button class="delete-x">×</button></td></tr>
+          <tr><td>1x3 8ft</td><td><span class="pill">dimensional</span></td><td class="num">96"</td><td class="num">2.5"</td><td class="num">0.75"</td><td class="num">$4.50</td><td class="num">0</td><td><span class="pill lib">Home Depot</span></td><td><button class="delete-x">×</button></td></tr>
+          <tr><td>2x4 8ft</td><td><span class="pill">dimensional</span></td><td class="num">96"</td><td class="num">3.5"</td><td class="num">1.5"</td><td class="num">$4.00</td><td class="num">0</td><td><span class="pill lib">Home Depot</span></td><td><button class="delete-x">×</button></td></tr>
+          <tr><td>1x8 8ft</td><td><span class="pill">dimensional</span></td><td class="num">96"</td><td class="num">7.25"</td><td class="num">0.75"</td><td class="num">$11.00</td><td class="num">0</td><td><span class="pill lib">Home Depot</span></td><td><button class="delete-x">×</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</body>
+</html>
