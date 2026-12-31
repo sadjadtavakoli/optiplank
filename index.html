@@ -141,13 +141,6 @@
             </div>
           </div>
 
-          <!-- Scanner mounts -->
-          <input type="file" id="scan-file" accept="image/*" capture="environment" hidden>
-          <div id="scan-preview" hidden>
-            <img id="scan-image" alt="Label preview">
-            <span id="scan-status">Scanning...</span>
-          </div>
-
           <!-- Shop settings -->
           <div class="section">
             <div class="section-head">
@@ -232,6 +225,16 @@
     </section>
 
   </main>
+
+  <!-- Scanner mounts: moved out of #view-workbench so a scan triggered
+       from My Stock surfaces its status and preview even when the
+       workbench view is hidden. Positioned as a floating toast via
+       css/style.css. -->
+  <input type="file" id="scan-file" accept="image/*" capture="environment" hidden>
+  <div id="scan-preview" class="scan-preview-toast" hidden>
+    <img id="scan-image" alt="Label preview">
+    <span id="scan-status">Scanning...</span>
+  </div>
 
   <!-- Sign-in Modal -->
   <div id="sign-in-modal" class="modal-overlay" hidden>

@@ -102,7 +102,14 @@ export function renderStockInlineTable(tbody, stocks, libraries, handlers = {}) 
     }
     tr.appendChild(libs);
 
-    tr.addEventListener('click', () => handlers.onPick && handlers.onPick(s));
+    // Only wire a row-click when the host passes an onPick. The
+    // workbench's inline table is read-only (editing lives in My
+    // Stock); attaching a silent no-op would make rows read as
+    // interactive without doing anything on tap.
+    if (typeof handlers.onPick === 'function') {
+      tr.style.cursor = 'pointer';
+      tr.addEventListener('click', () => handlers.onPick(s));
+    }
     tbody.appendChild(tr);
   }
 }

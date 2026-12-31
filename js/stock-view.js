@@ -66,11 +66,19 @@ export function buildMyStockView({ stocks = [], libraries = [], selected = [], s
     );
   }
 
+  // Pool-wide totals computed from the full stocks array, independent
+  // of the current filter. The renderer uses these for the heading
+  // subtitle so "All my stock" doesn't shrink to the filter size when
+  // the user ticks a chip.
+  const totalCount = stocks.length;
+  const totalOnHand = stocks.filter(s => (s.onHand || 0) > 0).length;
   return {
     stocks: visible,
     knownLibraries: [...libraries],
     counts,
     orphans,
     untaggedCount,
+    totalCount,
+    totalOnHand,
   };
 }

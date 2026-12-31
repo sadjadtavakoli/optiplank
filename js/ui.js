@@ -328,7 +328,12 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   heroLeft.className = 'cost-hero-left';
   const label = document.createElement('div');
   label.className = 'label';
-  label.textContent = idx === 0 ? 'Cheapest' : `Option ${String.fromCharCode(65 + idx)}`;
+  // Echo the same letter the solution tabs use so hero and tab labels
+  // reference the same identifier. The first option is still marked
+  // as 'cheapest'; previously the hero jumped from 'Cheapest' to
+  // 'Option B' with no 'Option A', suggesting the UI was broken.
+  const letter = String.fromCharCode(65 + idx);
+  label.textContent = idx === 0 ? `Option ${letter} · cheapest` : `Option ${letter}`;
   heroLeft.appendChild(label);
   const costRow = document.createElement('div');
   costRow.className = 'cost-hero-cost';

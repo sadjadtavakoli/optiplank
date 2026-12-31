@@ -604,6 +604,10 @@ function renderSwitcher() {
         alert(`Could not delete project: ${err && err.message ? err.message : err}`);
         return;
       }
+      // Close the dropdown panel on delete, mirroring onPick / onNew,
+      // so the user doesn't have to hunt for an escape once their row
+      // disappears from under the cursor.
+      switcherState.open = false;
       if (switcherState.current === name) {
         ++openSeq; // cancel any in-flight openProject on the deleted name
         switcherState.current = '';
@@ -948,6 +952,48 @@ function renderMyStock() {
     },
     onClearFilters: () => { mystockState.selected = []; renderMyStock(); },
     onSearch: (q) => { mystockState.search = q; renderMyStock(); },
+    onStockClick: async (s) => {
+      // Prompt-based edit, mirroring onAddStock. The name cell on each
+      // row reads as a clickable target (cursor:pointer); without a
+      // handler the click was a silent no-op and the only way to
+      // update a stock's price was to delete + re-add.
+      const nameRaw = prompt('Name', s.name || '');
+      if (nameRaw === null) return;
+      const typeRaw = prompt('Type: dimensional / hardwood / sheet', s.type || 'dimensional');
+      if (typeRaw === null) return;
+      const lengthRaw = prompt('Length (inches)', String(s.length ?? 96));
+      if (lengthRaw === null) return;
+      const widthRaw = prompt('Width (inches)', String(s.width ?? 3.5));
+      if (widthRaw === null) return;
+      const thicknessRaw = prompt('Thickness (inches)', String(s.thickness ?? 0.75));
+      if (thicknessRaw === null) return;
+      const priceRaw = prompt('Price ($)', String(s.price ?? 0));
+      if (priceRaw === null) return;
+      const onHandRaw = prompt('On-hand (how many you own)', String(s.onHand ?? 0));
+      if (onHandRaw === null) return;
+      const length = parseFloat(lengthRaw);
+      const width = parseFloat(widthRaw);
+      const thickness = parseFloat(thicknessRaw);
+      const price = parseFloat(priceRaw);
+      const onHand = parseFloat(onHandRaw);
+      if ([length, width, thickness, price, onHand].some(v => Number.isNaN(v))) {
+        alert('All dimensions, price and on-hand must be numeric.');
+        return;
+      }
+      const updated = createStock({
+        id: s.id,
+        name: nameRaw || s.name,
+        type: typeRaw || s.type || 'dimensional',
+        length, width, thickness, price,
+        quantity: s.quantity ?? null,
+        onHand,
+        libraries: s.libraries || [],
+      });
+      await storage.saveStock(updated);
+      await reloadStockPool();
+      renderMyStock();
+      renderInlineStock();
+    },
     onDeleteStock: async (s) => {
       if (!confirm(`Delete "${s.name}" from your stock?`)) return;
       await storage.deleteStock(s.id);
@@ -1240,17 +1286,53 @@ importFile.addEventListener('change', async () => {
       if (data.stockLists) {
         for (const [name, stockList] of Object.entries(data.stockLists)) await storage.saveStockList(name, stockList);
       }
+      // Validate each row via createStock / createLibrary before
+      // persisting so a hand-edited or cross-version JSON doesn't
+      // write malformed records that later load as blank rows.
+      // Collect skip counts and surface them with the success message.
+      let stockSkips = 0;
       if (data.stocks) {
-        for (const stock of Object.values(data.stocks)) await storage.saveStock(stock);
+        for (const stock of Object.values(data.stocks)) {
+          try {
+            const safe = createStock({
+              id: stock.id || `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+              name: stock.name,
+              type: stock.type,
+              length: stock.length,
+              width: stock.width,
+              thickness: stock.thickness,
+              price: stock.price,
+              quantity: stock.quantity ?? null,
+              onHand: stock.onHand || 0,
+              libraries: Array.isArray(stock.libraries) ? stock.libraries : [],
+            });
+            await storage.saveStock(safe);
+          } catch (err) {
+            stockSkips++;
+            console.warn('Skipping malformed stock during import:', stock, err);
+          }
+        }
       }
+      let libSkips = 0;
       if (data.libraries) {
-        for (const lib of Object.values(data.libraries)) await storage.saveLibrary(lib);
+        for (const lib of Object.values(data.libraries)) {
+          try {
+            const safe = createLibrary({ name: lib.name, color: lib.color || defaultLibraryColor(lib.name) });
+            await storage.saveLibrary(safe);
+          } catch (err) {
+            libSkips++;
+            console.warn('Skipping malformed library during import:', lib, err);
+          }
+        }
       }
       if (data.constraints) await storage.saveConstraints(data.constraints);
       await refreshProjectList();
       await reloadStockPool();
       renderInlineStock();
-      alert('Data imported successfully');
+      const skipNote = (stockSkips || libSkips)
+        ? ` (${stockSkips} stock${stockSkips === 1 ? '' : 's'} + ${libSkips} librar${libSkips === 1 ? 'y' : 'ies'} skipped as malformed)`
+        : '';
+      alert('Data imported successfully' + skipNote);
     } catch (e) {
       alert('Import failed: ' + e.message);
     }

@@ -87,7 +87,12 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   filtersWrap.appendChild(filtersHead);
 
   const totalKnown = view.knownLibraries.length;
-  const totalStocks = view.stocks.length;
+  // view.stocks is the FILTERED list (library chips + search applied);
+  // view.totalCount is the pool total before filters. Use the pool
+  // total for the stable "All my stock" subtitle so the header count
+  // doesn't shrink when the user ticks a chip. The 'Showing N match
+  // current filters' status line below still uses view.stocks.length.
+  const totalStocks = typeof view.totalCount === 'number' ? view.totalCount : view.stocks.length;
   const matchCount = (function () {
     // match count is the visible-in-table stocks (already filtered by view).
     return totalStocks;
@@ -210,7 +215,11 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   headLeft.appendChild(headTitle);
   const headMeta = doc.createElement('div');
   headMeta.className = 'mystock-main-head-meta';
-  const ownCount = view.stocks.filter(s => (s.onHand || 0) > 0).length;
+  // Own-stock count comes from the pool total so it stays stable
+  // across filter changes, matching the stocks + libraries subtitle.
+  const ownCount = typeof view.totalOnHand === 'number'
+    ? view.totalOnHand
+    : view.stocks.filter(s => (s.onHand || 0) > 0).length;
   headMeta.textContent = `${totalStocks} stock${totalStocks !== 1 ? 's' : ''} · ${totalKnown} librar${totalKnown === 1 ? 'y' : 'ies'} · ${ownCount} ★ on-hand`;
   headLeft.appendChild(headMeta);
   mainHead.appendChild(headLeft);
