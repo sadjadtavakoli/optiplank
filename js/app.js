@@ -64,7 +64,37 @@ const btnOptimize      = $('btn-optimize');
 
 // ---- View routing -----------------------------------------------------
 
-function showView(name) {
+// Hash-route table. Workbench is the empty hash so a fresh visit to
+// the root URL lands on it with no redirect noise; sub-pages get a
+// stable hash so the browser back/forward buttons can navigate
+// between them the way users expect.
+const VIEW_TO_HASH = { workbench: '', mystock: '#/stock', history: '#/history' };
+const HASH_TO_VIEW = { '': 'workbench', '#/': 'workbench', '#/workbench': 'workbench', '#/stock': 'mystock', '#/history': 'history' };
+
+function viewFromLocation() {
+  const h = window.location.hash || '';
+  return HASH_TO_VIEW[h] || 'workbench';
+}
+
+// `push` defaults true: a user-initiated navigation adds a history
+// entry so the browser back button can undo it. The popstate handler
+// below calls showView(name, { push: false }) so following the
+// browser's back/forward doesn't re-push the entry we just
+// navigated to.
+function showView(name, { push = true } = {}) {
+  if (push) {
+    const target = VIEW_TO_HASH[name] ?? '';
+    const current = window.location.hash || '';
+    const same = target === current || (target === '' && (current === '' || current === '#/'));
+    if (!same) {
+      // Use pushState rather than assigning location.hash so we can
+      // keep the hash blank for the root view (assigning '' would
+      // trigger a scroll-to-top and still leave a stray '#').
+      const url = target || window.location.pathname + window.location.search;
+      try { window.history.pushState({ view: name }, '', url); }
+      catch { /* some sandboxes block pushState; fall back silently */ }
+    }
+  }
   body.setAttribute('data-view', name);
   viewWorkbench.hidden = name !== 'workbench';
   viewMyStock.hidden   = name !== 'mystock';
@@ -1519,8 +1549,19 @@ async function maybeSeedPresets() {
   }
 }
 
+// Browser back / forward: when the user pops a history entry, reflect
+// the URL's view without pushing a new entry (otherwise back-then-back
+// would cycle through our own push and never actually go back).
+window.addEventListener('popstate', () => {
+  showView(viewFromLocation(), { push: false });
+});
+
 async function init() {
-  showView('workbench');
+  // Apply the view the URL already asks for (bookmarking /#/stock
+  // should land on My Stock, not force a round trip through
+  // workbench first). push:false so we don't bloat history with a
+  // self-replacing entry on boot.
+  showView(viewFromLocation(), { push: false });
   await reloadStockPool();
   renderInlineStock();
 
