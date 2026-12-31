@@ -20,6 +20,8 @@ import { createCalcEntry, pushCalcEntry, restoreProjectFromEntry } from './histo
 import { buildMyStockView, filterStocksByLibraries } from './stock-view.js';
 import { renderMyStockPanel } from './stock-panel.js';
 import { renderHistoryPanel } from './history-panel.js';
+import { renderStockForm } from './stock-form.js';
+import { renderLibraryForm } from './library-form.js';
 import { migrateToGlobalStock } from './global-stock.js';
 import {
   renderStockInlineChips,
@@ -47,8 +49,12 @@ const userName        = $('user-name');
 const viewWorkbench   = $('view-workbench');
 const viewMyStock     = $('view-mystock');
 const viewHistory     = $('view-history');
+const viewStockForm   = $('view-stock-form');
+const viewLibraryForm = $('view-library-form');
 const mystockMount    = $('mystock-mount');
 const historyMount    = $('history-mount');
+const stockFormMount   = $('stock-form-mount');
+const libraryFormMount = $('library-form-mount');
 
 const stockInlineChips = $('stock-inline-chips');
 const stockInlineBody  = $('stock-inline-body');
@@ -67,9 +73,25 @@ const btnOptimize      = $('btn-optimize');
 // Hash-route table. Workbench is the empty hash so a fresh visit to
 // the root URL lands on it with no redirect noise; sub-pages get a
 // stable hash so the browser back/forward buttons can navigate
-// between them the way users expect.
-const VIEW_TO_HASH = { workbench: '', mystock: '#/stock', history: '#/history' };
-const HASH_TO_VIEW = { '': 'workbench', '#/': 'workbench', '#/workbench': 'workbench', '#/stock': 'mystock', '#/history': 'history' };
+// between them the way users expect. Edit forms share the "new"
+// hash — reaching the form directly via URL always lands on the
+// New version; Edit mode is entered by clicking a row in My Stock.
+const VIEW_TO_HASH = {
+  workbench:     '',
+  mystock:       '#/stock',
+  history:       '#/history',
+  'stock-form':  '#/stock/new',
+  'library-form':'#/library/new',
+};
+const HASH_TO_VIEW = {
+  '':                   'workbench',
+  '#/':                 'workbench',
+  '#/workbench':        'workbench',
+  '#/stock':            'mystock',
+  '#/stock/new':        'stock-form',
+  '#/library/new':      'library-form',
+  '#/history':          'history',
+};
 
 function viewFromLocation() {
   const h = window.location.hash || '';
@@ -96,9 +118,11 @@ function showView(name, { push = true } = {}) {
     }
   }
   body.setAttribute('data-view', name);
-  viewWorkbench.hidden = name !== 'workbench';
-  viewMyStock.hidden   = name !== 'mystock';
-  viewHistory.hidden   = name !== 'history';
+  viewWorkbench.hidden    = name !== 'workbench';
+  viewMyStock.hidden      = name !== 'mystock';
+  viewHistory.hidden      = name !== 'history';
+  viewStockForm.hidden    = name !== 'stock-form';
+  viewLibraryForm.hidden  = name !== 'library-form';
   // Topbar slot show/hide.
   for (const el of document.querySelectorAll('[data-topbar-views]')) {
     const views = (el.getAttribute('data-topbar-views') || '').split(/\s+/);
@@ -1014,6 +1038,94 @@ if (topBreadcrumbProject) {
   });
 }
 
+// ---- Stock / Library form views ---------------------------------------
+//
+// Carry the entity being edited across the showView transition.
+// The hash router can only resolve to "new" via URL (back-button lands
+// on a blank form), so edit mode is only reachable by clicking a row
+// in My Stock, which sets these first and then showViews.
+let editingStock = null;
+let editingLibrary = null;
+
+function updateStockFormTitle() {
+  const t = $('crumb-stock-form-title');
+  if (t) t.textContent = editingStock ? 'Edit stock' : 'Add stock';
+}
+function updateLibraryFormTitle() {
+  const t = $('crumb-library-form-title');
+  if (t) t.textContent = editingLibrary ? 'Edit library' : 'New library';
+}
+
+function openStockForm(stock) {
+  editingStock = stock || null;
+  updateStockFormTitle();
+  showView('stock-form');
+  renderStockForm(stockFormMount, {
+    stock: editingStock,
+    knownLibraries: stockPool.libraries,
+    onSave: async (built) => {
+      await storage.saveStock(built);
+      await reloadStockPool();
+      renderInlineStock();
+      editingStock = null;
+      showView('mystock');
+      renderMyStock();
+    },
+    onDelete: async (id) => {
+      await storage.deleteStock(id);
+      await reloadStockPool();
+      renderInlineStock();
+      editingStock = null;
+      showView('mystock');
+      renderMyStock();
+    },
+    onCancel: () => {
+      editingStock = null;
+      showView('mystock');
+    },
+  });
+}
+
+function openLibraryForm(library) {
+  editingLibrary = library || null;
+  updateLibraryFormTitle();
+  showView('library-form');
+  renderLibraryForm(libraryFormMount, {
+    library: editingLibrary,
+    onSave: async (lib) => {
+      await storage.saveLibrary(lib);
+      await reloadStockPool();
+      renderInlineStock();
+      editingLibrary = null;
+      showView('mystock');
+      renderMyStock();
+    },
+    onDelete: async (name) => {
+      await storage.deleteLibrary(name);
+      // Drop the deleted library from any active filter and from the
+      // current project's saved activeLibraries, otherwise the chip
+      // stays stuck on and buildMyStockView filters against a ghost.
+      mystockState.selected = mystockState.selected.filter(n => n !== name);
+      activeLibraries = activeLibraries.filter(n => n !== name);
+      await reloadStockPool();
+      renderInlineStock();
+      editingLibrary = null;
+      showView('mystock');
+      renderMyStock();
+    },
+    onCancel: () => {
+      editingLibrary = null;
+      showView('mystock');
+    },
+  });
+}
+
+// Breadcrumb "My Stock" links from each form page.
+const crumbA = $('crumb-mystock-from-stockform');
+if (crumbA) crumbA.addEventListener('click', (ev) => { ev.preventDefault(); editingStock = null; showView('mystock'); });
+const crumbB = $('crumb-mystock-from-libform');
+if (crumbB) crumbB.addEventListener('click', (ev) => { ev.preventDefault(); editingLibrary = null; showView('mystock'); });
+
 // ---- My Stock view ----------------------------------------------------
 
 const mystockState = { selected: [], search: '' };
@@ -1040,52 +1152,7 @@ function renderMyStock() {
     },
     onClearFilters: () => { mystockState.selected = []; renderMyStock(); },
     onSearch: (q) => { mystockState.search = q; renderMyStock(); },
-    onStockClick: async (s) => {
-      // Prompt-based edit, mirroring onAddStock. The name cell on each
-      // row reads as a clickable target (cursor:pointer); without a
-      // handler the click was a silent no-op and the only way to
-      // update a stock's price was to delete + re-add.
-      const nameRaw = prompt('Name', s.name || '');
-      if (nameRaw === null) return;
-      const typeRaw = prompt('Type: dimensional / hardwood / sheet', s.type || 'dimensional');
-      if (typeRaw === null) return;
-      const lengthRaw = prompt('Length (inches)', String(s.length ?? 96));
-      if (lengthRaw === null) return;
-      const widthRaw = prompt('Width (inches)', String(s.width ?? 3.5));
-      if (widthRaw === null) return;
-      const thicknessRaw = prompt('Thickness (inches)', String(s.thickness ?? 0.75));
-      if (thicknessRaw === null) return;
-      const priceRaw = prompt('Price ($)', String(s.price ?? 0));
-      if (priceRaw === null) return;
-      const onHandRaw = prompt('On-hand (how many you own, whole number)', String(s.onHand ?? 0));
-      if (onHandRaw === null) return;
-      const length = parseFloat(lengthRaw);
-      const width = parseFloat(widthRaw);
-      const thickness = parseFloat(thicknessRaw);
-      const price = parseFloat(priceRaw);
-      // On-hand is a count, not a measurement — createStockItem rejects
-      // non-integers. parseFloat (not parseInt, which silently
-      // truncates '2.5' to 2) so Number.isInteger('2.5') below actually
-      // trips with the user-visible alert.
-      const onHand = parseFloat(onHandRaw);
-      if ([length, width, thickness, price].some(v => Number.isNaN(v)) || !Number.isInteger(onHand) || onHand < 0) {
-        alert('Dimensions and price must be numeric; on-hand must be a non-negative whole number.');
-        return;
-      }
-      const updated = createStock({
-        id: s.id,
-        name: nameRaw || s.name,
-        type: typeRaw || s.type || 'dimensional',
-        length, width, thickness, price,
-        quantity: s.quantity ?? null,
-        onHand,
-        libraries: s.libraries || [],
-      });
-      await storage.saveStock(updated);
-      await reloadStockPool();
-      renderMyStock();
-      renderInlineStock();
-    },
+    onStockClick: (s) => openStockForm(s),
     onDeleteStock: async (s) => {
       if (!confirm(`Delete "${s.name}" from your stock?`)) return;
       await storage.deleteStock(s.id);
@@ -1093,38 +1160,9 @@ function renderMyStock() {
       renderMyStock();
       renderInlineStock();
     },
-    onAddStock: async () => {
-      const name = prompt('Stock name (e.g. "1x4 Poplar 72\\"")');
-      if (!name) return;
-      // prompt() returns null on Cancel and '' on empty-then-OK. Treat
-      // Cancel as abort so the flow doesn't silently continue with a
-      // half-specified stock; an empty string falls through to the
-      // default for that field.
-      const typeRaw = prompt('Type: dimensional / hardwood / sheet', 'dimensional');
-      if (typeRaw === null) return;
-      const type = typeRaw || 'dimensional';
-      const lengthRaw = prompt('Length (inches)', '96'); if (lengthRaw === null) return;
-      const widthRaw = prompt('Width (inches)', '3.5');  if (widthRaw === null) return;
-      const thicknessRaw = prompt('Thickness (inches)', '0.75'); if (thicknessRaw === null) return;
-      const priceRaw = prompt('Price ($)', '0');          if (priceRaw === null) return;
-      const length = parseFloat(lengthRaw);
-      const width = parseFloat(widthRaw);
-      const thickness = parseFloat(thicknessRaw);
-      const price = parseFloat(priceRaw);
-      if ([length, width, thickness, price].some(v => Number.isNaN(v))) {
-        alert('All dimensions and price must be numeric.');
-        return;
-      }
-      const stock = createStock({
-        id: `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        name, type, length, width, thickness, price,
-        quantity: null, onHand: 0, libraries: [],
-      });
-      await storage.saveStock(stock);
-      await reloadStockPool();
-      renderMyStock();
-      renderInlineStock();
-    },
+    onAddStock: () => openStockForm(null),
+    onNewLibrary: () => openLibraryForm(null),
+    onEditLibrary: (lib) => openLibraryForm(lib),
     onScanStock: () => scanFile.click(),
   });
   mystockMount.innerHTML = '';
@@ -1552,16 +1590,29 @@ async function maybeSeedPresets() {
 // Browser back / forward: when the user pops a history entry, reflect
 // the URL's view without pushing a new entry (otherwise back-then-back
 // would cycle through our own push and never actually go back).
-window.addEventListener('popstate', () => {
-  showView(viewFromLocation(), { push: false });
-});
+// Form views also need their mount re-rendered when the URL bounces
+// back to them — otherwise a back-into-new-stock lands on a blank div.
+window.addEventListener('popstate', () => applyURLView({ push: false }));
+
+function applyURLView({ push }) {
+  const v = viewFromLocation();
+  if (v === 'stock-form') {
+    editingStock = null;
+    openStockForm(null);
+  } else if (v === 'library-form') {
+    editingLibrary = null;
+    openLibraryForm(null);
+  } else {
+    showView(v, { push });
+  }
+}
 
 async function init() {
   // Apply the view the URL already asks for (bookmarking /#/stock
   // should land on My Stock, not force a round trip through
   // workbench first). push:false so we don't bloat history with a
   // self-replacing entry on boot.
-  showView(viewFromLocation(), { push: false });
+  applyURLView({ push: false });
   await reloadStockPool();
   renderInlineStock();
 

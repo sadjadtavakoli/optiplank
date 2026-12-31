@@ -1,16 +1,16 @@
-// CW16: My Stock full-page view.
+// CW16: My Stock full-page view — B1 layout.
 //
-// The renderer is still a pure doc → DOM over a buildMyStockView
-// view-model. The CW15 data-attribute contract is preserved:
+// One column: page head (title + + Add stock), filter card (library
+// chips + type + show + search), then the stock table card. No left
+// filter rail. The CW15 data-attribute contract is preserved so the
+// existing tests + renderer-driven behavior keep working:
 //
 //   data-panel="my-stock"
-//   data-lib-row=<name>       (one per library row)
+//   data-lib-row=<name>       (one per library chip)
 //   data-lib-selected="true"  (when selected)
-//   data-orphan-tag=<name>    (stale tags)
+//   data-orphan-tag=<name>    (stale tags still tagged on some stock)
 //   data-stock-search         (search input)
 //   data-stock-row=<id>       (one per stock table row)
-//
-// Everything else — layout, filter rail, bulk actions — is new.
 
 function fmtPrice(p) {
   if (typeof p !== 'number' || Number.isNaN(p)) return '';
@@ -29,15 +29,28 @@ function safeDim(v) {
   return `${v}"`;
 }
 
+// For a hex like "#1F6F8B", the pill background should be the same
+// hue at low alpha so the colored dot and the pill text read as one
+// family. Fall back to a neutral tint when the color is malformed.
+function pillTint(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return 'rgba(181,101,29,0.12)';
+  const r = parseInt(m[1].slice(0, 2), 16);
+  const g = parseInt(m[1].slice(2, 4), 16);
+  const b = parseInt(m[1].slice(4, 6), 16);
+  return `rgba(${r},${g},${b},0.12)`;
+}
+
 export function renderMyStockPanel(doc, view, handlers = {}) {
   const { selected = [], search = '' } = handlers;
   const sel = new Set((selected || []).map(x => String(x).normalize('NFC')));
-  const { onToggleLibrary, onSearch, onStockClick, onDeleteStock, onAddStock, onScanStock, onClearFilters } = handlers;
+  const {
+    onToggleLibrary, onSearch, onStockClick, onDeleteStock,
+    onAddStock, onScanStock, onClearFilters,
+    onNewLibrary, onEditLibrary,
+  } = handlers;
 
-  // Small wrapper so an unhandled throw from a host handler (prompt-based
-  // flows that call createStock can reject with a validation error, and
-  // storage writes can reject with Firestore/quota errors) becomes a
-  // visible alert instead of a silent no-op.
+  // Unhandled host rejections become visible alerts, not silent no-ops.
   function runAsync(fn) {
     try {
       const r = typeof fn === 'function' ? fn() : undefined;
@@ -54,190 +67,38 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   }
 
   const root = doc.createElement('div');
-  root.className = 'mystock stock-panel';
+  root.className = 'mystock-page stock-panel';
   root.setAttribute('data-panel', 'my-stock');
 
-  // ---- Left: filter rail
-  const rail = doc.createElement('aside');
-  rail.className = 'mystock-rail';
+  // ---- Page head: title + stats on the left, Scan + Add on the right.
+  const head = doc.createElement('div');
+  head.className = 'mystock-page-head';
 
-  // Filters header + status line
-  const filtersWrap = doc.createElement('div');
-  const filtersHead = doc.createElement('div');
-  filtersHead.className = 'section-head';
-  const filtersTitle = doc.createElement('div');
-  filtersTitle.className = 'mystock-rail-head-title';
-  filtersTitle.textContent = 'Filters';
-  filtersHead.appendChild(filtersTitle);
-  const clearLink = doc.createElement('a');
-  clearLink.href = '#';
-  clearLink.textContent = 'clear';
-  clearLink.style.fontSize = '12px';
-  clearLink.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    // Prefer a single batched reset — toggling each selection
-    // individually triggers one full DOM rebuild per library (N for N
-    // chips), which stalls the UI when the user has many libraries
-    // selected. Host apps that didn't supply onClearFilters fall back
-    // to the per-item toggle so this remains a drop-in change.
-    if (typeof onClearFilters === 'function') onClearFilters();
-    else for (const name of selected) onToggleLibrary && onToggleLibrary(name);
-  });
-  filtersHead.appendChild(clearLink);
-  filtersWrap.appendChild(filtersHead);
-
-  const totalKnown = view.knownLibraries.length;
-  // view.stocks is the FILTERED list (library chips + search applied);
-  // view.totalCount is the pool total before filters. Use the pool
-  // total for the stable "All my stock" subtitle so the header count
-  // doesn't shrink when the user ticks a chip. The 'Showing N match
-  // current filters' status line below still uses view.stocks.length.
-  const totalStocks = typeof view.totalCount === 'number' ? view.totalCount : view.stocks.length;
-  // match count is the visible-in-table stocks (already filtered by view).
-  // Previously assigned totalStocks, which is the pool total — that
-  // made the status line report the unfiltered count under a 'Showing
-  // N match current filters' label.
-  const matchCount = view.stocks.length;
-  const status = doc.createElement('div');
-  status.className = 'mystock-rail-head-status';
-  const statusLead = doc.createElement('span');
-  statusLead.textContent = 'Showing ';
-  const statusStrong = doc.createElement('strong');
-  statusStrong.textContent = String(matchCount);
-  const statusTail = doc.createElement('span');
-  statusTail.textContent = ' match current filters';
-  status.appendChild(statusLead);
-  status.appendChild(statusStrong);
-  status.appendChild(statusTail);
-  filtersWrap.appendChild(status);
-  rail.appendChild(filtersWrap);
-
-  // Libraries list
-  const libsSection = doc.createElement('div');
-  const libsHead = doc.createElement('div');
-  libsHead.className = 'rail-section-title';
-  const libsHeadTitle = doc.createElement('span');
-  libsHeadTitle.textContent = 'Libraries';
-  libsHead.appendChild(libsHeadTitle);
-  libsSection.appendChild(libsHead);
-
-  const libList = doc.createElement('div');
-  libList.className = 'lib-list';
-  for (const lib of view.knownLibraries) {
-    const row = doc.createElement('button');
-    row.setAttribute('type', 'button');
-    row.setAttribute('data-lib-row', lib.name);
-    row.className = 'lib-row';
-    if (sel.has(String(lib.name).normalize('NFC'))) row.setAttribute('data-lib-selected', 'true');
-
-    const dot = doc.createElement('span');
-    dot.className = 'lib-dot';
-    dot.style.background = lib.color || '#B5651D';
-    row.appendChild(dot);
-
-    const main = doc.createElement('div');
-    main.className = 'lib-main';
-    const nameEl = doc.createElement('div');
-    nameEl.className = 'lib-name';
-    nameEl.textContent = lib.name;
-    main.appendChild(nameEl);
-    const metaEl = doc.createElement('div');
-    metaEl.className = 'lib-meta';
-    const cnt = view.counts[String(lib.name).normalize('NFC')] ?? 0;
-    metaEl.textContent = `${cnt} stock${cnt !== 1 ? 's' : ''}`;
-    main.appendChild(metaEl);
-    row.appendChild(main);
-
-    const count = doc.createElement('span');
-    count.className = 'lib-count';
-    count.textContent = String(cnt);
-    row.appendChild(count);
-
-    row.addEventListener('click', () => onToggleLibrary && onToggleLibrary(lib.name));
-    libList.appendChild(row);
-  }
-
-  if (view.untaggedCount > 0) {
-    const row = doc.createElement('div');
-    row.className = 'lib-row';
-    row.setAttribute('data-lib-row', '__untagged__');
-    const main = doc.createElement('div');
-    main.className = 'lib-main';
-    const nameEl = doc.createElement('div');
-    nameEl.className = 'lib-name muted';
-    nameEl.textContent = 'Untagged';
-    main.appendChild(nameEl);
-    const meta = doc.createElement('div');
-    meta.className = 'lib-meta';
-    meta.textContent = `${view.untaggedCount} stock${view.untaggedCount !== 1 ? 's' : ''}`;
-    main.appendChild(meta);
-    row.appendChild(main);
-    const count = doc.createElement('span');
-    count.className = 'lib-count';
-    count.textContent = String(view.untaggedCount);
-    row.appendChild(count);
-    libList.appendChild(row);
-  }
-  libsSection.appendChild(libList);
-
-  const libHelp = doc.createElement('div');
-  libHelp.className = 'lib-help';
-  libHelp.textContent = 'A library is a saved filter. Stocks can belong to any number of libraries.';
-  libsSection.appendChild(libHelp);
-
-  if (view.orphans.length > 0) {
-    const head = doc.createElement('div');
-    head.className = 'lib-orphan-head';
-    head.textContent = 'Stale tags';
-    libsSection.appendChild(head);
-    for (const name of view.orphans) {
-      const row = doc.createElement('div');
-      row.className = 'lib-orphan';
-      row.setAttribute('data-orphan-tag', name);
-      row.textContent = name;
-      libsSection.appendChild(row);
-    }
-  }
-
-  rail.appendChild(libsSection);
-
-  root.appendChild(rail);
-
-  // ---- Right: main area
-  const main = doc.createElement('section');
-  main.className = 'mystock-main';
-
-  const mainHead = doc.createElement('div');
-  mainHead.className = 'mystock-main-head';
   const headLeft = doc.createElement('div');
-  const headTitle = doc.createElement('div');
-  headTitle.className = 'mystock-main-head-title';
-  headTitle.textContent = 'All my stock';
-  headLeft.appendChild(headTitle);
-  const headMeta = doc.createElement('div');
-  headMeta.className = 'mystock-main-head-meta';
-  // Own-stock count comes from the pool total so it stays stable
-  // across filter changes, matching the stocks + libraries subtitle.
+  const title = doc.createElement('h1');
+  title.className = 'mystock-page-title';
+  title.textContent = 'My stock';
+  headLeft.appendChild(title);
+
+  const totalStocks = typeof view.totalCount === 'number' ? view.totalCount : view.stocks.length;
+  const totalKnown = view.knownLibraries.length;
   const ownCount = typeof view.totalOnHand === 'number'
     ? view.totalOnHand
     : view.stocks.filter(s => (s.onHand || 0) > 0).length;
-  headMeta.textContent = `${totalStocks} stock${totalStocks !== 1 ? 's' : ''} · ${totalKnown} librar${totalKnown === 1 ? 'y' : 'ies'} · ${ownCount} ★ on-hand`;
-  headLeft.appendChild(headMeta);
-  mainHead.appendChild(headLeft);
+  const meta = doc.createElement('div');
+  meta.className = 'mystock-page-meta';
+  meta.innerHTML = `<strong>${totalStocks}</strong> stock${totalStocks !== 1 ? 's' : ''} · `
+                 + `<strong>${totalKnown}</strong> librar${totalKnown === 1 ? 'y' : 'ies'} · `
+                 + `<strong>${ownCount}</strong> ★ on-hand`;
+  headLeft.appendChild(meta);
+  head.appendChild(headLeft);
 
   const headActions = doc.createElement('div');
-  headActions.className = 'mystock-main-head-actions';
-  const searchInput = doc.createElement('input');
-  searchInput.setAttribute('type', 'search');
-  searchInput.setAttribute('data-stock-search', '');
-  searchInput.setAttribute('placeholder', '🔍 search by name');
-  searchInput.value = search;
-  searchInput.addEventListener('input', () => onSearch && onSearch(searchInput.value));
-  headActions.appendChild(searchInput);
+  headActions.className = 'mystock-page-actions';
   const scanBtn = doc.createElement('button');
   scanBtn.type = 'button';
   scanBtn.className = 'btn-secondary';
-  scanBtn.textContent = '📷 Scan tag';
+  scanBtn.textContent = 'Scan tag';
   scanBtn.addEventListener('click', () => runAsync(onScanStock));
   headActions.appendChild(scanBtn);
   const addBtn = doc.createElement('button');
@@ -246,20 +107,178 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   addBtn.textContent = '+ Add stock';
   addBtn.addEventListener('click', () => runAsync(onAddStock));
   headActions.appendChild(addBtn);
-  mainHead.appendChild(headActions);
-  main.appendChild(mainHead);
+  head.appendChild(headActions);
+  root.appendChild(head);
 
-  // Table
-  const tableWrap = doc.createElement('div');
-  tableWrap.className = 'mystock-table-wrap';
+  // ---- Filter card: row 1 (libraries), row 2 (search + show).
+  const filterCard = doc.createElement('div');
+  filterCard.className = 'mystock-filter-card';
+
+  // Row 1: libraries
+  const libRow = doc.createElement('div');
+  libRow.className = 'mystock-filter-row';
+  const libHead = doc.createElement('div');
+  libHead.className = 'mystock-filter-head';
+  const libLabel = doc.createElement('div');
+  libLabel.className = 'mystock-filter-label';
+  libLabel.textContent = 'Libraries';
+  libHead.appendChild(libLabel);
+  const libHint = doc.createElement('div');
+  libHint.className = 'mystock-filter-hint';
+  libHint.textContent = 'Click a chip to include · multi-select · hover to edit';
+  libHead.appendChild(libHint);
+  const libClear = doc.createElement('button');
+  libClear.type = 'button';
+  libClear.className = 'mystock-filter-clear';
+  libClear.textContent = 'Clear';
+  libClear.addEventListener('click', () => {
+    if (typeof onClearFilters === 'function') onClearFilters();
+    else for (const name of selected) onToggleLibrary && onToggleLibrary(name);
+  });
+  libHead.appendChild(libClear);
+  libRow.appendChild(libHead);
+
+  const chipWrap = doc.createElement('div');
+  chipWrap.className = 'mystock-chips';
+
+  for (const lib of view.knownLibraries) {
+    const isOn = sel.has(String(lib.name).normalize('NFC'));
+    const chip = doc.createElement('span');
+    chip.className = 'lib-chip' + (isOn ? ' lib-chip-on' : '');
+    chip.setAttribute('data-lib-row', lib.name);
+    if (isOn) chip.setAttribute('data-lib-selected', 'true');
+    const dot = doc.createElement('span');
+    dot.className = 'lib-chip-dot';
+    dot.style.background = lib.color || '#B5651D';
+    chip.appendChild(dot);
+    const name = doc.createElement('span');
+    name.className = 'lib-chip-name';
+    name.textContent = lib.name;
+    chip.appendChild(name);
+    const cnt = view.counts[String(lib.name).normalize('NFC')] ?? 0;
+    const cntEl = doc.createElement('span');
+    cntEl.className = 'lib-chip-count';
+    cntEl.textContent = String(cnt);
+    chip.appendChild(cntEl);
+    // Edit affordance — reveals on hover; stops propagation so a
+    // click on the gear doesn't also toggle the filter.
+    if (typeof onEditLibrary === 'function') {
+      const gear = doc.createElement('button');
+      gear.type = 'button';
+      gear.className = 'lib-chip-edit';
+      gear.setAttribute('aria-label', `Edit ${lib.name}`);
+      gear.textContent = '✎';
+      gear.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        runAsync(() => onEditLibrary(lib));
+      });
+      chip.appendChild(gear);
+    }
+    chip.addEventListener('click', () => onToggleLibrary && onToggleLibrary(lib.name));
+    chipWrap.appendChild(chip);
+  }
+
+  // Untagged (0 means the user has no untagged stocks; still show as
+  // a toggleable pseudo-chip so the behaviour is discoverable).
+  if (view.untaggedCount > 0) {
+    const chip = doc.createElement('span');
+    chip.className = 'lib-chip lib-chip-untagged';
+    chip.setAttribute('data-lib-row', '__untagged__');
+    const dot = doc.createElement('span');
+    dot.className = 'lib-chip-dot';
+    dot.style.background = '#8A8278';
+    chip.appendChild(dot);
+    const name = doc.createElement('span');
+    name.className = 'lib-chip-name';
+    name.textContent = 'Untagged';
+    chip.appendChild(name);
+    const cntEl = doc.createElement('span');
+    cntEl.className = 'lib-chip-count';
+    cntEl.textContent = String(view.untaggedCount);
+    chip.appendChild(cntEl);
+    chipWrap.appendChild(chip);
+  }
+
+  // New library button — always available.
+  if (typeof onNewLibrary === 'function') {
+    const addChip = doc.createElement('button');
+    addChip.type = 'button';
+    addChip.className = 'lib-chip-add';
+    addChip.textContent = '＋ New library';
+    addChip.addEventListener('click', () => runAsync(onNewLibrary));
+    chipWrap.appendChild(addChip);
+  }
+
+  libRow.appendChild(chipWrap);
+
+  // Orphan (stale) tag warnings: a stock's library list references a
+  // library that doesn't exist. Surface so the user can see why some
+  // filter chips might not match anything.
+  if (Array.isArray(view.orphans) && view.orphans.length > 0) {
+    const orphanWrap = doc.createElement('div');
+    orphanWrap.className = 'mystock-orphans';
+    const lead = doc.createElement('span');
+    lead.textContent = 'Stale tags on your stock:';
+    lead.className = 'mystock-orphans-lead';
+    orphanWrap.appendChild(lead);
+    for (const name of view.orphans) {
+      const o = doc.createElement('span');
+      o.className = 'mystock-orphan';
+      o.setAttribute('data-orphan-tag', name);
+      o.textContent = name;
+      orphanWrap.appendChild(o);
+    }
+    libRow.appendChild(orphanWrap);
+  }
+
+  filterCard.appendChild(libRow);
+
+  // Row 2: search + result count.
+  const toolsRow = doc.createElement('div');
+  toolsRow.className = 'mystock-filter-row mystock-filter-row-tools';
+
+  const searchWrap = doc.createElement('div');
+  searchWrap.className = 'mystock-search';
+  const searchIcon = doc.createElement('span');
+  searchIcon.textContent = '⌕';
+  searchIcon.className = 'mystock-search-icon';
+  searchWrap.appendChild(searchIcon);
+  const searchInput = doc.createElement('input');
+  searchInput.setAttribute('type', 'search');
+  searchInput.setAttribute('data-stock-search', '');
+  searchInput.setAttribute('placeholder', 'Search by name, size, or type');
+  searchInput.value = search;
+  searchInput.addEventListener('input', () => onSearch && onSearch(searchInput.value));
+  searchWrap.appendChild(searchInput);
+  toolsRow.appendChild(searchWrap);
+
+  const resultCount = doc.createElement('div');
+  resultCount.className = 'mystock-filter-count';
+  const matchCount = view.stocks.length;
+  resultCount.innerHTML = `Showing <strong>${matchCount}</strong>${matchCount !== totalStocks ? ` of ${totalStocks}` : ''}`;
+  toolsRow.appendChild(resultCount);
+
+  filterCard.appendChild(toolsRow);
+  root.appendChild(filterCard);
+
+  // ---- Table card.
+  const tableCard = doc.createElement('div');
+  tableCard.className = 'mystock-table-card';
   const table = doc.createElement('table');
   table.className = 'mystock-table';
   const thead = doc.createElement('thead');
   const thr = doc.createElement('tr');
-  // No leading checkbox column — the bulk-action strip was removed
-  // and the per-row checkboxes had no handler; the half-wired UI is
-  // dropped until a real selection state + bulk handlers land.
-  for (const [cls, lbl] of [['', 'Name'], ['', 'Type'], ['num', 'Length'], ['num', 'Width'], ['num', 'Thick'], ['num', 'Price'], ['num', '★ Own'], ['', 'Libraries'], ['', '']]) {
+  for (const [cls, lbl] of [
+    ['', 'Name'],
+    ['', 'Type'],
+    ['num', 'Length'],
+    ['num', 'Width'],
+    ['num', 'Thick'],
+    ['num', 'Price'],
+    ['num', '★ Own'],
+    ['', 'Library'],
+    ['', ''],
+  ]) {
     const th = doc.createElement('th');
     if (cls) th.setAttribute('class', cls);
     th.textContent = lbl;
@@ -268,16 +287,20 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   thead.appendChild(thr);
   table.appendChild(thead);
 
+  // Library color lookup for row pills.
+  const libColor = Object.create(null);
+  for (const lib of view.knownLibraries) libColor[String(lib.name).normalize('NFC')] = lib.color || '#B5651D';
+
   const tbody = doc.createElement('tbody');
   if (view.stocks.length === 0) {
     const tr = doc.createElement('tr');
     const td = doc.createElement('td');
     td.setAttribute('colspan', '9');
     td.setAttribute('data-stock-empty', '');
-    td.className = 'muted';
-    td.style.textAlign = 'center';
-    td.style.padding = '28px';
-    td.textContent = 'No stock matches the current filter.';
+    td.className = 'muted mystock-empty';
+    td.textContent = selected.length > 0 || search
+      ? 'No stock matches the current filter.'
+      : 'No stock yet. Click + Add stock to start.';
     tr.appendChild(td);
     tbody.appendChild(tr);
   } else {
@@ -286,53 +309,72 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
       tr.setAttribute('data-stock-row', s.id);
       const own = (s.onHand || 0) > 0;
       if (own) tr.className = 'own-row';
-      // Name (clickable)
+
+      // Name (clickable → edit).
       const nameTd = doc.createElement('td');
+      nameTd.className = 'col-name';
       nameTd.style.fontWeight = '500';
-      nameTd.textContent = s.name || '(unnamed)';
       nameTd.style.cursor = 'pointer';
-      // Route through runAsync so a throw from the host's onStockClick
-      // (model validation or a storage write failure) surfaces as an
-      // alert, matching onAddStock / onDeleteStock / onScanStock.
-      // Previously the rejection was silently swallowed and the table
-      // read as if the edit landed.
+      nameTd.textContent = s.name || '(unnamed)';
       nameTd.addEventListener('click', () => runAsync(() => onStockClick && onStockClick(s)));
       tr.appendChild(nameTd);
-      // Type
+
+      // Type.
       const typeTd = doc.createElement('td');
       typeTd.className = 'muted';
       typeTd.textContent = typeLabel(s.type);
       tr.appendChild(typeTd);
-      // Dims
+
+      // Dims.
       for (const v of [s.length, s.width, s.thickness]) {
         const td = doc.createElement('td');
         td.className = 'num';
         td.textContent = safeDim(v);
         tr.appendChild(td);
       }
-      // Price
+
+      // Price.
       const priceTd = doc.createElement('td');
       priceTd.className = 'num';
       priceTd.textContent = fmtPrice(s.price);
       tr.appendChild(priceTd);
-      // Own star
+
+      // Own star.
       const ownTd = doc.createElement('td');
       ownTd.className = 'num ' + (own ? 'own-star' : 'muted');
       ownTd.textContent = own ? `★${s.onHand}` : '0';
       tr.appendChild(ownTd);
-      // Libraries
+
+      // Library pills.
       const libsTd = doc.createElement('td');
-      for (const l of (s.libraries || [])) {
-        const tag = doc.createElement('span');
-        // Own-ness is already shown by the row's ★ and green background;
-        // library tags render plain so no English-name heuristic is needed.
-        tag.className = 'tag';
-        tag.textContent = l;
-        libsTd.appendChild(tag);
+      const libs = Array.isArray(s.libraries) ? s.libraries : [];
+      if (libs.length === 0) {
+        const untag = doc.createElement('span');
+        untag.className = 'lib-pill lib-pill-untagged';
+        untag.textContent = 'untagged';
+        libsTd.appendChild(untag);
+      } else {
+        for (const l of libs) {
+          const color = libColor[String(l).normalize('NFC')] || '#8A8278';
+          const pill = doc.createElement('span');
+          pill.className = 'lib-pill';
+          pill.style.background = pillTint(color);
+          pill.style.color = color;
+          const d = doc.createElement('span');
+          d.className = 'lib-pill-dot';
+          d.style.background = color;
+          pill.appendChild(d);
+          const t = doc.createElement('span');
+          t.textContent = l;
+          pill.appendChild(t);
+          libsTd.appendChild(pill);
+        }
       }
       tr.appendChild(libsTd);
-      // Delete
+
+      // Delete.
       const delTd = doc.createElement('td');
+      delTd.className = 'col-delete';
       const delBtn = doc.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'delete-x';
@@ -346,14 +388,8 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
     }
   }
   table.appendChild(tbody);
-  tableWrap.appendChild(table);
-  main.appendChild(tableWrap);
+  tableCard.appendChild(table);
+  root.appendChild(tableCard);
 
-  // Bulk action strip removed: the buttons were permanently disabled
-  // and the per-row checkboxes had no handler, so the UI suggested a
-  // multi-select / bulk-tag feature that isn't wired. Kept out of the
-  // DOM entirely until the selection state + handlers land.
-
-  root.appendChild(main);
   return root;
 }

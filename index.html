@@ -17,7 +17,7 @@
          there first, before scanning the rest of the bar. Only shows
          on sub-pages (mystock, history). -->
     <button id="btn-back-workbench" class="topbar-back" type="button"
-            data-topbar-views="mystock history" title="Back to workbench">
+            data-topbar-views="mystock history stock-form library-form" title="Back to workbench">
       <span class="topbar-back-arrow" aria-hidden="true">←</span>
       <span>Workbench</span>
     </button>
@@ -32,6 +32,18 @@
     <span class="topbar-breadcrumb"         data-topbar-views="mystock">›</span>
     <span class="topbar-title"              data-topbar-views="mystock">My Stock</span>
     <span class="topbar-tagline"            data-topbar-views="mystock">· one list, every project</span>
+
+    <!-- Stock form crumbs: My Stock › Add/Edit stock -->
+    <span class="topbar-breadcrumb"         data-topbar-views="stock-form">›</span>
+    <a href="#" id="crumb-mystock-from-stockform" data-topbar-views="stock-form">My Stock</a>
+    <span class="topbar-breadcrumb"         data-topbar-views="stock-form">›</span>
+    <span class="topbar-title" id="crumb-stock-form-title" data-topbar-views="stock-form">Add stock</span>
+
+    <!-- Library form crumbs: My Stock › New/Edit library -->
+    <span class="topbar-breadcrumb"         data-topbar-views="library-form">›</span>
+    <a href="#" id="crumb-mystock-from-libform" data-topbar-views="library-form">My Stock</a>
+    <span class="topbar-breadcrumb"         data-topbar-views="library-form">›</span>
+    <span class="topbar-title" id="crumb-library-form-title" data-topbar-views="library-form">New library</span>
 
     <!-- History crumbs -->
     <span class="topbar-breadcrumb"         data-topbar-views="history">›</span>
@@ -234,6 +246,20 @@
          ================================================================ -->
     <section id="view-history" class="view" hidden>
       <div id="history-mount"></div>
+    </section>
+
+    <!-- ================================================================
+         STOCK FORM VIEW (new + edit)
+         ================================================================ -->
+    <section id="view-stock-form" class="view" hidden>
+      <div id="stock-form-mount"></div>
+    </section>
+
+    <!-- ================================================================
+         LIBRARY FORM VIEW (new + edit)
+         ================================================================ -->
+    <section id="view-library-form" class="view" hidden>
+      <div id="library-form-mount"></div>
     </section>
 
   </main>
