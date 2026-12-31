@@ -525,6 +525,15 @@ main.app-body {
   display: flex;
   gap: 6px;
 }
+/* Bottom footer bar of a section — prominent primary/secondary
+   action, easier to find than the small text links in the head. */
+.section-foot {
+  display: flex;
+  justify-content: center;
+  padding: 12px 4px 4px;
+}
+.section-foot .btn-primary,
+.section-foot .btn-secondary { font-size: 13px; }
 
 /* ---------- pieces + stock inline tables ---------- */
 
@@ -581,7 +590,17 @@ main.app-body {
 .inline-table .col-num { text-align: right; width: 56px; }
 .inline-table .col-qty { width: 48px; }
 .inline-table .col-name { width: auto; }
-.inline-table .col-remove { width: 24px; text-align: center; }
+/* Grain gets its own narrow, centered column so the checkbox sits in
+   the middle of the GRAIN header, with breathing room before the
+   remove column (prevents the "lo×g" visual collision from a stray
+   inline label sitting next to the red remove ×). */
+.inline-table .col-grain {
+  width: 48px;
+  text-align: center;
+  padding-right: 8px;
+}
+.inline-table td.col-grain .piece-grain { margin: 0; }
+.inline-table .col-remove { width: 28px; text-align: center; padding-left: 4px; }
 .inline-table .btn-remove {
   background: transparent;
   border: none;

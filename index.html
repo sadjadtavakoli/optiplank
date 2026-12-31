@@ -95,12 +95,15 @@
                     <th class="col-num">W</th>
                     <th class="col-num">T</th>
                     <th class="col-qty">Qty</th>
-                    <th>Grain</th>
+                    <th class="col-grain">Grain</th>
                     <th class="col-remove"></th>
                   </tr>
                 </thead>
                 <tbody id="needed-pieces-body"></tbody>
               </table>
+            </div>
+            <div class="section-foot" id="pieces-foot">
+              <button type="button" id="btn-add-piece-bottom" class="btn-primary">+ Add piece</button>
             </div>
             <div id="pieces-empty-state" class="pieces-empty" hidden>
               <div class="big-icon">⎕</div>
@@ -121,7 +124,6 @@
           <div class="section" id="stock-inline-section" data-mobile-segment="stock">
             <div class="section-head">
               <div class="section-title">Stock for this project</div>
-              <a href="#" id="btn-manage-all-stock">Manage all stock →</a>
             </div>
             <div class="muted" style="font-size:12px">Filter your global stock list. Libraries are saved filters — toggle to include.</div>
             <div class="lib-filter-row" id="stock-inline-chips"></div>
@@ -138,6 +140,9 @@
                 </thead>
                 <tbody id="stock-inline-body"></tbody>
               </table>
+            </div>
+            <div class="section-foot" id="stock-inline-foot">
+              <button type="button" id="btn-manage-all-stock" class="btn-secondary">Manage all stock →</button>
             </div>
           </div>
 

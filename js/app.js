@@ -278,11 +278,19 @@ function updatePiecesEmptyState() {
 
 piecesBody.addEventListener('pieces-changed', updatePiecesEmptyState);
 
-$('btn-add-piece').addEventListener('click', (ev) => {
-  ev.preventDefault();
+function addPieceAndFocus(ev) {
+  if (ev) ev.preventDefault();
   addPieceRow(piecesBody);
-});
-$('btn-add-piece-empty').addEventListener('click', () => addPieceRow(piecesBody));
+  // Focus the new row's name input so the user can start typing right
+  // away. The last tr is the one we just added.
+  const rows = piecesBody.querySelectorAll('tr');
+  const lastRow = rows[rows.length - 1];
+  const nameInput = lastRow && lastRow.querySelector('.piece-name');
+  if (nameInput) nameInput.focus();
+}
+$('btn-add-piece').addEventListener('click', addPieceAndFocus);
+$('btn-add-piece-empty').addEventListener('click', addPieceAndFocus);
+$('btn-add-piece-bottom').addEventListener('click', addPieceAndFocus);
 function openPasteDialog() {
   const text = prompt('Paste tab-separated data:\nName\\tLength\\tWidth\\tThickness\\tQty\\tCanGlue\\tGrain');
   if (!text) return;

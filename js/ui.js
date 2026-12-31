@@ -51,26 +51,18 @@ export function buildPieceRow(doc, piece = {}) {
   tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-width',     value: piece.width,     step: 0.125, min: 0 }), 'col-num'));
   tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-thickness', value: piece.thickness, step: 0.125, min: 0 }), 'col-num'));
   tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-qty',       value: piece.quantity ?? 1, step: 1, min: 1 }),  'col-qty'));
-  // Grain cell: two checkboxes with inline labels. The glue checkbox is
-  // kept so readPiecesFromTable can still find it, but it rides along in
-  // the grain cell so the inline table stays compact.
+  // Grain cell: a single checkbox. The GRAIN column header already
+  // names it; an extra inline 'long' label sat next to the red × from
+  // the remove column and read as "loXg" when the two cells butted up.
   const grainTd = doc.createElement('td');
-  const grainLabel = doc.createElement('label');
-  grainLabel.setAttribute('class', 'grain-cell');
-  grainLabel.style.display = 'flex';
-  grainLabel.style.gap = '4px';
-  grainLabel.style.alignItems = 'center';
-  const grainCb = input(doc, { type: 'checkbox', className: 'piece-grain', checked: piece.grainSensitive, title: 'Grain-sensitive' });
-  const grainText = doc.createElement('span');
-  grainText.textContent = 'long';
-  grainText.style.fontSize = '11px';
-  grainText.style.color = piece.grainSensitive ? '#B5651D' : '#6B6358';
-  grainLabel.appendChild(grainCb);
-  grainLabel.appendChild(grainText);
-  grainCb.addEventListener('change', () => {
-    grainText.style.color = grainCb.checked ? '#B5651D' : '#6B6358';
+  grainTd.className = 'col-grain';
+  const grainCb = input(doc, {
+    type: 'checkbox',
+    className: 'piece-grain',
+    checked: piece.grainSensitive,
+    title: 'Grain-sensitive (lock L as the along-grain side)',
   });
-  grainTd.appendChild(grainLabel);
+  grainTd.appendChild(grainCb);
   // Hidden canGlueWidth is still read by the optimizer path; default true.
   const glueCb = input(doc, { type: 'checkbox', className: 'piece-glue', checked: piece.canGlueWidth ?? true });
   glueCb.setAttribute('hidden', '');
