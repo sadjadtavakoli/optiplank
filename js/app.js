@@ -178,8 +178,19 @@ async function handleAuthStateChanged(user) {
       return;
     }
   } else {
-    await storage.setSecondary(null);
-    if (myCall !== authSeq) return;
+    try {
+      await storage.setSecondary(null);
+      if (myCall !== authSeq) return;
+    } catch (err) {
+      // Sign-out mirror detach failed (perms, transient). Without
+      // this guard the rejection bubbles out and lastAuthUid stays
+      // at the previous uid — then the next sign-in computes
+      // principalChanged against the stale uid and may skip the
+      // Stage-2 cleanup for a real principal change. Log, continue
+      // anyway: the user asked to sign out, their local-only session
+      // is still usable.
+      console.error('setSecondary(null) on sign-out failed:', err);
+    }
   }
 
   // Commit the principal transition only once the swap succeeded.
@@ -429,7 +440,19 @@ scanFile.addEventListener('change', async () => {
     // re-render it too so the just-scanned row appears in the table in
     // front of them. Otherwise the scan looks lost.
     if (body.getAttribute('data-view') === 'mystock') renderMyStock();
-    scanStatus.textContent = 'Done! Saved to My Stock.';
+    // Scans from My Stock save with scanLibs = [] (no library tag).
+    // If the user has chip filters active in My Stock, the new row is
+    // hidden by their own filter and a plain "Done! Saved to My
+    // Stock." toast would read as if nothing happened. Call out the
+    // visibility gap so the user knows to clear chips if they want to
+    // see it.
+    const mystockFilterActive =
+      body.getAttribute('data-view') === 'mystock' &&
+      mystockState.selected.length > 0 &&
+      (!Array.isArray(scanLibs) || scanLibs.length === 0);
+    scanStatus.textContent = mystockFilterActive
+      ? 'Done! Saved to My Stock. Clear filters to see the new row (no tags).'
+      : 'Done! Saved to My Stock.';
     scanStatus.className = 'success';
   } finally {
     // Only clear per-scan state for THIS scan's invocation. A newer
@@ -497,11 +520,13 @@ async function openProject(name) {
     alert(`"${name}" is no longer available — it may have been deleted elsewhere.`);
     return;
   }
-  // Suspend autosave while we rebuild piecesBody. addPieceRow dispatches
-  // pieces-changed per row, which would otherwise schedule a 500 ms
-  // debounced write of the just-loaded project back to storage, AND
-  // overwrite the 'auto-saved' label with 'auto-saved just now' for
-  // content that didn't actually change.
+  // Suspend autosave while we rebuild piecesBody AND while
+  // reloadStockPool runs. addPieceRow dispatches 'pieces-changed' per
+  // row, and reloadStockPool's prune step can mutate activeLibraries
+  // and call autosaveSoon — neither should schedule a debounced write
+  // (or fire stampAutosave for "auto-saved just now") when the user
+  // didn't actually edit anything. Keeping the flag through both
+  // means autosaveSoon short-circuits for the whole load.
   isLoadingProject = true;
   try {
     piecesBody.innerHTML = '';
@@ -509,23 +534,35 @@ async function openProject(name) {
     // record, partial Firestore read, hand-edited import) doesn't throw
     // and leave switcherState half-updated below.
     for (const p of (project.pieces || [])) addPieceRow(piecesBody, p);
+    switcherState.current = name;
+    switcherState.open = false;
+    switcherState.search = '';
+    switcherState.highlighted = 0;
+    // Restore activeLibraries (used for library-chip filter state).
+    activeLibraries = Array.isArray(project.activeLibraries) ? [...project.activeLibraries] : [];
+    historyState.activeIndex = 0; // land on the newest entry in the new project
+    // Reload the stock pool so reloadStockPool's prune step can drop any
+    // name from activeLibraries that is no longer a live library (another
+    // tab or device may have deleted it since this project was saved).
+    try { await reloadStockPool(); } catch (e) { console.warn('reloadStockPool on openProject failed:', e); }
   } finally {
     isLoadingProject = false;
   }
-  switcherState.current = name;
-  switcherState.open = false;
-  switcherState.search = '';
-  switcherState.highlighted = 0;
-  // Restore activeLibraries (used for library-chip filter state).
-  activeLibraries = Array.isArray(project.activeLibraries) ? [...project.activeLibraries] : [];
-  historyState.activeIndex = 0; // land on the newest entry in the new project
-  // Reload the stock pool so reloadStockPool's prune step can drop any
-  // name from activeLibraries that is no longer a live library (another
-  // tab or device may have deleted it since this project was saved).
-  // Without this, the chip stays visibly ticked and Calculate alerts
-  // "No stock in the selected libraries" with no chip for the user to
-  // clear.
-  try { await reloadStockPool(); } catch (e) { console.warn('reloadStockPool on openProject failed:', e); }
+  // If the prune actually dropped a ghost library, persist the fix
+  // directly (silently, no stamp) so the saved record catches up to
+  // the in-memory state. Without this the autosave was gated above
+  // and the fix would sit only in memory until the next real edit.
+  const projectLibs = Array.isArray(project.activeLibraries) ? project.activeLibraries : [];
+  if (projectLibs.length !== activeLibraries.length ||
+      projectLibs.some((n, i) => n !== activeLibraries[i])) {
+    try {
+      await withProjectLock(name, async () => {
+        const existing = await storage.loadProject(name);
+        if (!existing) return;
+        await storage.saveProject(name, { ...existing, activeLibraries: [...activeLibraries] });
+      });
+    } catch (e) { console.warn('post-prune save failed:', e); }
+  }
   // Final supersession check — a newer openProject / onNew / onDelete
   // that fired while reloadStockPool was in flight already updated
   // switcherState.current + piecesBody. Without this guard the older
@@ -986,11 +1023,10 @@ function renderMyStock() {
       const thickness = parseFloat(thicknessRaw);
       const price = parseFloat(priceRaw);
       // On-hand is a count, not a measurement — createStockItem rejects
-      // non-integers with 'onHand must be a non-negative integer'.
-      // parseInt + Number.isInteger catches '2.5' etc. before the
-      // model-layer throw, so the user sees an alert instead of a
-      // silent unhandled rejection.
-      const onHand = parseInt(onHandRaw, 10);
+      // non-integers. parseFloat (not parseInt, which silently
+      // truncates '2.5' to 2) so Number.isInteger('2.5') below actually
+      // trips with the user-visible alert.
+      const onHand = parseFloat(onHandRaw);
       if ([length, width, thickness, price].some(v => Number.isNaN(v)) || !Number.isInteger(onHand) || onHand < 0) {
         alert('Dimensions and price must be numeric; on-hand must be a non-negative whole number.');
         return;

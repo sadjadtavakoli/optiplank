@@ -387,7 +387,16 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
     for (const b of current.boards) {
       const stock = b && b.stock;
       if (!stock) continue;
-      const key = stock.id || stock.name || JSON.stringify([stock.name, stock.length, stock.width, stock.thickness, stock.price]);
+      // Include own/bought in the dedupe key: expandStocksWithOnHand
+      // mints owned variants that share stock.id with the bought
+      // variant, so a key based on id alone would collapse 1 free
+      // board + 2 bought boards into a single bucket; the first-seen
+      // isOwned flag then paints every line as free or every line as
+      // paid. Keep them in separate rows so the itemization matches
+      // the hero cost.
+      const ownFlag = isFreeStock(stock) ? 'own' : 'buy';
+      const idPart = stock.id || stock.name || JSON.stringify([stock.name, stock.length, stock.width, stock.thickness, stock.price]);
+      const key = `${idPart}::${ownFlag}`;
       const prev = bucket.get(key);
       if (prev) prev.quantity += 1;
       else bucket.set(key, { stock, quantity: 1 });
