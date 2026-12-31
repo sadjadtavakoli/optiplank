@@ -115,14 +115,10 @@ export function renderStockForm(mount, {
     }
   }
 
-  // ---- layout
+  // ---- layout. No in-page h1: the topbar breadcrumb already carries
+  // the title ("My Stock › Edit stock"), repeating it below the bar
+  // looked misaligned at wider viewports. The card is the hero.
   const root = el('div', { className: 'form-page' });
-  const headRow = el('div', { className: 'form-page-head' });
-  headRow.appendChild(el('h1', { className: 'form-page-title', text: isEdit ? 'Edit stock' : 'Add stock' }));
-  const headHint = el('div', { className: 'form-page-hint', text: isEdit ? initial.name || '' : 'One new row in your global stock list.' });
-  headRow.appendChild(headHint);
-  root.appendChild(headRow);
-
   const card = el('div', { className: 'form-card' });
 
   card.appendChild(field('Name', nameIn, 'What you call this stock in the picker.'));

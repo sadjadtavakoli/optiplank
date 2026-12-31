@@ -1608,6 +1608,25 @@ main.app-body {
 .mystock-table-card .mystock-table tr.own-row td { background: var(--green-bg); }
 .mystock-table-card .mystock-table tr.own-row:hover td { background: #e8efdd; }
 .mystock-table-card .col-delete { text-align: center; width: 36px; }
+/* Actions column: ✎ edit + × delete, sitting together at the row's
+   right edge. Edit is muted so the red × stays the visual accent. */
+.mystock-table-card .col-actions {
+  text-align: right;
+  width: 68px;
+  white-space: nowrap;
+  padding-right: 10px;
+}
+.mystock-table .row-edit {
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  font-size: 14px;
+  padding: 2px 4px;
+  cursor: pointer;
+  margin-right: 2px;
+  border-radius: 4px;
+}
+.mystock-table .row-edit:hover { color: var(--rust); background: var(--panel); }
 .mystock-empty { text-align: center; padding: 28px !important; color: var(--muted-2) !important; }
 
 .lib-pill {
@@ -1742,6 +1761,56 @@ main.app-body {
 }
 .form-foot-spacer { flex: 1; }
 .form-foot .btn-primary, .form-foot .btn-secondary, .form-foot .btn-danger { font-size: 14px; padding: 8px 18px; }
+
+/* Form inputs: box-sizing keeps a 4-column grid predictable when the
+   viewport widens. Without this, number-input spinners can nudge
+   the rightmost column past the card edge. */
+.form-input { box-sizing: border-box; width: 100%; }
+
+/* ---------- library-form stocks picker ---------- */
+
+.form-stocks {
+  border: 1px solid var(--border);
+  background: var(--paper);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.form-stocks-search { background: var(--card); }
+.form-stocks-count { font-size: 12px; color: var(--muted); }
+.form-stocks-list {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-top: 1px solid var(--border-light);
+  padding-top: 6px;
+}
+.form-stocks-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ink);
+}
+.form-stocks-row:hover { background: var(--panel); }
+.form-stocks-row-on { background: #f3eadf; }
+.form-stocks-row-on:hover { background: #ecdfcf; }
+.form-stocks-row input[type="checkbox"] {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ink);
+}
+.form-stocks-name { flex: 1; }
+.form-stocks-dims { font-size: 12px; font-variant-numeric: tabular-nums; }
+.form-stocks-empty { padding: 10px 4px; font-size: 13px; }
 
 /* ---------- mobile ---------- */
 

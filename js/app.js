@@ -1092,8 +1092,21 @@ function openLibraryForm(library) {
   showView('library-form');
   renderLibraryForm(libraryFormMount, {
     library: editingLibrary,
-    onSave: async (lib) => {
+    allStocks: stockPool.stocks,
+    onSave: async ({ library: lib, memberStockIds }) => {
       await storage.saveLibrary(lib);
+      // Reconcile stock.libraries[]: add lib.name to any ticked stock
+      // that doesn't already carry it, remove it from any that was
+      // untocked. Only write the stocks that actually change.
+      const want = new Set(memberStockIds || []);
+      for (const s of stockPool.stocks) {
+        const libs = Array.isArray(s.libraries) ? s.libraries : [];
+        const has = libs.includes(lib.name);
+        const should = want.has(s.id);
+        if (has === should) continue;
+        const next = should ? [...libs, lib.name] : libs.filter(n => n !== lib.name);
+        await storage.saveStock({ ...s, libraries: next });
+      }
       await reloadStockPool();
       renderInlineStock();
       editingLibrary = null;

@@ -372,17 +372,25 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
       }
       tr.appendChild(libsTd);
 
-      // Delete.
-      const delTd = doc.createElement('td');
-      delTd.className = 'col-delete';
+      // Actions: edit + delete.
+      const actTd = doc.createElement('td');
+      actTd.className = 'col-actions';
+      const editBtn = doc.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'row-edit';
+      editBtn.title = 'Edit';
+      editBtn.setAttribute('aria-label', `Edit ${s.name || 'stock'}`);
+      editBtn.textContent = '✎';
+      editBtn.addEventListener('click', () => runAsync(() => onStockClick && onStockClick(s)));
+      actTd.appendChild(editBtn);
       const delBtn = doc.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'delete-x';
       delBtn.title = 'Delete';
       delBtn.textContent = '×';
       delBtn.addEventListener('click', () => runAsync(() => onDeleteStock && onDeleteStock(s)));
-      delTd.appendChild(delBtn);
-      tr.appendChild(delTd);
+      actTd.appendChild(delBtn);
+      tr.appendChild(actTd);
 
       tbody.appendChild(tr);
     }
