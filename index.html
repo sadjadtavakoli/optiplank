@@ -12,6 +12,15 @@
        Top bar — three variants keyed by data-topbar-views; JS toggles.
        ==================================================================== -->
   <header class="topbar" id="topbar">
+    <!-- Sub-page back: a leading, icon-prefixed button sitting next to
+         the wordmark. Standard place for a "back" action — eye lands
+         there first, before scanning the rest of the bar. Only shows
+         on sub-pages (mystock, history). -->
+    <button id="btn-back-workbench" class="topbar-back" type="button"
+            data-topbar-views="mystock history" title="Back to workbench">
+      <span class="topbar-back-arrow" aria-hidden="true">←</span>
+      <span>Workbench</span>
+    </button>
     <a href="#" id="wordmark" class="wordmark" title="Go to workbench">OptiPlank</a>
 
     <!-- Workbench crumbs -->
@@ -36,8 +45,6 @@
       <button id="btn-import"           class="btn-secondary" type="button" data-topbar-views="workbench mystock">Import</button>
       <input type="file" id="import-file" accept=".json" hidden>
       <button id="btn-export"           class="btn-secondary" type="button" data-topbar-views="workbench mystock history">Export</button>
-
-      <button id="btn-back-workbench"   class="btn-primary"   type="button" data-topbar-views="mystock history">Back to workbench</button>
 
       <!-- Auth -->
       <!-- No data-topbar-views: visibility is owned by the auth state
