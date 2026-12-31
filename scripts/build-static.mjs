@@ -11,4 +11,9 @@ mkdirSync(output, { recursive: true });
 for (const asset of ['index.html', 'css', 'js']) {
   cpSync(join(root, asset), join(output, asset), { recursive: true });
 }
+// Also publish design mockups to /mockups on the worker so they can
+// be previewed in a real browser. They're static HTML with no JS
+// and no user data; the noindex header below keeps them out of
+// search results. Remove this block once the design is final.
+cpSync(join(root, 'docs', 'mockups'), join(output, 'mockups'), { recursive: true });
 writeFileSync(join(output, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n');
