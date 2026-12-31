@@ -139,10 +139,16 @@ export function renderHistoryPanel(doc, state, handlers = {}) {
     hiEl.textContent = fmtMoney(max);
     // Trend delta: current cost vs the oldest. Using max would make this
     // non-negative by construction and silently hide a rising trend.
-    const delta = costs[costs.length - 1] - costs[0];
+    const rawDelta = costs[costs.length - 1] - costs[0];
+    const delta = Math.abs(rawDelta) < 0.005 ? 0 : rawDelta;
     const mid = doc.createElement('span');
-    mid.className = 'num ' + (delta <= 0 ? 'saved' : 'up');
-    mid.textContent = `${delta <= 0 ? '↓' : '↑'} ${fmtMoney(Math.abs(delta))} ${delta <= 0 ? 'saved' : 'added'}`;
+    if (delta === 0) {
+      mid.className = 'num flat';
+      mid.textContent = '→ no change';
+    } else {
+      mid.className = 'num ' + (delta < 0 ? 'saved' : 'up');
+      mid.textContent = `${delta < 0 ? '↓' : '↑'} ${fmtMoney(Math.abs(delta))} ${delta < 0 ? 'saved' : 'added'}`;
+    }
     const loEl = doc.createElement('span');
     loEl.className = 'num';
     loEl.textContent = fmtMoney(min);

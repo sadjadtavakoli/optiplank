@@ -93,10 +93,11 @@ export function renderMyStockPanel(doc, view, handlers = {}) {
   // doesn't shrink when the user ticks a chip. The 'Showing N match
   // current filters' status line below still uses view.stocks.length.
   const totalStocks = typeof view.totalCount === 'number' ? view.totalCount : view.stocks.length;
-  const matchCount = (function () {
-    // match count is the visible-in-table stocks (already filtered by view).
-    return totalStocks;
-  })();
+  // match count is the visible-in-table stocks (already filtered by view).
+  // Previously assigned totalStocks, which is the pool total — that
+  // made the status line report the unfiltered count under a 'Showing
+  // N match current filters' label.
+  const matchCount = view.stocks.length;
   const status = doc.createElement('div');
   status.className = 'mystock-rail-head-status';
   const statusLead = doc.createElement('span');

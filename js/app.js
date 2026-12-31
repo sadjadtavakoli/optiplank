@@ -148,12 +148,14 @@ async function handleAuthStateChanged(user) {
     if (myCall !== authSeq) return;
   }
 
-  // Capture has-ever-signed-in BEFORE this transition marks it, so
-  // the seed decision below reflects the browser state at entry: a
-  // brand-new user signing in for the first time still needs the
-  // Home Depot presets.
-  let hasEverSignedIn = false;
-  try { hasEverSignedIn = localStorage.getItem('optiplank:has-ever-signed-in') === '1'; } catch {}
+  // Capture the seed gate value BEFORE this transition marks it.
+  // Scope per-uid for signed-in users (so Bob signing into the same
+  // browser after Alice doesn't skip his seed), fall back to a
+  // per-browser flag when signed out. Previously the flag was
+  // single-key and gated out every secondary user on the same device.
+  const seedKey = user ? `optiplank:seeded:${user.uid}` : 'optiplank:seeded:anon';
+  let hasSeededForThisPrincipal = false;
+  try { hasSeededForThisPrincipal = localStorage.getItem(seedKey) === '1'; } catch {}
 
   // Storage swap FIRST, state cleanup AFTER. If the swap fails, we
   // bail with lastAuthUid rolled back and Alice's UI intact.
@@ -227,16 +229,21 @@ async function handleAuthStateChanged(user) {
   // user whose cloud has stocks (pulled into local by syncBidirectional)
   // is a no-op here. We call it regardless of `user` so case (b) is
   // not skipped.
-  if (!hasEverSignedIn) await maybeSeedPresets();
-  // Only now record that this browser has seen auth settle with a
-  // signed-in user AND has actual stock data. If the first seed
-  // attempt failed on a flaky connection (0/16 saves succeeded),
-  // setting the flag here would permanently lock the user out of
-  // ever getting presets — the later sign-out/retry would hit the
-  // '!hasEverSignedIn' gate and skip. Gating on stockPool.stocks
-  // means a failed seed retries on the next transition.
-  if (user && stockPool.stocks.length > 0) {
-    try { localStorage.setItem('optiplank:has-ever-signed-in', '1'); } catch {}
+  // Guarded: maybeSeedPresets calls reloadStockPool internally; a
+  // transient Firestore read failure there would otherwise reject
+  // the whole auth handler before the final renderInlineStock /
+  // loadConstraints block runs.
+  if (!hasSeededForThisPrincipal) {
+    try { await maybeSeedPresets(); }
+    catch (e) { console.warn('maybeSeedPresets failed:', e); }
+  }
+  // Only mark this principal as seeded when the pool actually has
+  // stock after the attempt. A failed seed (offline, perms) leaves
+  // the flag unset so the next transition retries. The key is
+  // per-uid so each user on a shared browser is evaluated on their
+  // own merits.
+  if (stockPool.stocks.length > 0) {
+    try { localStorage.setItem(seedKey, '1'); } catch {}
   }
   renderInlineStock();
   const savedConstraints = await storage.loadConstraints();
@@ -886,9 +893,12 @@ function renderInlineStock() {
       autosaveProject().catch(() => {});
     },
   });
-  renderStockInlineTable(stockInlineBody, view.stocks, stockPool.libraries, {
-    onPick: () => {}, // no-op; My Stock is where editing happens
-  });
+  // No onPick: the workbench's left-pane stock table is read-only
+  // (editing lives in My Stock). renderStockInlineTable only attaches
+  // the row click + cursor:pointer when an onPick function is passed,
+  // so omitting it here leaves rows static instead of advertising
+  // interactivity that goes nowhere.
+  renderStockInlineTable(stockInlineBody, view.stocks, stockPool.libraries, {});
   renderStockInlineMeta(stockInlineMeta, {
     visibleCount: view.stocks.length,
     totalCount: stockPool.stocks.length,
@@ -1057,7 +1067,11 @@ async function renderHistoryView() {
   const name = switcherState.current;
   const project = name ? await storage.loadProject(name) : null;
   const history = (project && Array.isArray(project.history)) ? project.history : [];
-  historyState.activeIndex = Math.min(historyState.activeIndex, Math.max(0, history.length - 1));
+  // renderHistoryPanel drops entries with non-finite cost once at the
+  // top; clamp activeIndex against the same filtered length so the
+  // rail highlight and the detail pane agree on which entry is active.
+  const visibleLen = history.filter(e => e && typeof e.cost === 'number' && Number.isFinite(e.cost)).length;
+  historyState.activeIndex = Math.min(historyState.activeIndex, Math.max(0, visibleLen - 1));
 
   const node = renderHistoryPanel(document, {
     history,
@@ -1428,9 +1442,10 @@ async function maybeSeedPresets() {
   // Only mark the session as "seeded" when at least one preset
   // actually landed. If every save failed (offline, Firestore perms,
   // quota) we leave presetsSeeded=false so the next call can retry;
-  // the gate that suppresses re-seed between boots lives in
-  // handleAuthStateChanged, but has-ever-signed-in is only set when
-  // the stock pool actually has rows after this call (see below).
+  // the per-boot gate that suppresses re-seed lives in
+  // handleAuthStateChanged via the per-uid optiplank:seeded:<uid>
+  // localStorage flag, which is only set when the stock pool has
+  // rows after this call.
   if (seedFailures < seed.length) {
     presetsSeeded = true;
   } else {

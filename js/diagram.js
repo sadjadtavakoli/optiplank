@@ -121,8 +121,16 @@ function computeUtilization(board) {
 function wordInitials(name) {
   if (!name) return '';
   const words = String(name).trim().split(/\s+/);
-  if (words.length >= 2) return words.map(w => w[0]).join('').slice(0, 3).toUpperCase();
-  return name.slice(0, 2).toUpperCase();
+  // Iterate words by codepoint for the multi-word case too so a
+  // Persian / emoji-leading word contributes a whole grapheme, not
+  // half of a surrogate pair.
+  if (words.length >= 2) {
+    return words.map(w => [...w][0] || '').join('').slice(0, 3).toUpperCase();
+  }
+  // Single-word: take first 2 codepoints (not UTF-16 code units) so a
+  // leading surrogate-pair emoji or multi-byte CJK char isn't sliced
+  // down the middle.
+  return [...String(name)].slice(0, 2).join('').toUpperCase();
 }
 
 export function renderBoardStrips(container, boards, activeLibraries) {
