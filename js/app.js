@@ -971,6 +971,9 @@ $('btn-nav-mystock').addEventListener('click', (ev) => { ev.preventDefault(); op
 $('btn-nav-history').addEventListener('click', (ev) => { ev.preventDefault(); openHistory(); });
 $('btn-manage-all-stock').addEventListener('click', (ev) => { ev.preventDefault(); openMyStock(); });
 $('btn-back-workbench').addEventListener('click', () => showView('workbench'));
+// Clicking the OptiPlank wordmark anywhere takes the user back to the
+// workbench — standard behaviour for a brand mark in the top bar.
+$('wordmark').addEventListener('click', (ev) => { ev.preventDefault(); showView('workbench'); });
 // The History view's top-bar breadcrumb reads "<project> › History".
 // Clicking the project crumb should take the user back to the workbench,
 // not follow the placeholder href="#" which would jump the page.

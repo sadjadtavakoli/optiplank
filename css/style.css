@@ -266,7 +266,10 @@ input[type="checkbox"] { accent-color: var(--rust); }
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
 }
+.wordmark:hover { color: var(--rust); }
 
 .topbar-divider {
   width: 1px;
@@ -1156,7 +1159,11 @@ main.app-body {
 
 /* The CW15 stock-panel test attributes still ride on this view. */
 .stock-panel-row { display: none; }
-.stock-panel { display: contents; }
+/* `.stock-panel` is a marker class only (useful for host targeting);
+   the layout is driven by `.mystock` on the same element, so this
+   class must not change display. A previous `display: contents` here
+   was overriding the .mystock grid, which made the rail and main
+   content stack full-width with no page margin. */
 
 /* ---------- history view ---------- */
 
