@@ -80,35 +80,26 @@ function createItemTypes(pieces, availableStock, constraints) {
   const stripKeyToIdx = new Map();
   const piecesMeta = [];
 
-  function findOrAddStripType(width, length, thickness, label, isStripCandidate, displayRotated = false) {
-    const key = `${width.toFixed(4)}|${length.toFixed(4)}|${thickness.toFixed(4)}`;
+  // `part` is the piece's own size when it is cut in one go. A glue strip has
+  // none: it always keeps the cut margin (see sizeOnBoard).
+  function findOrAddStripType(width, length, thickness, label, part, displayRotated = false) {
+    const key = `${part ? 'part' : 'strip'}|${width.toFixed(4)}|${length.toFixed(4)}|${thickness.toFixed(4)}`;
     if (stripKeyToIdx.has(key)) {
       const existing = stripTypes[stripKeyToIdx.get(key)];
-      // Upgrade display hints when reused: strip beats direct, rotated beats
-      // normal — so the diagram shows the most informative label.
-      if (isStripCandidate) existing.isStripCandidate = true;
       if (displayRotated) existing.displayRotated = true;
       return stripKeyToIdx.get(key);
     }
     const idx = stripTypes.length;
     stripTypes.push({
-      name: label, width, length, thickness,
-      cutLength: length - kerfWidth, // the wood itself; `length` adds the saw cut after it
-      isStripCandidate, displayRotated, demand: 0,
+      name: label, width, length, thickness, part,
+      displayRotated, demand: 0,
       // Preserved for packer / diagram shape compatibility:
-      typeIdx: idx, piece: null, isStrip: isStripCandidate, stripCount: 0,
+      typeIdx: idx, piece: null, isStrip: !part, stripCount: 0,
     });
     stripKeyToIdx.set(key, idx);
     return idx;
   }
 
-  function maxStockWidthFor(t) {
-    let m = 0;
-    for (const s of availableStock) {
-      if (sameThickness(s.thickness, t) && s.width > m) m = s.width;
-    }
-    return m;
-  }
   function stockStripWidthsFor(t) {
     const set = new Set();
     for (const s of availableStock) {
@@ -122,12 +113,11 @@ function createItemTypes(pieces, availableStock, constraints) {
     const pieceKey = `pc${pIdx}`;
     const pw = piece.width + cutMargin;
     const pl = piece.length + cutMargin + kerfWidth;
-    const maxW = maxStockWidthFor(piece.thickness);
     const plans = [];
 
     // Plan: direct-normal
-    if (fits(pw, maxW)) {
-      const tIdx = findOrAddStripType(pw, pl, piece.thickness, piece.name, false);
+    {
+      const tIdx = findOrAddStripType(pw, pl, piece.thickness, piece.name, { width: piece.width, length: piece.length });
       stripTypes[tIdx].piece = stripTypes[tIdx].piece || piece;
       plans.push({
         planKey: `${pieceKey}__direct`,
@@ -140,9 +130,8 @@ function createItemTypes(pieces, availableStock, constraints) {
     // Plan: direct-rotated (non-grain only, and only when rotated form differs)
     const rw = piece.length + cutMargin;
     const rl = piece.width + cutMargin + kerfWidth;
-    const rotatedDifferent = !sameDim(pw, rw) || !sameDim(pl, rl);
-    if (!piece.grainSensitive && rotatedDifferent && fits(rw, maxW)) {
-      const tIdx = findOrAddStripType(rw, rl, piece.thickness, piece.name, false, true);
+    if (!piece.grainSensitive && !sameDim(piece.width, piece.length)) {
+      const tIdx = findOrAddStripType(rw, rl, piece.thickness, piece.name, { width: piece.length, length: piece.width }, true);
       stripTypes[tIdx].piece = stripTypes[tIdx].piece || piece;
       plans.push({
         planKey: `${pieceKey}__rotated`,
@@ -161,7 +150,7 @@ function createItemTypes(pieces, availableStock, constraints) {
         const stripConsumption = new Map();
         const stripWidths = [];
         for (const { width, count } of r.selection) {
-          const tIdx = findOrAddStripType(width, pl, piece.thickness, piece.name + '_strip', true);
+          const tIdx = findOrAddStripType(width, pl, piece.thickness, piece.name + '_strip', null);
           stripTypes[tIdx].piece = stripTypes[tIdx].piece || piece;
           stripTypes[tIdx].stripCount = Math.max(stripTypes[tIdx].stripCount, r.totalStrips);
           stripConsumption.set(tIdx, (stripConsumption.get(tIdx) || 0) + count);
@@ -199,6 +188,16 @@ function createItemTypes(pieces, availableStock, constraints) {
 // PHASE 2: Generate patterns
 // ──────────────────────────────────────────────
 
+// What a type measures when cut from this board. A part as wide or as long as
+// the board itself needs no cut margin in that dimension.
+function sizeOnBoard(type, stock, kerfWidth) {
+  const { part } = type;
+  return {
+    width: part && sameDim(part.width, stock.width) ? stock.width : type.width,
+    length: part && sameDim(part.length, stock.length) ? stock.length + kerfWidth : type.length,
+  };
+}
+
 /**
  * A pattern describes what one board produces: { typeIndex → count }
  * Pattern generation tries to maximize items per board.
@@ -215,10 +214,12 @@ function generatePatterns(stockItem, itemTypes, constraints) {
 
   // Filter compatible types
   const compatible = itemTypes
-    .map((t, idx) => ({ ...t, typeIdx: idx }))
+    .map(t => ({ ...t, ...sizeOnBoard(t, stockItem, kerfWidth) }))
     .filter(t => sameThickness(t.thickness, stockItem.thickness) &&
                  fits(t.width, boardW) &&
-                 fits(t.length, boardL));
+                 fits(t.length, boardL))
+    // Same size: whole parts before glue strips, which are often optional.
+    .sort((a, b) => a.isStrip - b.isStrip);
 
   if (compatible.length === 0) return patterns;
 
@@ -226,6 +227,14 @@ function generatePatterns(stockItem, itemTypes, constraints) {
   const widthSet = new Set([boardW]);
   for (const t of compatible) widthSet.add(t.width);
   const colWidths = [...widthSet].sort((a, b) => a - b);
+
+  // `length` adds the saw cut after the piece; `cutLength` is the wood itself.
+  function layoutItem(t) {
+    return {
+      typeIdx: t.typeIdx, width: t.width, length: t.length, cutLength: t.length - kerfWidth,
+      name: t.piece.name, isStrip: t.isStrip, stripCount: t.stripCount,
+    };
+  }
 
   function addPattern(typeCounts, columns) {
     const entries = [...typeCounts.entries()].filter(([, c]) => c > 0);
@@ -262,7 +271,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
         while (fits(t.length, col.remaining) && (counts.get(t.typeIdx) || 0) < t.demand) {
           col.remaining -= t.length;
           counts.set(t.typeIdx, (counts.get(t.typeIdx) || 0) + 1);
-          col.items.push({ typeIdx: t.typeIdx, width: t.width, length: t.length, name: t.piece.name, isStrip: t.isStrip, stripCount: t.stripCount });
+          col.items.push(layoutItem(t));
         }
       }
     }
@@ -333,7 +342,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
       if (remainLen < 1) {
         const tc = new Map([[wideType.typeIdx, count]]);
         const wideCol = { width: boardW, items: [] };
-        for (let c = 0; c < count; c++) wideCol.items.push({ typeIdx: wideType.typeIdx, width: wideType.width, length: wideType.length, name: wideType.name });
+        for (let c = 0; c < count; c++) wideCol.items.push(layoutItem(wideType));
         addPattern(tc, [wideCol]);
         continue;
       }
@@ -341,7 +350,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
       // Build a "crosscut column" for the wide items (full board width)
       function makeWideCol() {
         const col = { width: boardW, items: [] };
-        for (let c = 0; c < count; c++) col.items.push({ typeIdx: wideType.typeIdx, width: wideType.width, length: wideType.length, name: wideType.piece.name, isStrip: wideType.isStrip, stripCount: wideType.stripCount });
+        for (let c = 0; c < count; c++) col.items.push(layoutItem(wideType));
         return col;
       }
 
@@ -395,7 +404,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
         while (fits(t.length, col.remaining) && (tc.get(t.typeIdx) || 0) < t.demand) {
           col.remaining -= t.length;
           tc.set(t.typeIdx, (tc.get(t.typeIdx) || 0) + 1);
-          col.items.push({ typeIdx: t.typeIdx, width: t.width, length: t.length, name: t.piece.name, isStrip: t.isStrip, stripCount: t.stripCount });
+          col.items.push(layoutItem(t));
         }
       }
       addPattern(tc, cols);
@@ -431,8 +440,8 @@ function solveILP(itemTypes, allPatterns, piecesMeta) {
     const pat = allPatterns[i];
     const boardArea = pat.stock.length * pat.stock.width;
     let usedArea = 0;
-    for (const [ti, count] of pat.typeCounts) {
-      usedArea += itemTypes[ti].width * itemTypes[ti].cutLength * count;
+    for (const col of pat.layout) {
+      for (const it of col.items) usedArea += it.width * it.cutLength;
     }
     const wastePenalty = boardArea > 0 ? ((boardArea - usedArea) / boardArea) * 0.0001 : 0;
 
@@ -517,14 +526,14 @@ function formatSolution(solution, itemTypes, piecesMeta, expandedPieces, strateg
     else purchaseMap.set(key, { stock: pat.stock, quantity: 1 });
 
     const boardEntry = { stock: pat.stock, pieces: [], layout: pat.layout || [] };
-    for (const [ti, count] of pat.typeCounts) {
-      const type = itemTypes[ti];
-      for (let c = 0; c < count; c++) {
+    for (const col of pat.layout) {
+      for (const it of col.items) {
+        const type = itemTypes[it.typeIdx];
         boardEntry.pieces.push({
           piece: type.piece || { name: type.name, length: type.length, width: type.width, thickness: type.thickness },
           rotated: !!type.displayRotated,
-          glueUp: type.isStripCandidate ? { stripCount: type.stripCount || 2 } : null,
-          sections: [{ width: type.width, length: type.cutLength }],
+          glueUp: type.isStrip ? { stripCount: type.stripCount || 2 } : null,
+          sections: [{ width: it.width, length: it.cutLength }],
         });
       }
     }
@@ -543,19 +552,11 @@ function formatSolution(solution, itemTypes, piecesMeta, expandedPieces, strateg
         completedByPiece.set(meta.pieceKey, (completedByPiece.get(meta.pieceKey) || 0) + 1);
         // Pick a representative stock for the assignment: the first stock whose
         // board contributed a strip this plan consumes.
-        let sourceStock = null;
-        for (const ti of plan.stripConsumption.keys()) {
-          for (const b of boards) {
-            if (b.pieces.some(p => sameDim(p.sections[0].width, itemTypes[ti].width) && sameDim(p.sections[0].length, itemTypes[ti].cutLength))) {
-              sourceStock = b.stock;
-              break;
-            }
-          }
-          if (sourceStock) break;
-        }
+        const made = solution.patterns.find(p => [...plan.stripConsumption.keys()].some(ti => p.typeCounts.has(ti)));
+        const sourceStock = made ? made.stock : null;
         assignments.push({
           neededPiece: meta.piece,
-          sourceStock: sourceStock || (boards[0] && boards[0].stock) || null,
+          sourceStock,
           rotated: plan.rotated,
           glueUp: plan.isGlue ? { stripCount: plan.stripCount, stripWidths: plan.stripWidths, stockUsed: sourceStock } : null,
         });

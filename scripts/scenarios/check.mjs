@@ -11,22 +11,24 @@ export function plan(r,pieces,stock,c){const P=[];const k=c.kerfWidth,m=c.cutMar
  const use=new Map();for(const b of r.boards){const key=b.stock.id+(b.stock.isOwned?'o':'b');use.set(key,(use.get(key)||0)+1)}
  for(const s of stock){const o=use.get(s.id+'o')||0,b=use.get(s.id+'b')||0;if(o>(s.onHand||0))P.push(['owned-limit',`${o} owned ${s.name} used, ${s.onHand} owned`]);if(s.quantity!=null&&o+b>s.quantity)P.push(['stock-limit',`${o+b} of ${s.name} used, ${s.quantity} available`])}
  // layout geometry
- const sup=new Map();let over=0;
+ const sup=new Map();
  for(const b of r.boards){const W=b.stock.width,L=b.stock.length;const cols=b.layout;const n=cols.reduce((a,x)=>a+x.items.length,0);if(n!==b.pieces.length)P.push(['layout-count',`${n} drawn, ${b.pieces.length} cut`]);
-  for(const x of cols)for(const it of x.items){const key=it.width.toFixed(3)+'|'+(it.length-k).toFixed(3);sup.set(key,(sup.get(key)||0)+1);if(it.width>x.width+E)P.push(['item-wide','item wider than its column'])}
+  for(const x of cols)for(const it of x.items){const w=it.width,l=it.length-k,key=w.toFixed(3)+'|'+l.toFixed(3)+(te(w,W)?'W':'')+(te(l,L)?'L':'');if(!sup.has(key))sup.set(key,{w,l,fullW:te(w,W),fullL:te(l,L),n:0,used:0});sup.get(key).n++;if(it.width>x.width+E)P.push(['item-wide','item wider than its column'])}
   const len=x=>x.items.reduce((a,i)=>a+i.length,0)-k;const wid=a=>a.reduce((q,x)=>q+x.width,0)+k*Math.max(0,a.length-1);
   const ok1=wid(cols)<=W+E&&cols.every(x=>len(x)<=L+E);let ok2=false;
   if(cols.length&&te(cols[0].width,W)){const l0=len(cols[0])+k;ok2=wid(cols.slice(1))<=W+E&&cols.slice(1).every(x=>l0+len(x)<=L+E)}
   // crosscut pattern may have dropped empty columns; fine
   if(!ok1&&!ok2)P.push(['layout-overflow',`cuts do not fit on ${b.stock.name}`]);}
- const made=new Map();
- for(const a of r.assignments){const p=a.neededPiece;if(a.rotated&&p.grainSensitive)P.push(['grain',`${p.name} turned`]);
-  const eat=(w,l)=>{const key=w.toFixed(3)+'|'+l.toFixed(3);made.set(key,(made.get(key)||0)+1)};
+ // Match every made piece to a drawn cut. A size is right with the cut margin, or without it where it spans the whole board.
+ // Glue strips pick first (one size only), then sizes with the margin, and cuts that span the board last, since only they can serve a part of board size.
+ const cuts=[...sup.values()].sort((a,b)=>a.fullW+a.fullL-b.fullW-b.fullL);
+ const eat=(w,l,exactOk)=>{const fit=x=>(te(x.w,w+(exactOk?m:0))||(exactOk&&x.fullW&&te(x.w,w)))&&(te(x.l,l+m)||(exactOk&&x.fullL&&te(x.l,l)));const spare=x=>fit(x)&&x.used<x.n;
+  const c=cuts.find(x=>spare(x)&&!(te(x.w,w)||te(x.l,l)))||cuts.find(spare);if(c)c.used++;else P.push(['short-supply',`no cut drawn for a ${w} x ${l} part`])};
+ for(const a of[...r.assignments].sort((x,y)=>!!y.glueUp-!!x.glueUp)){const p=a.neededPiece;if(a.rotated&&p.grainSensitive)P.push(['grain',`${p.name} turned`]);
   if(a.glueUp){const g=a.glueUp;if(!p.canGlueWidth)P.push(['glue-forbidden',p.name]);if(g.stripWidths.length-1>c.maxGlueJoints)P.push(['joints',`${g.stripWidths.length-1} joints`]);if(g.stripWidths.some(w=>w<c.minGlueStripWidth-E))P.push(['min-strip','']);if(g.stripWidths.reduce((x,y)=>x+y,0)<p.width+m-E)P.push(['glue-narrow',`${p.name} strips total ${g.stripWidths.reduce((x,y)=>x+y,0)}`]);
-   if(g.stripWidths.length===2&&stock.some(s=>te(s.width,p.width)));for(const w of g.stripWidths)eat(w,p.length+m)}
-  else a.rotated?eat(p.length+m,p.width+m):eat(p.width+m,p.length+m)}
- for(const [key,n] of made)if((sup.get(key)||0)<n)P.push(['short-supply',`${n} of ${key} needed, ${sup.get(key)||0} cut`]);
- let extra=0;for(const [key,n] of sup)extra+=Math.max(0,n-(made.get(key)||0));if(extra)P.push(['extra-drawn',`${extra} cuts drawn that nobody asked for`]);
+   for(const w of g.stripWidths)eat(w,p.length,false)}
+  else a.rotated?eat(p.length,p.width,true):eat(p.width,p.length,true)}
+ const extra=cuts.reduce((a,x)=>a+x.n-x.used,0);if(extra)P.push(['extra-drawn',`${extra} cuts drawn that nobody asked for`]);
  return P}
 export function judge(s,rec,exp){ // exp {outcome,cost,boards}
  const c={kerfWidth:.125,minGlueStripWidth:2,maxGlueJoints:4,cutMargin:.5};for(const k in s.constraints)if(typeof s.constraints[k]==='number')c[k]=s.constraints[k];
