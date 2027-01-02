@@ -42,6 +42,13 @@ function render(stockCounts, totalCost) {
   assert.deepEqual(render([[ash, 7]], 55.91).lines[0][1], '$55.91');
 }
 
+// --- A half-cent rounds the same way in the line, the diagram and the total
+{
+  const r = render([[{ ...oak, length: 48, width: 4.5, price: 5.99 }, 1]], 8.99);
+  assert.equal(r.lines[0][1], '$8.99');
+  assert.match(r.boards[0], /\$8\.99/);
+}
+
 // --- Owned boards are free; bought boards of the same stock are not
 {
   const ownedOak = { ...oak, price: 0, isOwned: true };

@@ -13,7 +13,7 @@
 
 import { renderBoardStrips } from './diagram.js';
 import { isFreeStock } from './models.js';
-import { stockCost } from './cost.js';
+import { stockCost, fmtMoney } from './cost.js';
 
 function td(doc, child, className) {
   const el = doc.createElement('td');
@@ -185,11 +185,6 @@ export function setConstraints(c) {
 
 function pieceLabel(p) {
   return p.name || `${p.length}"\u00d7${p.width}"`;
-}
-
-function fmtMoney(n) {
-  if (typeof n !== 'number' || Number.isNaN(n)) return '$0.00';
-  return `$${n.toFixed(2)}`;
 }
 
 // renderResultCard is used by XSS tests + as a legacy fallback. It produces
