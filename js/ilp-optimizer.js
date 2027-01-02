@@ -234,7 +234,7 @@ export class Search {
     return column.board ? goal.boardCost(column.board.stock) : goal.glueCost;
   }
 
-  // Out of time, and there is a plan already.
+  // Out of time, and there is a plan already that makes every piece.
   late() {
     return !this.mustFinish && timer() > this.until;
   }
@@ -579,7 +579,7 @@ export class Search {
   stage(best, goal, timeLimit) {
     const start = timer();
     this.until = timeIn(timeLimit);
-    this.mustFinish = !best;
+    this.mustFinish = !best || best.missingCount > 0;
     const root = this.relax(this.start(), goal, { until: start + timeLimit / 4, blurredTries: 12 });
     const limit = this.lowerLimit(root, goal);
     const solid = root.used.every(u => u.column.board);
@@ -753,13 +753,11 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
 
   // As many pieces as possible, at the lowest cost.
   let optimal = search.cheapest(cheapest, TIME_LIMIT);
-  const makesAsMany = plan => plan.missingCount <= optimal.missingCount;
 
   // The cheapest plan without glue-ups.
   let noGlue = null;
   if (optimal.glueUps.length > 0) {
     noGlue = search.cheapest({ ...cheapest, glue: false }, OPTION_TIME_LIMIT);
-    if (!makesAsMany(noGlue)) noGlue = null;
   }
 
   // The fewest boards, then the lowest cost among those.
@@ -775,13 +773,15 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
         && cannotCostLess(plan, least - plan.boards.length * boardWeight);
     });
     fewer = search.cheapest(fewest, OPTION_TIME_LIMIT);
-    if (!makesAsMany(fewer)) fewer = null;
   }
 
   // A large job is not always solved to the last cent, so the later searches can
   // find a plan that is better than the first one.
   if (fewer && cheaper(fewer, optimal)) optimal = fewer;
   if (noGlue && cheaper(noGlue, optimal)) optimal = noGlue;
+  // Only offer what makes as many pieces as that.
+  if (noGlue && noGlue.missingCount > optimal.missingCount) noGlue = null;
+  if (fewer && fewer.missingCount > optimal.missingCount) fewer = null;
 
   const options = [search.describe(optimal, 'Optimal')];
   if (noGlue && optimal.glueUps.length > 0) options.push(search.describe(noGlue, 'No glue-ups'));

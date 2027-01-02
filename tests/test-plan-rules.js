@@ -354,6 +354,21 @@ function expectPlan(r, cost, boards, unmade = 0) {
   expectPlan(plan(pieces, stock, { cutMargin: 0 }), 178, 2);
 }
 
+// Every option makes as many pieces as possible, also in a large job.
+{
+  const noGlue = { canGlueWidth: false };
+  const grain = { grainSensitive: true };
+  const pieces = [
+    piece('a', 23, 4, { ...noGlue, quantity: 4 }), piece('b', 39, 5.375, { quantity: 4 }), piece('c', 34, 4.875, { ...noGlue, ...grain }),
+    piece('d', 51, 10.125, { quantity: 2 }), piece('e', 18, 4.375, { ...noGlue, quantity: 4 }), piece('f', 15, 9, { ...noGlue, quantity: 4 }),
+    piece('g', 12, 2.25, { quantity: 4 }), piece('h', 36, 4, { quantity: 2 }), piece('i', 52, 7.5, { quantity: 2 }),
+  ];
+  const stock = [
+    board('a', 72, 3.5, 3.75), board('b', 96, 5.5, 7.5), board('c', 96, 7.25, 11.75), board('d', 120, 9.25, 20), board('e', 96, 48, 62),
+  ];
+  for (const o of ilpOptimize(pieces, stock, createConstraints({}))) assert.equal(o.unassigned.length, 0, o.strategyName);
+}
+
 // The search stops after the same work, not at the same time: twice the same plan.
 {
   const pieces = [piece('a', 40, 5, { quantity: 4 }), piece('b', 20, 8, { quantity: 3 })];

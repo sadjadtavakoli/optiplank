@@ -987,7 +987,6 @@ let activeLibraries = []; // selected library chip filter — per project
 const stockPool = { stocks: [], libraries: [] };
 
 async function reloadStockPool() {
-  stopCalculating();
   const [stockIds, libNames] = await Promise.all([
     storage.listStocks(),
     storage.listLibraries(),
@@ -996,8 +995,10 @@ async function reloadStockPool() {
     Promise.all(stockIds.map(id => storage.loadStock(id))),
     Promise.all(libNames.map(n  => storage.loadLibrary(n))),
   ]);
+  const before = JSON.stringify(stockPool);
   stockPool.stocks = stocks.filter(Boolean);
   stockPool.libraries = libraries.filter(Boolean);
+  if (JSON.stringify(stockPool) !== before) stopCalculating();
   // Prune ghost names from activeLibraries: a library the user had
   // selected whose last tagged stock was just deleted still lives in
   // activeLibraries, which filterStocksByLibraries would use to
