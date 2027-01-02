@@ -556,18 +556,17 @@ export class Search {
     return this.complete(this.relax(state, goal, IN_A_TRY), goal, state, true);
   }
 
-  // A glue search goes in stages, each starting from the best plan so far: with
-  // strips as wide as a board only, a much smaller search; then without the boards
-  // that are wider than any panel, as a sheet takes long to lay out and the best mix
-  // likes its room too much; then with everything.
+  // A glue search goes in stages, each starting from the best plan so far. First
+  // with strips as wide as a board only, a much smaller search, then with all. Both
+  // first without the boards that are wider than any panel: a sheet takes long to
+  // lay out, and the best mix likes its room too much.
   cheapest(goal, timeLimit) {
-    const stages = [{ goal, widest: Infinity }];
-    if (goal.glue && this.strips.some(s => !s.whole)) {
-      const widest = Math.max(...this.groups.map(g => g.glueWidth || 0));
-      const narrow = this.stocks.filter(s => s.width <= widest).length;
-      if (narrow > 0 && narrow < this.stocks.length) stages.unshift({ goal, widest });
-      stages.unshift({ goal: { ...goal, wholeStrips: true }, widest: Infinity });
-    }
+    const glued = goal.glue && this.strips.some(s => !s.whole);
+    const widest = Math.max(...this.groups.map(g => g.glueWidth || 0));
+    const narrow = this.stocks.filter(s => s.width <= widest).length;
+    const sizes = glued && narrow > 0 && narrow < this.stocks.length ? [widest, Infinity] : [Infinity];
+    const goals = glued ? [{ ...goal, wholeStrips: true }, goal] : [goal];
+    const stages = goals.flatMap(g => sizes.map(size => ({ goal: g, widest: size })));
     let best = null;
     const end = timeIn(timeLimit);
     for (const [i, stage] of stages.entries()) {

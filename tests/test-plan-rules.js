@@ -284,6 +284,10 @@ function expectPlan(r, cost, boards, unmade = 0) {
   const boards = [[3.5, 5], [5.5, 8], [7.25, 11], [9.25, 15], [11.25, 20]].map(([w, price]) => board(`w${w}`, 96, w, price));
   const pieces = [piece('panel', 35, 15.875), piece('part', 10, 1.625, { canGlueWidth: false, grainSensitive: true })];
   expectPlan(plan(pieces, [...boards, sheet(55)]), 13, 2);
+  const shelf = [piece('a', 18, 6.25), piece('b', 30, 10.25, { quantity: 3 }), piece('c', 48, 12.25), piece('d', 11, 9.75, { quantity: 4 })];
+  const some = boards.filter(b => b.width !== 9.25);
+  expectPlan(plan(shelf, some), 36, 6);
+  expectPlan(plan(shelf, [...some, sheet(55)]), 36, 6);
 }
 
 // Strips that fit beside two different ones, and beside a part.
@@ -299,7 +303,7 @@ function expectPlan(r, cost, boards, unmade = 0) {
 {
   const stock = [[1.5, 3], [2.5, 4.5], [3.5, 5.5], [5.5, 8], [7.25, 11], [9.25, 14], [11.25, 18]].map(([w, price]) => board(`w${w}`, 96, w, price));
   const fewer = pieces => ilpOptimize(pieces, stock, createConstraints({})).find(o => o.strategyName === 'Fewer boards');
-  expectPlan(fewer([piece('a', 28, 5.5, { quantity: 2 }), piece('b', 75, 5, { quantity: 4 })]), 44, 3);
+  expectPlan(fewer([piece('a', 28, 5.5, { quantity: 2 }), piece('b', 75, 5, { quantity: 4 })]), 42, 3); // three 9.25 boards
   expectPlan(fewer([piece('a', 55, 2.5, { quantity: 2 }), piece('b', 56, 5, { grainSensitive: true }), piece('c', 26, 2.5, { quantity: 3 })]), 18.5, 2);
 }
 
