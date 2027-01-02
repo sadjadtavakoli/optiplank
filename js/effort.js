@@ -1,6 +1,6 @@
 // How long a search has been going on, in milliseconds of a fast laptop, by the
 // work it has done. Stopping after the same work gives the same plan for the same
-// job every time, on every computer. Stopping on the clock does not.
+// job, however busy the computer is. Stopping on the clock does not.
 const PER_MS = 20000;
 // Except where that takes this many times longer: then the clock counts.
 const SLOWEST = 3;

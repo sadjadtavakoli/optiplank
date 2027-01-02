@@ -241,14 +241,15 @@ export function worthLimit(board, items, kerf) {
 // as one row, and returns the better one.
 export function bestLayout(board, items, kerf) {
   const worthOf = cuts => cuts.reduce((sum, { item }) => sum + item.worth, 0);
-  const [inRows, asOne] = [false, true].map(asOneRow => cutBoard(board, items, kerf, asOneRow));
-  return worthOf(asOne) > worthOf(inRows) + 1e-9 ? asOne : inRows;
+  return [[false, Infinity], [true, Infinity], [false, 1], [true, 1]]
+    .map(([asOneRow, mostAcross]) => cutBoard(board, items, kerf, asOneRow, mostAcross))
+    .reduce((best, cuts) => (worthOf(cuts) > worthOf(best) + 1e-9 ? cuts : best));
 }
 
 // Rows and columns are chosen together, then cut one by one; what is then left
 // of the row, and of the board, is planned again.
-function cutBoard(board, items, kerf, asOneRow) {
-  const blocks = blocksOf(items, board.width, kerf);
+function cutBoard(board, items, kerf, asOneRow, mostAcross) {
+  const blocks = blocksOf(items, board.width, kerf).filter(block => block.across <= mostAcross);
   const cuts = [];
   let y = asOneRow ? cutRow(blocks, board.length, board.width, kerf, 0, cuts) : 0;
   for (; ;) {
@@ -259,7 +260,7 @@ function cutBoard(board, items, kerf, asOneRow) {
 }
 
 // Cuts one row into `cuts` and returns the length it used.
-function cutRow(blocks, height, width, kerf, y, cuts) {
+function cutRow(blocks, height, width, kerf, y, cuts, left = 0) {
   let used = 0;
   for (let x = 0; ;) {
     const columns = choicesOf(bestRow(stacksByWidth(blocks, height, width - x), height, width - x, kerf, false));
@@ -268,21 +269,25 @@ function cutRow(blocks, height, width, kerf, y, cuts) {
     for (const column of inOrder) {
       // The columns before this one may have used up its items: then plan again.
       if (column !== inOrder[0] && enoughFor(countStack(column.stack)) < 1) break;
-      used = Math.max(used, cutColumn(column.stack, x, y, kerf, cuts));
+      used = Math.max(used, cutColumn(blocks, column, left + x, y, kerf, cuts));
       x += column.width + kerf;
     }
   }
 }
 
-// Cuts one column and returns the length it used.
-function cutColumn(stack, x, y, kerf, cuts) {
+// Cuts one column and returns the length it used. What is left beside a block
+// that is narrower than the column is then filled like a row.
+function cutColumn(blocks, column, x, y, kerf, cuts) {
   let length = 0;
-  for (const [{ block: { item, supply, across, length: size } }, times] of choicesOf(stack)) {
+  const beside = [];
+  for (const [{ block: { item, supply, across, width, length: size } }, times] of choicesOf(column.stack)) {
     for (let t = 0; t < times && supply.left >= across; t++) {
       for (let a = 0; a < across; a++) cuts.push({ item, x: x + a * (item.width + kerf), y: y + length });
       supply.left -= across;
+      if (width < column.width) beside.push({ x: x + width + kerf, y: y + length, width: column.width - width - kerf, length: size });
       length += size;
     }
   }
+  for (const rest of beside) cutRow(blocks, rest.length, rest.width, kerf, rest.y, cuts, rest.x);
   return length;
 }

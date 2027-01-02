@@ -190,6 +190,9 @@ function repeatableRandom() {
   return () => (state = (state * 48271) % 2147483647) / 2147483647;
 }
 
+// The first stage of a search uses only strips as wide as a board.
+const allowed = (strip, goal) => strip.whole || !goal.wholeStrips;
+
 export class Search {
   constructor(pieces, stocks, constraints) {
     this.stocks = stocks;
@@ -263,7 +266,7 @@ export class Search {
     const { needed, left } = state;
     const useful = this.useful(state);
     const available = this.available(state);
-    if (goal.wholeStrips) for (const { row, whole } of this.strips) if (!whole) useful[row] = available[row] = 0;
+    for (const strip of this.strips) if (!allowed(strip, goal)) useful[strip.row] = available[strip.row] = 0;
     const spare = needed.map((n, row) => ({
       // Not made at all, or made and not used.
       cost: n > 0 ? goal.missingCost : 0, entries: [[row, n > 0 ? 1 : -1]],
@@ -341,6 +344,7 @@ export class Search {
   addNearlyBest({ lp, useful }, goal) {
     const state = this.start();
     const available = this.available(state);
+    for (const strip of this.strips) if (!allowed(strip, goal)) available[strip.row] = 0;
     const aFew = n => (this.random() < 0.5 ? n : Math.min(n, Math.floor(this.random() * this.maxStrips)));
     for (let t = 0; t < NEARLY_BEST && timer() < this.until; t++) {
       const prices = (t % 2 === 0 ? lp.prices : this.area).map(price => price * (1 + 0.5 * this.random()));
@@ -506,7 +510,16 @@ export class Search {
     const boards = new Map();
     for (const { column: { board }, amount } of root.used) boards.set(board, (boards.get(board) || 0) + amount);
     for (const [board, amount] of boards) {
-      for (let n = Math.floor(amount + this.random()); n > 0; n--) this.choose(state, this.layOut(board, this.area, this.useful(state), 0.1), 1);
+      let n = Math.floor(amount + this.random());
+      while (n > 0 && !this.late()) {
+        const useful = this.useful(state);
+        const column = this.layOut(board, this.area, useful, 0.1);
+        // Where a lot is needed, many boards get the same layout.
+        const enough = Math.min(...[...column.counts].map(([row, count]) => useful[row] / count));
+        const times = Math.min(n, Math.max(1, Math.floor(enough / 2)));
+        this.choose(state, column, times);
+        n -= times;
+      }
     }
     return this.complete(this.relax(state, goal, IN_A_TRY), goal, state, true);
   }
@@ -517,7 +530,7 @@ export class Search {
   completeGluedFirst(goal) {
     const state = this.start();
     const width = glueUp => glueUp.strips.reduce((sum, strip) => sum + strip.width, 0);
-    const glueUps = [...this.known.values()].filter(c => c.group)
+    const glueUps = [...this.known.values()].filter(c => c.group && c.strips.every(strip => allowed(strip, goal)))
       .sort((a, b) => a.strips.length - b.strips.length || width(a) - width(b));
     for (const group of this.groups) {
       const ways = glueUps.filter(c => c.group === group);
@@ -547,7 +560,7 @@ export class Search {
     }
     const start = timer();
     this.until = start + timeLimit;
-    this.mustFinish = !best && !goal.optional;
+    this.mustFinish = !best;
     const root = this.relax(this.start(), goal, { until: start + timeLimit / 4, blurredTries: 12 });
     const limit = this.lowerLimit(root, goal);
     const solid = root.used.every(u => u.column.board);
@@ -714,10 +727,10 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
   const cheaper = inOrder(missing, cost, boards, glueUps);
 
   const step = priceStep(stocks);
-  const cheapest = goalFor(stock => stockCost(stock) + boardTie, cheaper, (plan, limit) => {
-    const least = limit - plan.missingCount * cheapest.missingCost - ties;
-    return plan.cost <= (step > 0 ? Math.ceil(least / step - TINY) * step : least) + ties;
-  });
+  // No plan that costs at least `least` is cheaper than this one.
+  const cannotCostLess = (plan, least) => plan.cost <= (step > 0 ? Math.ceil((least - ties) / step - TINY) * step : least - ties) + ties;
+  const cheapest = goalFor(stock => stockCost(stock) + boardTie, cheaper,
+    (plan, limit) => cannotCostLess(plan, limit - plan.missingCount * cheapest.missingCost));
 
   // As many pieces as possible, at the lowest cost.
   let optimal = search.cheapest(cheapest, TIME_LIMIT);
@@ -726,7 +739,7 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
   // The cheapest plan without glue-ups.
   let noGlue = null;
   if (optimal.glueUps.length > 0) {
-    noGlue = search.cheapest({ ...cheapest, glue: false, optional: true }, OPTION_TIME_LIMIT);
+    noGlue = search.cheapest({ ...cheapest, glue: false }, OPTION_TIME_LIMIT);
     if (!makesAsMany(noGlue)) noGlue = null;
   }
 
@@ -736,9 +749,12 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
     // Each board counts for more than any such plan can cost.
     const highest = Math.max(...stocks.map(stockCost));
     const boardWeight = highest * optimal.boards.length + 1;
-    const fewest = goalFor(stock => boardWeight + cheapest.boardCost(stock), inOrder(missing, boards, cost, glueUps), ({ boards, missingCount }, limit) =>
-      boards.length <= Math.ceil((limit - missingCount * fewest.missingCost) / (boardWeight + highest + ties) - TINY));
-    fewer = search.cheapest({ ...fewest, optional: true }, OPTION_TIME_LIMIT);
+    const fewest = goalFor(stock => boardWeight + cheapest.boardCost(stock), inOrder(missing, boards, cost, glueUps), (plan, limit) => {
+      const least = limit - plan.missingCount * fewest.missingCost;
+      return plan.boards.length <= Math.ceil(least / (boardWeight + highest + ties) - TINY)
+        && cannotCostLess(plan, least - plan.boards.length * boardWeight);
+    });
+    fewer = search.cheapest({ ...fewest }, OPTION_TIME_LIMIT);
     if (!makesAsMany(fewer)) fewer = null;
   }
 
