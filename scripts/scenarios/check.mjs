@@ -10,15 +10,14 @@ export function plan(r,pieces,stock,c){const P=[];const k=c.kerfWidth,m=c.cutMar
  const need=pieces.reduce((a,p)=>a+p.quantity,0);if(r.assignments.length+r.unassigned.length!==need)P.push(['count',`${r.assignments.length} made + ${r.unassigned.length} not made, ${need} asked`]);
  const use=new Map();for(const b of r.boards){const key=b.stock.id+(b.stock.isOwned?'o':'b');use.set(key,(use.get(key)||0)+1)}
  for(const s of stock){const o=use.get(s.id+'o')||0,b=use.get(s.id+'b')||0;if(o>(s.onHand||0))P.push(['owned-limit',`${o} owned ${s.name} used, ${s.onHand} owned`]);if(s.quantity!=null&&o+b>s.quantity)P.push(['stock-limit',`${o+b} of ${s.name} used, ${s.quantity} available`])}
- // layout geometry
+ // layout geometry: every cut inside the board, and all cuts straight from edge to edge with one kerf between parts
  const sup=new Map();
- for(const b of r.boards){const W=b.stock.width,L=b.stock.length;const cols=b.layout;const n=cols.reduce((a,x)=>a+x.items.length,0);if(n!==b.pieces.length)P.push(['layout-count',`${n} drawn, ${b.pieces.length} cut`]);
-  for(const x of cols)for(const it of x.items){const w=it.width,l=it.length-k,key=w.toFixed(3)+'|'+l.toFixed(3)+(te(w,W)?'W':'')+(te(l,L)?'L':'');if(!sup.has(key))sup.set(key,{w,l,fullW:te(w,W),fullL:te(l,L),n:0,used:0});sup.get(key).n++;if(it.width>x.width+E)P.push(['item-wide','item wider than its column'])}
-  const len=x=>x.items.reduce((a,i)=>a+i.length,0)-k;const wid=a=>a.reduce((q,x)=>q+x.width,0)+k*Math.max(0,a.length-1);
-  const ok1=wid(cols)<=W+E&&cols.every(x=>len(x)<=L+E);let ok2=false;
-  if(cols.length&&te(cols[0].width,W)){const l0=len(cols[0])+k;ok2=wid(cols.slice(1))<=W+E&&cols.slice(1).every(x=>l0+len(x)<=L+E)}
-  // crosscut pattern may have dropped empty columns; fine
-  if(!ok1&&!ok2)P.push(['layout-overflow',`cuts do not fit on ${b.stock.name}`]);}
+ const separable=cuts=>{if(cuts.length<2)return true;for(const[at,size]of[['x','width'],['y','length']]){const s=[...cuts].sort((a,b)=>a[at]-b[at]);const parts=[];let end=-Infinity;
+   for(const it of s){if(it[at]>=end+k-E)parts.push([]);parts[parts.length-1].push(it);end=Math.max(end,it[at]+it[size])}
+   if(parts.length>1)return parts.every(separable)}return false};
+ for(const b of r.boards){const W=b.stock.width,L=b.stock.length;if(b.layout.length!==b.pieces.length)P.push(['layout-count',`${b.layout.length} drawn, ${b.pieces.length} cut`]);
+  for(const {x,y,width:w,length:l} of b.layout){const key=w.toFixed(3)+'|'+l.toFixed(3)+(te(w,W)?'W':'')+(te(l,L)?'L':'');if(!sup.has(key))sup.set(key,{w,l,fullW:te(w,W),fullL:te(l,L),n:0,used:0});sup.get(key).n++;if(x<-E||y<-E||x+w>W+E||y+l>L+E)P.push(['layout-overflow',`cuts do not fit on ${b.stock.name}`])}
+  if(!separable(b.layout))P.push(['layout-overlap',`cuts on ${b.stock.name} overlap or are not edge to edge`])}
  // Match every made piece to a drawn cut. A size is right with the cut margin, or without it where it spans the whole board.
  // Glue strips pick first (one size only), then sizes with the margin, and cuts that span the board last, since only they can serve a part of board size.
  const cuts=[...sup.values()].sort((a,b)=>a.fullW+a.fullL-b.fullW-b.fullL);

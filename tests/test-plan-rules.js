@@ -143,7 +143,7 @@ function expectPlan(r, cost, boards, unmade = 0) {
 // CW26: boards show the pieces that were asked for, each under its own name, and nothing else.
 {
   const drawn = r => r.boards.flatMap(b => b.pieces.map(p => p.piece.name)).sort();
-  const laidOut = r => r.boards.flatMap(b => b.layout.flatMap(c => c.items.map(i => i.name))).sort();
+  const laidOut = r => r.boards.flatMap(b => b.layout.map(i => i.name)).sort();
   const x6 = board('1x6', 96, 5.5, 8);
 
   const one = plan([piece('Shelf', 36, 5)], [x6]);
@@ -169,4 +169,34 @@ function expectPlan(r, cost, boards, unmade = 0) {
   const options = ilpOptimize([piece('Shelf', 36, 5)], [board('1x6', 96, 5.5, 8, { onHand: 10 })], createConstraints());
   for (const o of options) expectPlan(o, 0, 1);
 }
+// CW23: mixed layouts and glue-ups that the old list of patterns left out.
+{
+  const fixed = { canGlueWidth: false, grainSensitive: true };
+  const sheet = board('ply', 96, 48, 45);
+  // 40 + 28 + 28 in each of two columns.
+  expectPlan(plan([piece('rail', 39.5, 5, { quantity: 2 }), piece('stile', 27.25, 5, { quantity: 4 })], [board('1x12', 96, 11.25, 18)]), 18, 1);
+  // Two column widths, each twice; two sizes over many sheets.
+  expectPlan(plan([piece('deep', 90, 14, { ...fixed, quantity: 2 }), piece('shallow', 90, 8, { ...fixed, quantity: 2 })], [sheet]), 45, 1);
+  expectPlan(plan([piece('tall', 60, 23, { ...fixed, quantity: 20 }), piece('small', 34, 15, { ...fixed, quantity: 30 })], [sheet]), 450, 10);
+  // Two rows, each ripped in its own way.
+  const solid = { canGlueWidth: false };
+  expectPlan(plan(
+    [piece('a', 40, 20, solid), piece('b', 55, 12, solid), piece('c', 27, 11, { ...solid, quantity: 2 })],
+    [board('p', 96, 23, 30)], { kerfWidth: 0, cutMargin: 0 },
+  ), 30, 1);
+  // The space below a column that ran out is used: 1x10 and 1x4, not two 1x8.
+  expectPlan(plan(
+    [piece('stile', 30, 2.5, { ...solid, quantity: 8 }), piece('rail', 12, 2.5, { ...solid, quantity: 8 })],
+    [board('1x8', 96, 7.25, 11), board('1x4', 96, 3.5, 5.5), board('1x10', 96, 9.25, 14)],
+  ), 19.5, 2);
+
+  // Four cheap strips, among many boards that make the panel from two.
+  const wide = [5.5, 6, 6.5, 7.25, 7.5, 8, 8.5, 9, 9.25, 10].map((w, i) => board(`b${w}`, 96, w, 20 + i));
+  expectPlan(plan([piece('panel', 90, 11.5)], [board('cheap', 96, 3.5, 2), ...wide]), 8, 4);
+  // Strips limited to what the stock can give.
+  expectPlan(plan([piece('panel', 90, 9)], [
+    board('a', 96, 3.5, 5, { quantity: 2 }), board('b', 96, 3.5025, 6, { quantity: 1 }), board('c', 96, 3.5045, 50, { quantity: 1 }),
+  ]), 16, 3);
+}
+
 console.log('test-plan-rules: all passed');
