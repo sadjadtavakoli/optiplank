@@ -1,6 +1,6 @@
 // Product rules the plan must follow: kerf, cut margin and glue joints.
 import assert from 'node:assert/strict';
-import { ilpOptimize } from '../js/ilp-optimizer.js';
+import { ilpOptimize, Search } from '../js/ilp-optimizer.js';
 import { createNeededPiece, createStockItem, createConstraints } from '../js/models.js';
 
 const piece = (name, length, width, more = {}) => createNeededPiece({ name, length, width, thickness: 0.75, ...more });
@@ -219,6 +219,54 @@ function expectPlan(r, cost, boards, unmade = 0) {
   const job = [[21, 5.5, 1], [57, 9.5, 3]].map(([l, w, quantity]) => piece(`${l}`, l, w, { quantity, grainSensitive: true }));
   const r = plan(job, [board('a', 96, 5.5, 8.41), board('b', 72, 5.5, 6.55), board('c', 120, 9.25, 12.09)]);
   assert.equal(r.assignments.length, 4);
+}
+
+// CW23: small jobs that the first version of the search made dearer.
+{
+  // [quantity, length, width, may be glued, grain] and [length, width, price, quantity, owned]
+  const job = (pieces, stock) => [
+    pieces.map(([quantity, l, w, glue, grain], i) => piece(`p${i}`, l, w, { quantity, canGlueWidth: !!glue, grainSensitive: !!grain })),
+    stock.map(([l, w, price, quantity = null, onHand = 0], i) => board(`s${i}`, l, w, price, { quantity, onHand })),
+  ];
+  const cases = [
+    [87.5, [[3, 23, 19], [2, 24, 21], [1, 72, 14]], [[96, 48, 87.5]]],
+    [31.74, [[3, 66, 5.5, 1, 1]], [[96, 11.25, 15.87, 3], [48, 3.5, 2.78]]],
+    [20.06, [[2, 96, 3.5, 1, 1], [2, 30, 4.5, 1], [1, 96, 3, 1]], [[96, 11.25, 22.9, 1], [96, 11.25, 20.06, null, 1]]],
+    [26.2, [[3, 26, 5, 1], [1, 29, 4, 1], [3, 50, 6.5, 1, 1]], [[48, 3.5, 1.91, null, 1], [96, 11.25, 13.1]]],
+    // A piece and the same piece turned are one piece.
+    [8, [[1, 21, 20], [1, 24, 12], [1, 22, 48, 0, 1]].map(([q, l, w, ...m]) => [q, w, l, ...m]), [[96, 24, 8, 1]]],
+    // Two side by side and two under each other are not four.
+    [0, [[1, 43, 10, 0, 1], [2, 19, 10]], [[60, 30, 32.19, null, 1], [60, 30, 36.82, 2]]],
+  ];
+  for (const [cost, ...rows] of cases) {
+    const [pieces, stock] = job(...rows);
+    for (const r of [plan(pieces, stock), plan([...pieces].reverse(), [...stock].reverse())]) {
+      assert.deepEqual([r.totalCost, r.unassigned.length], [cost, 0]);
+    }
+  }
+  // Very large quantities.
+  expectPlan(plan([piece('a', 90, 5, { quantity: 200000 })], [board('1x6', 96, 5.5, 8)]), 1600000, 200000);
+}
+
+// The lower limit is never above a plan that exists, also where stock runs out.
+{
+  let seed = 3;
+  const random = (from, to) => from + Math.floor((seed = (seed * 48271) % 2147483647) / 2147483647 * (to - from + 1));
+  for (let n = 0; n < 300; n++) {
+    const pieces = Array.from({ length: random(2, 3) }, (_, i) => piece(`p${i}`, random(6, 96), random(3, 30), {
+      canGlueWidth: random(0, 2) === 0, grainSensitive: random(0, 1) === 1,
+    }));
+    const stock = [[96, 48, 0, 1], [96, 12, 1, 2]].map(([l, w, paid, quantity], i) => board(`s${i}`, l, w, paid * random(5, 40), { quantity }));
+    const constraints = createConstraints({ kerfWidth: 0.25 });
+    const goal = {
+      boardCost: s => s.price, glueCost: 0, glue: true, missingCost: 1000,
+      better: (a, b) => a.score < b.score, proves: () => false,
+    };
+    const search = new Search(pieces, stock, constraints);
+    const limit = search.lowerLimit(search.relax(search.start(), goal, {}), goal);
+    const { score } = search.cheapest(goal, 1000);
+    assert.ok(limit <= score + 1e-6, `limit ${limit} above a plan of ${score}`);
+  }
 }
 
 console.log('test-plan-rules: all passed');

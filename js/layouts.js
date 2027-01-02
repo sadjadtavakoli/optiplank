@@ -8,9 +8,11 @@ const MAX_HEIGHTS = 300;
 // rows, each row is ripped into columns, each column is crosscut into blocks.
 // A block is one item, or several of the same item side by side.
 //
-// item: { row, width, length, worth, max, ... }. Items with the same `row` are one
-// piece, upright and turned, and share `max`. `length` includes the saw cut after
-// it, and so does the `length` given for the board. `max` is how many are useful.
+// item: { row, width, length, worth, max, strip, ... }. Items with the same `row`
+// are one piece, upright and turned, and share `max`. A glue strip gets its own
+// column, so strips are not tried side by side in one block. `length` includes
+// the saw cut after it, and so does the `length` given for the board. `max` is
+// how many are useful.
 
 // Every item, and every number of it that fits side by side. Narrowest first.
 function blocksOf(items, boardWidth, kerf) {
@@ -19,7 +21,7 @@ function blocksOf(items, boardWidth, kerf) {
   for (const item of items) {
     if (!supplies.has(item.row)) supplies.set(item.row, { left: item.max, worth: item.worth });
     const supply = supplies.get(item.row);
-    const most = Math.min(item.max, countFit(boardWidth + kerf, item.width + kerf));
+    const most = item.strip ? 1 : Math.min(item.max, countFit(boardWidth + kerf, item.width + kerf));
     for (let across = 1; across <= most; across++) {
       blocks.push({
         item, supply, across, length: item.length, worth: item.worth * across,
@@ -98,10 +100,11 @@ function choicesOf(fill) {
 // ── Columns, rows, board ──────────────────────
 // For each column width: every useful stack of blocks no wider than that (fills),
 // and of those the ones with a block that needs the full width (own).
-function stacksByWidth(blocks, length) {
+function stacksByWidth(blocks, length, widest) {
   const stacks = [];
   let fills = EMPTY;
   for (const block of blocks) { // narrowest first
+    if (!fits(block.width, widest)) break;
     const max = Math.min(Math.floor(block.supply.left / block.across), countFit(length, block.length));
     if (max < 1) continue;
     const choice = { size: block.length, worth: block.worth, max, block };
@@ -129,6 +132,9 @@ function countRow(row, times = 1, counts = new Map()) {
   return counts;
 }
 
+// What they are worth, without those that are no longer there.
+const worthThere = counts => [...counts].reduce((sum, [supply, n]) => sum + supply.worth * Math.min(n, supply.left), 0);
+
 // How many times there are enough items left for that.
 const enoughFor = counts => Math.min(...[...counts].map(([supply, n]) => Math.floor(supply.left / n)));
 
@@ -138,16 +144,20 @@ function bestRow(stacks, height, width, kerf, relaxed) {
   let previous = 0;
   for (const { width: w, fills: stackFills, own } of stacks) {
     let stack = bestFill(stackFills, height);
-    if (stack.worth <= previous + 1e-9) {
+    let counts = relaxed ? null : countStack(stack);
+    let worth = relaxed ? stack.worth : worthThere(counts);
+    if (worth <= previous + 1e-9) {
       // A narrower column holds as much. It may run out, so also offer this
       // width with the best block that needs it.
       if (relaxed || !fits(own[0].size, height)) continue;
       stack = bestFill(own, height);
+      counts = countStack(stack);
+      worth = worthThere(counts);
     }
-    previous = Math.max(previous, stack.worth);
+    previous = Math.max(previous, worth);
     const room = countFit(width + kerf, w + kerf);
-    const max = relaxed ? room : Math.min(room, Math.max(1, enoughFor(countStack(stack))));
-    fills = addChoice(fills, { size: w + kerf, worth: stack.worth, max, width: w, stack }, width + kerf);
+    const max = relaxed ? room : Math.min(room, Math.max(1, enoughFor(counts)));
+    fills = addChoice(fills, { size: w + kerf, worth, max, width: w, stack }, width + kerf);
   }
   return fills[fills.length - 1];
 }
@@ -176,7 +186,7 @@ function rowHeights(blocks, room, times) {
 
 // The best way to split the board into rows: { worth, rows: [height, ...] }.
 function bestRows(blocks, board, kerf, relaxed) {
-  const stacks = stacksByWidth(blocks, board.length);
+  const stacks = stacksByWidth(blocks, board.length, board.width);
   const memo = new Map();
   const row = height => {
     const key = Math.round(height * 1000);
@@ -201,7 +211,7 @@ function bestRows(blocks, board, kerf, relaxed) {
     if (relaxed) return fill.worth + rest.worth;
     const counts = countRow(rest);
     for (const [{ columns }, n] of choicesOf(fill)) countRow(columns, n, counts);
-    return [...counts].reduce((sum, [supply, n]) => sum + supply.worth * Math.min(n, supply.left), 0);
+    return worthThere(counts);
   };
   let best = { worth: worthOf(EMPTY[0], row(board.length)), rows: [board.length] };
   for (const fill of fills) {
@@ -249,7 +259,7 @@ function cutBoard(board, items, kerf, asOneRow) {
 function cutRow(blocks, height, width, kerf, y, cuts) {
   let used = 0;
   for (let x = 0; ;) {
-    const columns = choicesOf(bestRow(stacksByWidth(blocks, height), height, width - x, kerf, false));
+    const columns = choicesOf(bestRow(stacksByWidth(blocks, height, width - x), height, width - x, kerf, false));
     if (columns.length === 0) return used;
     const inOrder = columns.sort((a, b) => b[0].worth - a[0].worth).flatMap(([column, n]) => Array(n).fill(column));
     for (const column of inOrder) {

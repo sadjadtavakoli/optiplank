@@ -84,7 +84,7 @@ function itemsFor(stock, groups, strips, { cutMargin, kerfWidth }) {
   const items = [];
   const add = (source, width, length, rotated) => {
     if (fits(width, stock.width) && fits(length, stock.length)) {
-      items.push({ row: source.row, width, length: length + kerfWidth, rotated });
+      items.push({ row: source.row, width, length: length + kerfWidth, rotated, strip: !source.piece });
     }
   };
   const cut = (size, full) => (sameDim(size, full) ? full : size + cutMargin);
@@ -101,32 +101,44 @@ function itemsFor(stock, groups, strips, { cutMargin, kerfWidth }) {
 }
 
 // The cheapest strips that cover `width`, at the given price per strip, using no
-// more of a strip than `available`. `strips` are sorted widest first.
-// Returns null, or { cost, strips }.
+// more of a strip than `available`. Returns null, or { cost, strips }.
 function cheapestGlueUp(strips, prices, available, width, maxStrips) {
   let best = null;
-  const chosen = [];
-  const used = new Map(strips.map(s => [s, 0]));
-  (function choose(from, missing, cost) {
-    const slots = maxStrips - chosen.length;
-    for (let i = 0; i < strips.length; i++) {
-      const strip = strips[i];
-      if (used.get(strip) >= available[strip.row]) continue;
-      const total = cost + prices[strip.row];
-      if (best && total >= best.cost - 1e-9) continue;
-      if (fits(missing, strip.width)) {
-        best = { cost: total, strips: [...chosen, strip] };
-      } else if (i >= from) {
-        if (!fits(missing, strip.width * slots)) break;
-        chosen.push(strip);
-        used.set(strip, used.get(strip) + 1);
-        choose(i, missing - strip.width, total);
-        used.set(strip, used.get(strip) - 1);
-        chosen.pop();
+  // For each number of strips: the sets worth keeping, narrow and cheap to wide and dear.
+  const sets = Array.from({ length: maxStrips }, () => []);
+  sets[0].push({ width: 0, cost: 0, strip: null, rest: null, times: 0 });
+  for (const strip of strips) {
+    const price = prices[strip.row];
+    const most = available[strip.row];
+    if (most < 1) continue;
+    // Fewest strips first, so a set can get this strip again, up to `most` times.
+    for (let count = 0; count < maxStrips; count++) {
+      const more = [];
+      for (const set of sets[count]) {
+        const cost = set.cost + price;
+        const times = set.strip === strip ? set.times + 1 : 1;
+        if (times > most || (best && cost >= best.cost - 1e-9)) continue;
+        const next = { width: set.width + strip.width, cost, strip, rest: set, times };
+        if (fits(width, next.width)) best = next;
+        else more.push(next);
       }
+      if (count + 1 < maxStrips && more.length > 0) sets[count + 1] = worthKeeping([...sets[count + 1], ...more]);
     }
-  })(0, width, 0);
-  return best;
+  }
+  if (!best) return null;
+  const chosen = [];
+  for (let set = best; set.strip; set = set.rest) chosen.push(set.strip);
+  return { cost: best.cost, strips: chosen };
+}
+
+// Without those that are no wider than a set that costs the same or less.
+function worthKeeping(sets) {
+  let widest = -1;
+  return sets.sort((a, b) => a.cost - b.cost || b.width - a.width).filter(set => {
+    if (set.width <= widest + 1e-9) return false;
+    widest = set.width;
+    return true;
+  });
 }
 
 // ──────────────────────────────────────────────
@@ -139,7 +151,7 @@ function repeatableRandom() {
   return () => (state = (state * 48271) % 2147483647) / 2147483647;
 }
 
-class Search {
+export class Search {
   constructor(pieces, stocks, constraints) {
     this.stocks = stocks;
     this.kerf = constraints.kerfWidth;
@@ -150,6 +162,8 @@ class Search {
     this.maxBoards = this.pieceCount * this.maxStrips;
     this.strips = createStrips(this.groups, stocks, constraints);
     [...this.groups, ...this.strips].forEach((source, row) => { source.row = row; });
+    // Large ones are harder to place, so they count for a little more.
+    this.area = [...this.groups.map(g => g.piece), ...this.strips].map(({ width, length }) => (width * length) ** 1.05);
     this.boards = stocks.map((stock, i) => ({
       stock, limitRow: this.groups.length + this.strips.length + i,
       size: { width: stock.width, length: stock.length + this.kerf },
@@ -276,18 +290,19 @@ class Search {
 
   // The best mix of parts of boards needs few layouts and glue-ups. The best plan
   // of whole boards may need others that are nearly as good, so add some of those:
-  // the best ones with at most a few of this strip or that piece.
+  // the best ones with at most a few of this strip or that piece. Every second time
+  // by area, as the best mix gives no price to what it has no use for.
   addNearlyBest({ lp, useful }, goal) {
     const state = this.start();
     const available = this.available(state);
     const aFew = n => (this.random() < 0.5 ? n : Math.min(n, Math.floor(this.random() * this.maxStrips)));
     for (let t = 0; t < NEARLY_BEST; t++) {
+      const prices = (t % 2 === 0 ? lp.prices : this.area).map(price => price * (1 + 0.5 * this.random()));
       for (const board of this.boards) {
-        const column = this.layOut(board, lp.prices, useful.map(aFew), 0.5);
+        const column = this.layOut(board, prices, useful.map(aFew), 0);
         if (column.cuts.length > 0) this.remember(column);
       }
       if (!goal.glue) continue;
-      const prices = lp.prices.map(price => price * (1 + 0.5 * this.random()));
       for (const group of this.groups) {
         const glueUp = cheapestGlueUp(group.strips, prices, available.map(aFew), group.glueWidth, this.maxStrips);
         if (glueUp) this.remember(this.glueColumn(group, glueUp.strips));
@@ -299,8 +314,10 @@ class Search {
   // price a little at random, which leads to other mixes.
   worthCutting(board, prices, useful, blur = 0) {
     return board.items
-      .map(item => ({ ...item, worth: (prices[item.row] ?? 0) * (1 + blur * this.random()), max: useful[item.row] }))
-      .filter(item => item.worth > TINY && item.max > 0);
+      .map(item => ({ ...item, worth: prices[item.row] * (1 + blur * this.random()), max: useful[item.row] }))
+      .filter(item => item.worth > TINY && item.max > 0)
+      // A wider strip is of no use where a narrower one is worth as much.
+      .filter((item, i, all) => !item.strip || !all.slice(0, i).some(o => o.strip && o.length === item.length && o.worth >= item.worth));
   }
 
   layOut(board, prices, useful, blur) {
@@ -357,8 +374,9 @@ class Search {
   complete(relaxed, goal, state, vary) {
     for (; ;) {
       const { used } = relaxed;
-      // Out of time: only the first plan is worth finishing.
-      if (used.length === 0 || (vary && performance.now() > this.until)) break;
+      // Out of time: only the first plan is worth finishing. Any other then lacks
+      // pieces and loses.
+      if (used.length === 0 || ((vary || goal.optional) && performance.now() > this.until)) break;
       const covered = ({ column }) => (column.board ? Infinity
         : Math.min(...[...column.counts].map(([row, n]) => Math.floor(-state.needed[row] / n))));
       let whole = false;
@@ -434,14 +452,13 @@ class Search {
   }
 
   // Another plan: as many boards of each kind as the best mix has, but each
-  // filled as full as possible, large pieces a little before small ones.
+  // filled as full as possible.
   completeByArea(root, goal) {
     const state = this.start();
-    const area = this.groups.map(({ piece }) => (piece.width * piece.length) ** 1.05);
     const boards = new Map();
     for (const { column: { board }, amount } of root.used) boards.set(board, (boards.get(board) || 0) + amount);
     for (const [board, amount] of boards) {
-      for (let n = Math.floor(amount + this.random()); n > 0; n--) this.choose(state, this.layOut(board, area, this.useful(state), 0.1), 1);
+      for (let n = Math.floor(amount + this.random()); n > 0; n--) this.choose(state, this.layOut(board, this.area, this.useful(state), 0.1), 1);
     }
     return this.complete(this.relax(state, goal, IN_A_TRY), goal, state, true);
   }
@@ -635,7 +652,7 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
   // The cheapest plan without glue-ups.
   let noGlue = null;
   if (optimal.glueUps.length > 0) {
-    noGlue = search.cheapest({ ...cheapest, glue: false }, TIME_LIMIT / 2);
+    noGlue = search.cheapest({ ...cheapest, glue: false, optional: true }, TIME_LIMIT / 2);
     if (!makesAsMany(noGlue)) noGlue = null;
   }
 
@@ -647,7 +664,7 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
     const boardWeight = highest * optimal.boards.length + 1;
     const fewest = goalFor(stock => boardWeight + cheapest.boardCost(stock), inOrder(missing, boards, cost, glueUps), ({ boards, missingCount }, limit) =>
       boards.length <= Math.ceil((limit - missingCount * fewest.missingCost) / (boardWeight + highest + ties) - TINY));
-    fewer = search.cheapest(fewest, TIME_LIMIT / 2);
+    fewer = search.cheapest({ ...fewest, optional: true }, TIME_LIMIT / 2);
     if (!makesAsMany(fewer)) fewer = null;
   }
 
