@@ -30,10 +30,10 @@ function expandPieces(pieces) {
 
 // Enumerate glue-up recipes that cover targetWidth given a set of candidate
 // strip widths. A recipe is a list of (width, count) with 2..maxStrips
-// strips total; its covered width minus kerfs between strips must reach
-// targetWidth. Recipes are returned sorted by strip count then total width;
+// strips total, whose widths add up to targetWidth or more (a glue joint uses
+// no wood). Recipes are returned sorted by strip count then total width;
 // a hard cap keeps the ILP small.
-function enumerateGlueRecipes(targetWidth, candidateWidths, maxStrips, kerf) {
+function enumerateGlueRecipes(targetWidth, candidateWidths, maxStrips) {
   const recipes = [];
   const seen = new Set();
   function addRecipe(selection, totalStrips, totalWidth) {
@@ -47,8 +47,7 @@ function enumerateGlueRecipes(targetWidth, candidateWidths, maxStrips, kerf) {
   }
   function recurse(idx, selection, totalStrips, totalWidth) {
     if (totalStrips >= 2) {
-      const covered = totalWidth - (totalStrips - 1) * kerf;
-      if (covered + 1e-6 >= targetWidth) addRecipe(selection, totalStrips, totalWidth);
+      if (fits(targetWidth, totalWidth)) addRecipe(selection, totalStrips, totalWidth);
     }
     if (totalStrips >= maxStrips) return;
     for (let i = idx; i < candidateWidths.length; i++) {
@@ -145,7 +144,7 @@ function createItemTypes(pieces, availableStock, constraints) {
     if (piece.canGlueWidth) {
       const widths = stockStripWidthsFor(piece.thickness);
       const maxStrips = maxGlueJoints + 1;
-      const recipes = enumerateGlueRecipes(pw, widths, maxStrips, kerfWidth);
+      const recipes = enumerateGlueRecipes(pw, widths, maxStrips);
       for (const r of recipes) {
         const stripConsumption = new Map();
         const stripWidths = [];
