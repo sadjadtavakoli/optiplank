@@ -19,7 +19,7 @@ import { EPS, sameThickness, sameDim, fits, countFit } from './geometry.js';
 
 // Time for the cheapest plan, and for each of the other two options (see effort.js).
 const TIME_LIMIT = 4000;
-const OPTION_TIME_LIMIT = 1000;
+const OPTION_TIME_LIMIT = 2000;
 const TRIES = 100;
 const NEARLY_BEST = 30;
 const BRANCH_EVERY = 30;
@@ -746,9 +746,10 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
   // The fewest boards, then the lowest cost among those.
   let fewer = null;
   if (optimal.boards.length > 1) {
-    // Each board counts for more than any such plan can cost.
+    // A board counts for more than any one costs, but not for so much that the
+    // search stops looking at the prices.
     const highest = Math.max(...stocks.map(stockCost));
-    const boardWeight = highest * optimal.boards.length + 1;
+    const boardWeight = 2 * highest + 1;
     const fewest = goalFor(stock => boardWeight + cheapest.boardCost(stock), inOrder(missing, boards, cost, glueUps), (plan, limit) => {
       const least = limit - plan.missingCount * fewest.missingCost;
       return plan.boards.length <= Math.ceil(least / (boardWeight + highest + ties) - TINY)

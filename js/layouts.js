@@ -141,6 +141,17 @@ const worthThere = counts => [...counts].reduce((sum, [supply, n]) => sum + supp
 // How many times there are enough items left for that.
 const enoughFor = counts => Math.min(...[...counts].map(([supply, n]) => Math.floor(supply.left / n)));
 
+// The best stack for one more column of a width, after `times` of the best one.
+function nextStack(fills, height, taken, times) {
+  let best = { worth: 0, stack: null };
+  for (let i = fills.indexOf(bestFill(fills, height)); i > 0 && fills[i].worth > best.worth + 1e-9; i--) {
+    const worth = [...countStack(fills[i])].reduce((sum, [supply, n]) => sum
+      + supply.worth * Math.max(0, Math.min(n, supply.left - times * (taken.get(supply) || 0))), 0);
+    if (worth > best.worth + 1e-9) best = { worth, stack: fills[i] };
+  }
+  return best;
+}
+
 // The best columns for a row of this height.
 function bestRow(stacks, height, width, kerf, relaxed) {
   let fills = EMPTY;
@@ -161,6 +172,10 @@ function bestRow(stacks, height, width, kerf, relaxed) {
     const room = countFit(width + kerf, w + kerf);
     const max = relaxed ? room : Math.min(room, Math.max(1, enoughFor(counts)));
     fills = addChoice(fills, { size: w + kerf, worth, max, width: w, stack }, width + kerf);
+    if (relaxed || max === room) continue;
+    // That one runs out before the row is full, so also offer the next best.
+    const next = nextStack(stackFills, height, counts, max);
+    if (next.worth > 1e-9) fills = addChoice(fills, { size: w + kerf, worth: next.worth, max: 1, width: w, stack: next.stack }, width + kerf);
   }
   return fills[fills.length - 1];
 }
