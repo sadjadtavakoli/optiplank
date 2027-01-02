@@ -49,6 +49,12 @@ for (let job = 0; job < 150; job++) {
   assert.ok(Math.abs(worthOf(cuts) - 8.6) < E);
 }
 
+// One piece is not counted for two rows: the strip beside it is worth more.
+{
+  const cuts = bestLayout({ width: 11.25, length: 96 + kerf }, [item(3.5, 67.5, 5.5, 20), item(7.5, 47.5, 18, 1)], kerf);
+  assert.equal(worthOf(cuts), 23.5);
+}
+
 // Nothing to cut, or nothing that fits.
 assert.deepEqual(bestLayout(board, [], kerf), []);
 assert.equal(worthLimit(board, [item(49, 10, 1, 1)], kerf), 0);

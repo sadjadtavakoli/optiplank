@@ -199,4 +199,19 @@ function expectPlan(r, cost, boards, unmade = 0) {
   ]), 16, 3);
 }
 
+// CW25: fewer boards only when the cost is really the same. Two short
+// boards cost 2.0247, one long board 2.025.
+{
+  const hard = (...size) => board(...size, { type: 'hardwood' });
+  const two = [piece('a', 30, 5, { quantity: 2, grainSensitive: true, canGlueWidth: false })];
+  expectPlan(plan(two, [hard('short', 31, 5.5, 1.14), hard('long', 64, 11.25, 0.54)]), 2.02, 2);
+}
+
+// CW23: a panel cut whole from one board and glued from others is made once.
+{
+  const job = [[21, 5.5, 1], [57, 9.5, 3]].map(([l, w, quantity]) => piece(`${l}`, l, w, { quantity, grainSensitive: true }));
+  const r = plan(job, [board('a', 96, 5.5, 8.41), board('b', 72, 5.5, 6.55), board('c', 120, 9.25, 12.09)]);
+  assert.equal(r.assignments.length, 4);
+}
+
 console.log('test-plan-rules: all passed');

@@ -62,8 +62,9 @@ export class LinearProgram {
     // Large prices carry larger rounding noise.
     let bestGain = TINY + 1e-12 * this.prices.reduce((most, price) => Math.max(most, Math.abs(price)), 0);
     for (let c = 0; c < this.columns.length; c++) {
-      let gain = -this.columns[c].cost;
-      for (const [row, k] of this.columns[c].entries) gain += this.prices[row] * k;
+      const { cost, entries } = this.columns[c];
+      let gain = -cost;
+      for (let i = 0; i < entries.length; i++) gain += this.prices[entries[i][0]] * entries[i][1];
       if (gain > bestGain) {
         best = c;
         if (takeFirst) return best;

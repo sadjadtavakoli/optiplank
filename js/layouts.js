@@ -116,9 +116,8 @@ function countStack(stack, times = 1, counts = new Map()) {
   return counts;
 }
 
-function countRow(row) {
-  const counts = new Map();
-  for (const [{ stack }, n] of choicesOf(row)) countStack(stack, n, counts);
+function countRow(row, times = 1, counts = new Map()) {
+  for (const [{ stack }, n] of choicesOf(row)) countStack(stack, n * times, counts);
   return counts;
 }
 
@@ -154,9 +153,8 @@ function bestRows(blocks, board, kerf, relaxed) {
     if (!memo.has(key)) memo.set(key, bestRow(stacks, height, board.width, kerf, relaxed));
     return memo.get(key);
   };
-  const whole = { worth: row(board.length).worth, rows: [board.length] };
   const sideBySide = stacks.length > 0 && fits(2 * stacks[0].width + kerf, board.width);
-  if (!sideBySide) return whole;
+  if (!sideBySide) return { worth: row(board.length).worth, rows: [board.length] };
 
   const heights = new Map();
   for (const { length, stock } of blocks) {
@@ -170,14 +168,22 @@ function bestRows(blocks, board, kerf, relaxed) {
     if (worth <= bestFill(fills, height).worth + 1e-9) continue; // lower rows do as well
     const room = countFit(board.length, height);
     const max = relaxed ? room : Math.min(room, Math.max(1, enoughFor(countRow(columns))));
-    fills = addChoice(fills, { size: height, worth, max, height }, board.length);
+    fills = addChoice(fills, { size: height, worth, max, height, columns }, board.length);
   }
-  let best = whole;
+  // Rows chosen apart can count on the same item, so see what is really there.
+  const worthOf = (fill, rest) => {
+    if (relaxed) return fill.worth + rest.worth;
+    const counts = countRow(rest);
+    for (const [{ columns }, n] of choicesOf(fill)) countRow(columns, n, counts);
+    return [...counts].reduce((sum, [stock, n]) => sum + stock.item.worth * Math.min(n, stock.left), 0);
+  };
+  let best = { worth: worthOf(EMPTY[0], row(board.length)), rows: [board.length] };
   for (const fill of fills) {
-    const rest = board.length - fill.size;
-    const worth = fill.worth + row(rest).worth;
+    const rest = row(board.length - fill.size);
+    if (fill.worth + rest.worth <= best.worth + 1e-9) continue;
+    const worth = worthOf(fill, rest);
     if (worth > best.worth + 1e-9) {
-      best = { worth, rows: choicesOf(fill).flatMap(([c, n]) => Array(n).fill(c.height)).concat(rest) };
+      best = { worth, rows: choicesOf(fill).flatMap(([c, n]) => Array(n).fill(c.height)).concat(board.length - fill.size) };
     }
   }
   return best;
