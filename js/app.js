@@ -315,10 +315,14 @@ async function handleAuthStateChanged(user) {
   if (savedConstraints) setConstraints(savedConstraints);
 }
 
-// Also drops a calculation that is still going: its plan would not belong here.
-function hidePlan() {
+// The input has changed, so a calculation that is still going is of no use.
+function stopCalculating() {
   cancelCalculation();
   updatePiecesEmptyState();
+}
+
+function hidePlan() {
+  stopCalculating();
   resultsSection.hidden = true;
   emptyResults.hidden = false;
 }
@@ -339,7 +343,9 @@ function updatePiecesEmptyState() {
   }
 }
 
-piecesBody.addEventListener('pieces-changed', updatePiecesEmptyState);
+piecesBody.addEventListener('pieces-changed', stopCalculating);
+piecesBody.addEventListener('input', stopCalculating);
+document.querySelector('.settings-grid').addEventListener('input', stopCalculating);
 
 function addPieceAndFocus(ev) {
   if (ev) ev.preventDefault();
@@ -413,6 +419,7 @@ document.querySelectorAll('.preset').forEach(btn => {
 $('btn-reset-settings').addEventListener('click', async (ev) => {
   ev.preventDefault();
   setConstraints(DEFAULT_CONSTRAINTS);
+  stopCalculating();
   // Persist, or the old values rehydrate on the next load.
   await storage.saveConstraints(DEFAULT_CONSTRAINTS);
 });
@@ -626,6 +633,7 @@ async function openProject(name) {
     // record, partial Firestore read, hand-edited import) doesn't throw
     // and leave switcherState half-updated below.
     for (const p of (project.pieces || [])) addPieceRow(piecesBody, p);
+    hidePlan(); // it belongs to the project that is open until now
     switcherState.current = name;
     switcherState.open = false;
     switcherState.search = '';
@@ -671,7 +679,6 @@ async function openProject(name) {
   // can't fire later and paint 'auto-saved' here by accident.
   clearAutosaveStamp();
   if (autosaveNote) autosaveNote.textContent = '';
-  hidePlan();
   // Re-render whatever view is currently showing so its per-project
   // panel (history timeline, My Stock crumbs) reflects the new project
   // instead of continuing to show the old one under a new breadcrumb.
@@ -980,6 +987,7 @@ let activeLibraries = []; // selected library chip filter — per project
 const stockPool = { stocks: [], libraries: [] };
 
 async function reloadStockPool() {
+  stopCalculating();
   const [stockIds, libNames] = await Promise.all([
     storage.listStocks(),
     storage.listLibraries(),
@@ -1017,6 +1025,7 @@ function renderInlineStock() {
       const i = activeLibraries.indexOf(name);
       if (i === -1) activeLibraries = [...activeLibraries, name];
       else          activeLibraries = activeLibraries.filter(n => n !== name);
+      stopCalculating();
       renderInlineStock();
       autosaveProject().catch(() => {});
     },
@@ -1339,6 +1348,7 @@ btnOptimize.addEventListener('click', async () => {
   // optimize was running.
   const piecesSnapshot = rawPieces;
   const activeLibrariesSnapshot = [...activeLibraries];
+  const projectSnapshot = switcherState.current;
 
   const rawConstraints = readConstraints();
   let pieces;
@@ -1349,11 +1359,16 @@ btnOptimize.addEventListener('click', async () => {
     constraints = createConstraints(rawConstraints);
     // Cheapest first by the cost the page shows, which can differ by a cent
     // from the solver's own total.
+    // Don't wait for this: a storage failure (quota, offline, perms) must not
+    // stop the calculation.
+    (async () => storage.saveConstraints(constraints))()
+      .catch(err => console.warn('saveConstraints failed:', err));
+    hidePlan();
     const calculation = calculate(pieces, stock, constraints);
     updatePiecesEmptyState();
     results = await calculation;
     updatePiecesEmptyState();
-    if (!results) return; // left the project, or clicked again
+    if (!results) return; // the input changed, or clicked again
     results.sort((a, b) => planCost(a) - planCost(b));
   } catch (err) {
     // optimize can throw on an internal invariant; without a visible
@@ -1364,15 +1379,6 @@ btnOptimize.addEventListener('click', async () => {
     alert(`Couldn't compute a plan: ${err && err.message ? err.message : err}`);
     return;
   }
-  // Persist constraints separately so a storage failure here (quota,
-  // offline, perms) doesn't surface as "Couldn't compute a plan" —
-  // the compute already succeeded.
-  try {
-    await storage.saveConstraints(constraints);
-  } catch (err) {
-    console.warn('saveConstraints failed:', err);
-  }
-
   function paintSolution(idx) {
     renderResults(resultsContainer, results, {
       activeIndex: idx,
@@ -1410,7 +1416,7 @@ btnOptimize.addEventListener('click', async () => {
     // snapshot the optimizer consumed, so a keystroke landing during
     // Calculate's awaits doesn't bleed into the initial project
     // record.
-    const activeName = await ensureProject({
+    const activeName = projectSnapshot || await ensureProject({
       pieces: piecesSnapshot,
       activeLibraries: activeLibrariesSnapshot,
     });
@@ -1448,6 +1454,9 @@ btnOptimize.addEventListener('click', async () => {
         await storage.saveProject(activeName, withHistory);
       });
       await refreshProjectList();
+      // The page may show History by now: then show the new entry, which is first.
+      historyState.activeIndex = 0;
+      if (body.getAttribute('data-view') === 'history') await renderHistoryView();
     }
   } catch (err) {
     console.error('Calculate save error:', err);

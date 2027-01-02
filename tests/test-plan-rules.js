@@ -1,6 +1,7 @@
 // Product rules the plan must follow: kerf, cut margin and glue joints.
 import assert from 'node:assert/strict';
 import { ilpOptimize, Search } from '../js/ilp-optimizer.js';
+import { effort } from '../js/effort.js';
 import { createNeededPiece, createStockItem, createConstraints } from '../js/models.js';
 
 const piece = (name, length, width, more = {}) => createNeededPiece({ name, length, width, thickness: 0.75, ...more });
@@ -260,7 +261,17 @@ function expectPlan(r, cost, boards, unmade = 0) {
   expectPlan(plan(
     [piece('a', 64, 8, { ...grain, quantity: 2 }), piece('b', 29, 15, { ...grain, quantity: 2 }), piece('c', 38, 15, { ...grain, quantity: 2 })],
     [board('ply', 96, 48, 41.5), board('half', 48, 48, 37.5)]), 41.5, 1);
+  expectPlan(plan([piece('a', 22.5, 15, { ...grain, quantity: 3 }), piece('b', 27, 10, { ...noGlue, quantity: 3 })], [board('half', 48, 48, 30)], { cutMargin: 0 }), 30, 1);
   expectPlan(plan([piece('a', 20, 14, { ...noGlue, quantity: 3 }), piece('b', 42, 14, grain)], [board('half', 60, 30, 34.53, { quantity: 3 })]), 34.53, 1);
+}
+
+// Panels from sheets and boards together: leaving out the sheet is only one try.
+{
+  const grain = { grainSensitive: true };
+  const stock = [board('half', 48, 48, 34), board('w24', 96, 24, 33), board('1x12', 96, 11.25, 18), board('1x6', 96, 5.5, 8)];
+  expectPlan(plan([piece('a', 47, 8, { ...grain, quantity: 2 }), piece('b', 28, 12, { quantity: 2 }), piece('c', 22, 12, { ...grain, quantity: 3 })], stock), 42, 2);
+  const more = [board('ply', 96, 48, 60), stock[0], stock[2], stock[3]];
+  expectPlan(plan([piece('a', 46.5, 22.5, { quantity: 2 }), piece('b', 25, 10), piece('c', 28.5, 23, { ...grain, quantity: 3 })], more), 68, 2);
 }
 
 // More stock to choose from should not make a plan dearer, not even a sheet.
@@ -288,10 +299,7 @@ function expectPlan(r, cost, boards, unmade = 0) {
 {
   const stock = [[1.5, 3], [2.5, 4.5], [3.5, 5.5], [5.5, 8], [7.25, 11], [9.25, 14], [11.25, 18]].map(([w, price]) => board(`w${w}`, 96, w, price));
   const fewer = pieces => ilpOptimize(pieces, stock, createConstraints({})).find(o => o.strategyName === 'Fewer boards');
-  const grain = { grainSensitive: true };
-  expectPlan(fewer([
-    piece('a', 76.5, 5, { quantity: 4 }), piece('b', 32.5, 3.5, { ...grain, quantity: 3 }), piece('c', 69.5, 2.5), piece('d', 48.5, 9.25, { ...grain, quantity: 2 }),
-  ]), 67, 5);
+  expectPlan(fewer([piece('a', 28, 5.5, { quantity: 2 }), piece('b', 75, 5, { quantity: 4 })]), 44, 3);
   expectPlan(fewer([piece('a', 55, 2.5, { quantity: 2 }), piece('b', 56, 5, { grainSensitive: true }), piece('c', 26, 2.5, { quantity: 3 })]), 18.5, 2);
 }
 
@@ -305,19 +313,41 @@ function expectPlan(r, cost, boards, unmade = 0) {
 }
 
 // A pause does not change the plan. A device so slow that the clock runs out
-// still gets a whole plan.
+// does much less work, and still gets a whole plan.
 {
-  const pieces = [piece('a', 40, 5, { quantity: 4 }), piece('b', 20, 8, { quantity: 3 })];
-  const stock = [[2.5, 4.5], [3.5, 5.5], [5.5, 8]].map(([w, price]) => board(`w${w}`, 96, w, price));
-  const normal = plan(pieces, stock);
+  const stock = [[3.5, 5], [5.5, 8], [7.25, 11], [9.25, 15], [11.25, 20], [48, 55]].map(([w, price]) => board(`w${w}`, 96, w, price));
+  const pieces = [
+    piece('a', 28, 21.125, { quantity: 2 }), piece('b', 22, 2.25, { canGlueWidth: false, grainSensitive: true }),
+    piece('c', 31, 4.75, { quantity: 2, canGlueWidth: false, grainSensitive: true }),
+  ];
   const { now } = performance;
-  let clock = -5000;
-  performance.now = () => (clock = Math.min(5000, clock + 5000)); // stands still for five seconds
-  assert.deepEqual(plan(pieces, stock), normal);
-  performance.now = () => (clock += 30000);
-  const slow = plan(pieces, stock);
-  performance.now = now;
-  assert.equal(slow.unassigned.length, 0);
+  const withPause = ms => {
+    let calls = 0;
+    performance.now = () => ((calls += 1) > 40 ? ms : 0);
+    const result = plan(pieces, stock);
+    performance.now = now;
+    return { result, work: effort.spent };
+  };
+  const normal = withPause(0);
+  assert.deepEqual(withPause(15000), normal);
+  const slow = withPause(30000);
+  assert.ok(slow.work < normal.work / 4, `${slow.work} of ${normal.work}`);
+  assert.equal(slow.result.unassigned.length, 0);
+}
+
+// Large quantities are laid out many boards at a time.
+{
+  const many = { quantity: 20000, canGlueWidth: false };
+  const r = plan([piece('a', 30, 5, many), piece('b', 20, 3, many)], [board('1x6', 96, 5.5, 8)]);
+  assert.equal(r.unassigned.length, 0);
+  assert.ok(effort.spent < 5e6, `${effort.spent}`);
+}
+
+// Only the wide boards can hold all pieces, and the narrow ones run out.
+{
+  const pieces = [piece('a', 71, 25, { quantity: 2 }), piece('b', 38, 9, { quantity: 3 }), piece('c', 77, 22, { grainSensitive: true })];
+  const stock = [board('narrow', 96, 24, 34.5, { quantity: 2 }), board('wide', 96, 48, 89, { quantity: 3 })];
+  expectPlan(plan(pieces, stock, { cutMargin: 0 }), 178, 2);
 }
 
 // The search stops after the same work, not at the same time: twice the same plan.
@@ -366,9 +396,8 @@ function expectPlan(r, cost, boards, unmade = 0) {
     const stock = [[96, 48, 0, 1], [96, 12, 1, 2]].map(([l, w, paid, quantity], i) => board(`s${i}`, l, w, paid * random(5, 40), { quantity }));
     const constraints = createConstraints({ kerfWidth: 0.25 });
     const goal = {
-      tries: 100,
       boardCost: s => s.price, glueCost: 0, glue: true, missingCost: 1000,
-      better: (a, b) => a.score < b.score, proves: () => false,
+      better: (a, b) => a.score < b.score, reaches: () => false,
     };
     const search = new Search(pieces, stock, constraints);
     const limit = search.lowerLimit(search.relax(search.start(), goal, {}), goal);

@@ -11,7 +11,7 @@ export function calculate(pieces, stock, constraints) {
       running = null;
       settle(value);
     };
-    worker.onmessage = ({ data }) => (data.error ? finish(reject, data.error) : finish(resolve, data.plans));
+    worker.onmessage = ({ data }) => (data.plans ? finish(resolve, data.plans) : finish(reject, data.error));
     worker.onerror = event => finish(reject, new Error(event.message || 'the solver could not be loaded'));
     running = { cancel: () => finish(resolve, null) };
     worker.postMessage([pieces, stock, constraints]);

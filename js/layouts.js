@@ -243,8 +243,9 @@ function bestRows(blocks, board, kerf, relaxed) {
   return best;
 }
 
-// No layout of this board can be worth more than this. Infinity when there are
-// too many possible rows to look at.
+// No layout of this board is worth more than this, except now and then one that
+// fills the space beside a block very well. Infinity when there are too many
+// possible rows to look at.
 export function worthLimit(board, items, kerf) {
   const blocks = blocksOf(items, board.width, kerf);
   if (rowHeights(blocks, board.length, Infinity).length > MAX_HEIGHTS) return Infinity;
