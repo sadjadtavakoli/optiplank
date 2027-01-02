@@ -5,14 +5,14 @@
 // static boilerplate (class names, headings) is ever interpolated.
 //
 // Public exports kept (callers + tests import):
-//   buildPieceRow, buildStockRow,
-//   addPieceRow, addStockRow,
-//   readPiecesFromTable, readStockFromTable,
-//   readConstraints, setConstraints,
+//   buildPieceRow, addPieceRow,
+//   parseNumber, markProblems,
+//   readPiecesFromTable, checkPiecesTable,
+//   readConstraints, setConstraints, checkSettings,
 //   renderResults, renderResultCard, parsePastedPieces
 
 import { renderBoardStrips } from './diagram.js';
-import { isFreeStock } from './models.js';
+import { isFreeStock, findNumberProblems, PIECE_NUMBERS, CONSTRAINT_NUMBERS, DEFAULT_CONSTRAINTS } from './models.js';
 import { stockCost, fmtMoney } from './cost.js';
 
 function td(doc, child, className) {
@@ -22,16 +22,22 @@ function td(doc, child, className) {
   return el;
 }
 
-function input(doc, { type, className, value, step, min, placeholder, checked, title }) {
+function input(doc, { type, className, value, placeholder, checked, title }) {
   const el = doc.createElement('input');
   el.setAttribute('type', type);
   el.setAttribute('class', className);
-  if (step != null) el.setAttribute('step', String(step));
-  if (min != null) el.setAttribute('min', String(min));
   if (placeholder != null) el.setAttribute('placeholder', placeholder);
   if (title != null) el.setAttribute('title', title);
   if (type === 'checkbox') el.checked = !!checked;
   else el.value = value == null ? '' : String(value);
+  return el;
+}
+
+// A text input, because type="number" silently drops what it cannot read:
+// "3 1/2" would arrive here as 312.
+function numberInput(doc, className, value) {
+  const el = input(doc, { type: 'text', className, value });
+  el.setAttribute('inputmode', 'decimal');
   return el;
 }
 
@@ -48,10 +54,10 @@ function removeButton(doc) {
 export function buildPieceRow(doc, piece = {}) {
   const tr = doc.createElement('tr');
   tr.appendChild(td(doc, input(doc, { type: 'text',   className: 'piece-name',      value: piece.name, placeholder: 'Name' }),        'col-name'));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-length',    value: piece.length,    step: 0.125, min: 0 }), 'col-num'));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-width',     value: piece.width,     step: 0.125, min: 0 }), 'col-num'));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-thickness', value: piece.thickness, step: 0.125, min: 0 }), 'col-num'));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'piece-qty',       value: piece.quantity ?? 1, step: 1, min: 1 }),  'col-qty'));
+  tr.appendChild(td(doc, numberInput(doc, 'piece-length', piece.length), 'col-num'));
+  tr.appendChild(td(doc, numberInput(doc, 'piece-width', piece.width), 'col-num'));
+  tr.appendChild(td(doc, numberInput(doc, 'piece-thickness', piece.thickness), 'col-num'));
+  tr.appendChild(td(doc, numberInput(doc, 'piece-qty', piece.quantity ?? 1),  'col-qty'));
   // Grain cell: a single checkbox. The GRAIN column header already
   // names it; an extra inline 'long' label sat next to the red × from
   // the remove column and read as "loXg" when the two cells butted up.
@@ -74,33 +80,6 @@ export function buildPieceRow(doc, piece = {}) {
   return tr;
 }
 
-export function buildStockRow(doc, stock = {}) {
-  const tr = doc.createElement('tr');
-  tr.appendChild(td(doc, input(doc, { type: 'text', className: 'stock-name', value: stock.name, placeholder: 'Stock name' }), 'col-name'));
-
-  const typeTd = doc.createElement('td');
-  const sel = doc.createElement('select');
-  sel.setAttribute('class', 'stock-type');
-  for (const [v, label] of [['dimensional', 'Dim'], ['hardwood', 'HW'], ['sheet', 'Sheet']]) {
-    const opt = doc.createElement('option');
-    opt.setAttribute('value', v);
-    opt.textContent = label;
-    sel.appendChild(opt);
-  }
-  sel.value = stock.type || 'dimensional';
-  typeTd.appendChild(sel);
-  tr.appendChild(typeTd);
-
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-length',    value: stock.length,    step: 0.125, min: 0 }), 'col-num'));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-width',     value: stock.width,     step: 0.125, min: 0 }), 'col-num'));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-thickness', value: stock.thickness, step: 0.125, min: 0 }), 'col-num'));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-price',     value: stock.price,     step: 0.01,  min: 0 }), 'col-num'));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-qty',       value: stock.quantity ?? '', step: 1, min: 1, placeholder: '\u221e' }), 'col-qty'));
-  tr.appendChild(td(doc, input(doc, { type: 'number', className: 'stock-onhand',    value: stock.onHand ?? 0,    step: 1, min: 0, placeholder: '0' }),       'col-qty'));
-  tr.appendChild(td(doc, removeButton(doc), 'col-remove'));
-  return tr;
-}
-
 export function addPieceRow(tbody, piece = {}) {
   const tr = buildPieceRow(document, piece);
   tr.querySelector('.btn-remove').addEventListener('click', () => {
@@ -111,76 +90,91 @@ export function addPieceRow(tbody, piece = {}) {
   tbody.dispatchEvent(new Event('pieces-changed', { bubbles: true }));
 }
 
-export function addStockRow(tbody, stock = {}) {
-  const tr = buildStockRow(document, stock);
-  tr.querySelector('.btn-remove').addEventListener('click', () => tr.remove());
-  tbody.appendChild(tr);
+// Plain decimal text becomes a number. Anything else comes back as typed, so
+// the checks can refuse it by name instead of reading part of it.
+export function parseNumber(text) {
+  const t = text.trim();
+  const n = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t) ? Number(t) : NaN;
+  return Number.isFinite(n) ? n : t;
 }
 
-export function readPiecesFromTable(tbody) {
-  const pieces = [];
-  for (const tr of tbody.querySelectorAll('tr')) {
-    const length = parseFloat(tr.querySelector('.piece-length').value);
-    const width = parseFloat(tr.querySelector('.piece-width').value);
-    const thickness = parseFloat(tr.querySelector('.piece-thickness').value);
-    if (isNaN(length) || isNaN(width) || isNaN(thickness)) continue;
-    const glueEl = tr.querySelector('.piece-glue');
-    pieces.push({
-      name: tr.querySelector('.piece-name').value.trim(),
-      length,
-      width,
-      thickness,
-      quantity: parseInt(tr.querySelector('.piece-qty').value) || 1,
-      canGlueWidth: glueEl ? glueEl.checked : true,
-      grainSensitive: tr.querySelector('.piece-grain').checked,
-    });
+// Mark the inputs whose field has a problem and clear the rest.
+export function markProblems(inputs, problems) {
+  for (const [field, el] of Object.entries(inputs)) {
+    if (problems[field]) el.setAttribute('aria-invalid', 'true');
+    else el.removeAttribute('aria-invalid');
   }
-  return pieces;
 }
 
-export function readStockFromTable(tbody) {
-  const items = [];
-  for (const tr of tbody.querySelectorAll('tr')) {
-    const length = parseFloat(tr.querySelector('.stock-length').value);
-    const width = parseFloat(tr.querySelector('.stock-width').value);
-    const thickness = parseFloat(tr.querySelector('.stock-thickness').value);
-    const price = parseFloat(tr.querySelector('.stock-price').value);
-    if (isNaN(length) || isNaN(width) || isNaN(thickness) || isNaN(price)) continue;
-    const qtyVal = tr.querySelector('.stock-qty').value;
-    const onHandEl = tr.querySelector('.stock-onhand');
-    const onHandVal = onHandEl ? onHandEl.value : '';
-    items.push({
-      name: tr.querySelector('.stock-name').value.trim(),
-      type: tr.querySelector('.stock-type').value,
-      length,
-      width,
-      thickness,
-      price,
-      quantity: qtyVal ? parseInt(qtyVal) : null,
-      onHand: onHandVal ? parseInt(onHandVal) || 0 : 0,
-    });
-  }
-  return items;
-}
-
-export function readConstraints() {
-  const kerf = parseFloat(document.getElementById('kerf-width').value);
-  const minGlue = parseFloat(document.getElementById('min-glue-strip').value);
-  const maxJoints = parseInt(document.getElementById('max-glue-joints').value);
-  const cutMargin = parseFloat(document.getElementById('cut-margin').value);
+function pieceInputs(tr) {
   return {
-    kerfWidth: isNaN(kerf) ? 0.125 : kerf,
-    minGlueStripWidth: isNaN(minGlue) ? 2 : minGlue,
-    maxGlueJoints: isNaN(maxJoints) ? 4 : maxJoints,
-    cutMargin: isNaN(cutMargin) ? 0.5 : cutMargin,
+    length: tr.querySelector('.piece-length'),
+    width: tr.querySelector('.piece-width'),
+    thickness: tr.querySelector('.piece-thickness'),
+    quantity: tr.querySelector('.piece-qty'),
   };
 }
 
+// Returns null for a row nothing was typed into.
+function readPieceRow(tr) {
+  const inputs = pieceInputs(tr);
+  const piece = {
+    name: tr.querySelector('.piece-name').value.trim(),
+    length: parseNumber(inputs.length.value),
+    width: parseNumber(inputs.width.value),
+    thickness: parseNumber(inputs.thickness.value),
+    quantity: parseNumber(inputs.quantity.value),
+    canGlueWidth: tr.querySelector('.piece-glue').checked,
+    grainSensitive: tr.querySelector('.piece-grain').checked,
+  };
+  const untouched = [piece.name, piece.length, piece.width, piece.thickness].every(v => v === '')
+    && (piece.quantity === 1 || piece.quantity === '');
+  return untouched ? null : piece;
+}
+
+// Bad values come back as typed; checkPiecesTable is what refuses them.
+export function readPiecesFromTable(tbody) {
+  return [...tbody.querySelectorAll('tr')].map(readPieceRow).filter(Boolean);
+}
+
+// Marks every bad field and returns one message for each.
+export function checkPiecesTable(tbody) {
+  return [...tbody.querySelectorAll('tr')].flatMap((tr, i) => {
+    const piece = readPieceRow(tr);
+    const problems = piece ? findNumberProblems(piece, PIECE_NUMBERS) : {};
+    markProblems(pieceInputs(tr), problems);
+    const label = `Piece ${i + 1}${piece && piece.name ? ` (${piece.name})` : ''}`;
+    return Object.values(problems).map(p => `${label}: ${p}`);
+  });
+}
+
+const SETTING_IDS = {
+  kerfWidth: 'kerf-width',
+  cutMargin: 'cut-margin',
+  minGlueStripWidth: 'min-glue-strip',
+  maxGlueJoints: 'max-glue-joints',
+};
+
+function settingInputs() {
+  return Object.fromEntries(Object.entries(SETTING_IDS).map(([field, id]) => [field, document.getElementById(id)]));
+}
+
+// A blank setting uses its default.
+export function readConstraints() {
+  return Object.fromEntries(Object.entries(settingInputs()).map(([field, el]) => {
+    const value = parseNumber(el.value);
+    return [field, value === '' ? DEFAULT_CONSTRAINTS[field] : value];
+  }));
+}
+
 export function setConstraints(c) {
-  document.getElementById('kerf-width').value = c.kerfWidth;
-  document.getElementById('min-glue-strip').value = c.minGlueStripWidth;
-  document.getElementById('max-glue-joints').value = c.maxGlueJoints;
-  document.getElementById('cut-margin').value = c.cutMargin;
+  for (const [field, el] of Object.entries(settingInputs())) el.value = c[field] ?? '';
+}
+
+export function checkSettings() {
+  const problems = findNumberProblems(readConstraints(), CONSTRAINT_NUMBERS);
+  markProblems(settingInputs(), problems);
+  return Object.values(problems).map(p => `Shop settings: ${p}`);
 }
 
 function pieceLabel(p) {
@@ -431,18 +425,19 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   shop.appendChild(printBtn);
 }
 
+// Values stay as pasted: they go into the table, where they are checked like
+// typed ones. Only the empty lines are left out.
 export function parsePastedPieces(text) {
-  const rows = text.trim().split('\n');
-  return rows.map(row => {
+  return text.split(/\r?\n/).filter(row => row.trim() !== '').map(row => {
     const cols = row.split('\t');
     return {
-      name: cols[0] || '',
-      length: parseFloat(cols[1]) || 0,
-      width: parseFloat(cols[2]) || 0,
-      thickness: parseFloat(cols[3]) || 0,
-      quantity: parseInt(cols[4]) || 1,
+      name: cols[0],
+      length: cols[1],
+      width: cols[2],
+      thickness: cols[3],
+      quantity: cols[4] || 1,
       canGlueWidth: cols[5] !== 'false' && cols[5] !== 'no' && cols[5] !== '0',
       grainSensitive: cols[6] === 'true' || cols[6] === 'yes' || cols[6] === '1',
     };
-  }).filter(p => p.length > 0 && p.width > 0 && p.thickness > 0);
+  });
 }

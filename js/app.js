@@ -8,8 +8,8 @@ import { optimize } from './optimizer.js';
 import { DIMENSIONAL_PRESETS, SHEET_PRESETS } from './presets.js';
 import {
   addPieceRow,
-  readPiecesFromTable,
-  readConstraints, setConstraints,
+  readPiecesFromTable, checkPiecesTable,
+  readConstraints, setConstraints, checkSettings,
   renderResults, parsePastedPieces,
 } from './ui.js';
 import { signInWithGoogle, signOut, initAuth, onAuthStateChanged } from './auth.js';
@@ -350,6 +350,8 @@ function openPasteDialog() {
   if (!text) return;
   const pieces = parsePastedPieces(text);
   for (const p of pieces) addPieceRow(piecesBody, p);
+  const problems = checkPiecesTable(piecesBody);
+  if (problems.length > 0) alert(`Some values need fixing:\n${problems.join('\n')}`);
 }
 $('btn-paste-pieces').addEventListener('click', (ev) => { ev.preventDefault(); openPasteDialog(); });
 $('btn-paste-pieces-empty').addEventListener('click', (ev) => { ev.preventDefault(); openPasteDialog(); });
@@ -884,6 +886,8 @@ async function flushPendingAutosave() {
 }
 piecesBody.addEventListener('pieces-changed', autosaveSoon);
 piecesBody.addEventListener('input', autosaveSoon);
+// A field marked as bad loses its mark as soon as it is edited.
+document.addEventListener('input', (ev) => ev.target.removeAttribute('aria-invalid'));
 
 // If there's no current project when the user types pieces, materialise
 // one as "Untitled" on first calculate. The *entire* check-then-create
@@ -1287,6 +1291,22 @@ btnOptimize.addEventListener('click', async () => {
     return;
   }
 
+  const problems = [...checkPiecesTable(piecesBody), ...checkSettings()];
+  const stock = [];
+  for (const s of filtered) {
+    // Carry id + libraries through so the diagram can render the library
+    // pill and the shopping list can tell apart own vs bought stock.
+    try { stock.push(createStockItem(s)); }
+    catch (err) { problems.push(`Stock "${s.name}" (fix it in My Stock): ${err.message}`); }
+  }
+  if (problems.length > 0) {
+    // Don't leave an older plan on screen next to input it was not made from.
+    resultsSection.hidden = true;
+    emptyResults.hidden = false;
+    alert(`Nothing was calculated. Please fix:\n${problems.join('\n')}`);
+    return;
+  }
+
   // Snapshot the inputs NOW, before any await. The history entry and the
   // project save must both reflect what the user clicked on, not what
   // piecesBody or activeLibraries read some milliseconds later while
@@ -1296,25 +1316,16 @@ btnOptimize.addEventListener('click', async () => {
 
   const rawConstraints = readConstraints();
   let pieces;
-  let stock;
   let constraints;
   let results;
   try {
     pieces = piecesSnapshot.map(p => createNeededPiece(p));
-    // Carry id + libraries through so the diagram can render the library
-    // pill and the shopping list can tell apart own vs bought stock.
-    stock = filtered.map(s => createStockItem({
-      name: s.name, type: s.type, length: s.length, width: s.width,
-      thickness: s.thickness, price: s.price, quantity: s.quantity, onHand: s.onHand || 0,
-      id: s.id, libraries: s.libraries || [],
-    }));
     constraints = createConstraints(rawConstraints);
     results = optimize(pieces, stock, constraints);
   } catch (err) {
-    // createNeededPiece / createStockItem validate (positive length /
-    // width / thickness, numeric price), and optimize can throw on an
-    // internal invariant; without a visible error, the handler would
-    // silently reject with no plan and no explanation.
+    // optimize can throw on an internal invariant; without a visible
+    // error, the handler would silently reject with no plan and no
+    // explanation.
     console.error('Calculate error:', err);
     alert(`Couldn't compute a plan: ${err && err.message ? err.message : err}`);
     return;
@@ -1450,8 +1461,8 @@ importFile.addEventListener('change', async () => {
       // Validate each row via createStock / createLibrary before
       // persisting so a hand-edited or cross-version JSON doesn't
       // write malformed records that later load as blank rows.
-      // Collect skip counts and surface them with the success message.
-      let stockSkips = 0;
+      // Collect what was skipped and name it in the success message.
+      const skipped = [];
       if (data.stocks) {
         for (const stock of Object.values(data.stocks)) {
           try {
@@ -1469,19 +1480,18 @@ importFile.addEventListener('change', async () => {
             });
             await storage.saveStock(safe);
           } catch (err) {
-            stockSkips++;
+            skipped.push(`Stock "${stock?.name}": ${err.message}`);
             console.warn('Skipping malformed stock during import:', stock, err);
           }
         }
       }
-      let libSkips = 0;
       if (data.libraries) {
         for (const lib of Object.values(data.libraries)) {
           try {
             const safe = createLibrary({ name: lib.name, color: lib.color || defaultLibraryColor(lib.name) });
             await storage.saveLibrary(safe);
           } catch (err) {
-            libSkips++;
+            skipped.push(`Library "${lib?.name}": ${err.message}`);
             console.warn('Skipping malformed library during import:', lib, err);
           }
         }
@@ -1490,10 +1500,7 @@ importFile.addEventListener('change', async () => {
       await refreshProjectList();
       await reloadStockPool();
       renderInlineStock();
-      const skipNote = (stockSkips || libSkips)
-        ? ` (${stockSkips} stock${stockSkips === 1 ? '' : 's'} + ${libSkips} librar${libSkips === 1 ? 'y' : 'ies'} skipped as malformed)`
-        : '';
-      alert('Data imported successfully' + skipNote);
+      alert(['Data imported successfully', ...(skipped.length ? ['Skipped:', ...skipped] : [])].join('\n'));
     } catch (e) {
       alert('Import failed: ' + e.message);
     }
