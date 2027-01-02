@@ -234,9 +234,9 @@ export class Search {
     return column.board ? goal.boardCost(column.board.stock) : goal.glueCost;
   }
 
-  // Out of time, and there is a plan already that makes every piece.
+  // Out of time.
   late() {
-    return !this.mustFinish && timer() > this.until;
+    return timer() > this.finishBy;
   }
 
   // How many of each item are of any use.
@@ -579,7 +579,9 @@ export class Search {
   stage(best, goal, timeLimit) {
     const start = timer();
     this.until = timeIn(timeLimit);
-    this.mustFinish = !best || best.missingCount > 0;
+    // The very first plan is always finished. While pieces are missing, the first
+    // plan of a stage gets twice the time: perhaps they cannot be made at all.
+    this.finishBy = !best ? Infinity : timeIn(best.missingCount > 0 ? 2 * timeLimit : timeLimit);
     const root = this.relax(this.start(), goal, { until: start + timeLimit / 4, blurredTries: 12 });
     const limit = this.lowerLimit(root, goal);
     const solid = root.used.every(u => u.column.board);
@@ -589,7 +591,7 @@ export class Search {
           : i % 4 === 3 ? this.completeWithout(root, goal)
             : solid ? this.completeByArea(root, goal) : this.completeGluedFirst(goal);
       const plan = this.finish(state, goal);
-      this.mustFinish = false;
+      this.finishBy = this.until;
       if (!best || goal.better(plan, best)) best = plan;
       if (i % BRANCH_EVERY === 0 && best.score > limit + TINY) this.addNearlyBest(root, goal);
       if (i % BRANCH_EVERY === 0) best = this.branch(best, goal, Math.min(this.until, timer() + timeLimit / 4));

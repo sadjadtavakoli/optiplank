@@ -369,6 +369,17 @@ function expectPlan(r, cost, boards, unmade = 0) {
   for (const o of ilpOptimize(pieces, stock, createConstraints({}))) assert.equal(o.unassigned.length, 0, o.strategyName);
 }
 
+// A piece that no board can hold does not keep the search going.
+{
+  const pieces = Array.from({ length: 12 }, (_, i) => piece(`p${i}`, 14 + 4.5 * i, 3 + (i * 5) % 11, { quantity: 1 + i % 4 }));
+  const stock = [[3.5, 5], [5.5, 8], [7.25, 11], [9.25, 15], [48, 55]].map(([w, price]) => board(`w${w}`, 96, w, price));
+  plan(pieces, stock);
+  const usual = effort.spent;
+  const r = plan([...pieces, piece('too long', 200, 5)], stock);
+  assert.deepEqual(r.unassigned.map(p => p.name), ['too long']);
+  assert.ok(effort.spent < 2 * usual, `${effort.spent} instead of ${usual}`);
+}
+
 // The search stops after the same work, not at the same time: twice the same plan.
 {
   const pieces = [piece('a', 40, 5, { quantity: 4 }), piece('b', 20, 8, { quantity: 3 })];
