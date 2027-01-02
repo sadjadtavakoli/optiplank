@@ -139,4 +139,34 @@ function expectPlan(r, cost, boards, unmade = 0) {
   // Rows without an id are still told apart.
   expectPlan(plan(shelves(2), [row(null, 'Oak', 96, 5.5, 5, { quantity: 1 }), row(null, 'Oak', 96, 5.5, 5, { quantity: 1 })]), 10, 2);
 }
+
+// CW26: boards show the pieces that were asked for, each under its own name, and nothing else.
+{
+  const drawn = r => r.boards.flatMap(b => b.pieces.map(p => p.piece.name)).sort();
+  const laidOut = r => r.boards.flatMap(b => b.layout.flatMap(c => c.items.map(i => i.name))).sort();
+  const x6 = board('1x6', 96, 5.5, 8);
+
+  const one = plan([piece('Shelf', 36, 5)], [x6]);
+  assert.deepEqual([drawn(one), laidOut(one), one.totalCuts], [['Shelf'], ['Shelf'], 1]);
+
+  // Two parts of one size keep their own names.
+  const sides = plan([piece('Left side', 30, 5), piece('Right side', 30, 5)], [x6]);
+  assert.deepEqual(drawn(sides), ['Left side', 'Right side']);
+  assert.deepEqual(laidOut(sides), ['Left side', 'Right side']);
+
+  // A glued panel: one drawn strip per strip used, marked as glued.
+  const panel = plan([piece('Top', 30, 10.5)], [x6]);
+  assert.deepEqual([drawn(panel), panel.totalCuts], [['Top', 'Top'], 2]);
+  assert.ok(panel.boards[0].pieces.every(p => p.glueUp.stripCount === 2));
+  assert.equal(panel.assignments[0].sourceStock, panel.boards[0].stock);
+
+  // The turned piece is marked turned, the piece of the same cut size is not.
+  const turned = plan([piece('Long', 30, 5), piece('Turned', 5, 30)], [x6]);
+  const marks = Object.fromEntries(turned.boards.flatMap(b => b.pieces.map(p => [p.piece.name, p.rotated])));
+  assert.deepEqual(marks, { Long: false, Turned: true });
+
+  // No option uses a board that none of its pieces come from.
+  const options = ilpOptimize([piece('Shelf', 36, 5)], [board('1x6', 96, 5.5, 8, { onHand: 10 })], createConstraints());
+  for (const o of options) expectPlan(o, 0, 1);
+}
 console.log('test-plan-rules: all passed');
