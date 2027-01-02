@@ -892,14 +892,6 @@ main.app-body {
 }
 .shopping-list-row.own { color: var(--green); }
 .shopping-list-row .amount { font-variant-numeric: tabular-nums; }
-.shopping-list-overage {
-  border-top: 1px solid var(--border);
-  padding-top: 8px;
-  display: flex;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 12px;
-}
 .shopping-list-total {
   border-top: 2px solid var(--ink);
   padding-top: 8px;

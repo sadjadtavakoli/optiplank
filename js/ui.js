@@ -13,6 +13,7 @@
 
 import { renderBoardStrips } from './diagram.js';
 import { isFreeStock } from './models.js';
+import { stockCost } from './cost.js';
 
 function td(doc, child, className) {
   const el = doc.createElement('td');
@@ -371,8 +372,7 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   // Build the itemized rows. Prefer the optimizer's `purchases`
   // aggregate; fall back to tallying `boards` per unique stock when
   // an older strategy returns only boards, so the pane always has an
-  // itemization instead of showing nothing but a bare 'Rounding
-  // adjustment' line equal to the hero cost.
+  // itemization.
   let purchases = Array.isArray(current.purchases) ? current.purchases : null;
   if ((!purchases || purchases.length === 0) && Array.isArray(current.boards) && current.boards.length > 0) {
     const bucket = new Map();
@@ -395,39 +395,18 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
     }
     purchases = [...bucket.values()];
   }
-  let subtotal = 0;
   for (const p of (purchases || [])) {
     const row = document.createElement('div');
     const isFree = isFreeStock(p.stock);
     row.className = 'shopping-list-row' + (isFree ? ' own' : '');
     const name = document.createElement('span');
-    name.textContent = `${p.quantity}× ${p.stock.name || 'stock'}${isFree ? ' ★' : ''}`;
+    const { length, width, thickness } = p.stock;
+    name.textContent = `${p.quantity}× ${p.stock.name || 'stock'} · ${length}" × ${width}" × ${thickness}"${isFree ? ' ★' : ''}`;
     row.appendChild(name);
     const price = document.createElement('span');
     price.className = 'amount num';
-    const lineCost = isFree ? 0 : (p.stock.price || 0) * p.quantity;
-    subtotal += lineCost;
-    price.textContent = fmtMoney(lineCost);
+    price.textContent = fmtMoney(isFree ? 0 : stockCost(p.stock) * p.quantity);
     row.appendChild(price);
-    shop.appendChild(row);
-  }
-  // The optimizer's board price may round differently from (stock.price
-  // x count) — show the signed delta as a neutral "Rounding adjustment"
-  // line so the shopping-list rows always reconcile to the Total. We
-  // used to clamp this at zero, which hid the (rare) case where
-  // Σ line-costs exceeds the hero cost: the user would then see rows
-  // summing higher than Total with no explanation.
-  const overage = +(current.totalCost - subtotal).toFixed(2);
-  if (overage !== 0) {
-    const row = document.createElement('div');
-    row.className = 'shopping-list-overage';
-    const name = document.createElement('span');
-    name.textContent = 'Rounding adjustment';
-    const amt  = document.createElement('span');
-    amt.className = 'amount num';
-    amt.textContent = (overage < 0 ? '\u2212' : '') + fmtMoney(Math.abs(overage));
-    row.appendChild(name);
-    row.appendChild(amt);
     shop.appendChild(row);
   }
   const total = document.createElement('div');

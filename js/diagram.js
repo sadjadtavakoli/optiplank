@@ -8,6 +8,7 @@
 // so legacy code (and the CW15 tests) don't break.
 
 import { isFreeStock } from './models.js';
+import { stockCost } from './cost.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -209,7 +210,7 @@ export function renderBoardStrips(container, boards, activeLibraries) {
     head.appendChild(headLeft);
 
     const util = computeUtilization(board);
-    const price = (board.stock && board.stock.price) || 0;
+    const price = board.stock ? stockCost(board.stock) : 0;
     const right = document.createElement('span');
     right.className = 'util' + (own ? ' free' : '');
     const priceText = own ? 'free' : (price > 0 ? `$${price.toFixed(2)}` : '');
