@@ -14,9 +14,14 @@ export function sameDim(a, b) {
 // Thickness-specific alias — same semantics, name the comparison at the call site.
 export const sameThickness = sameDim;
 
-// a fits into b (a <= b), with EPS tolerance so float noise at the boundary
-// doesn't reject an exact fit.
+// a fits into b (a <= b), forgiving float noise at the boundary. Tighter than
+// EPS: a piece 0.001" too long is a real overflow, not noise.
+const FIT_EPS = EPS / 2;
 export function fits(a, b) {
-  if (Number.isNaN(a) || Number.isNaN(b)) return false;
-  return a <= b + EPS;
+  return a <= b + FIT_EPS;
+}
+
+// How many pieces of `size` go into `space`, with the same tolerance.
+export function countFit(space, size) {
+  return Math.floor((space + FIT_EPS) / size);
 }

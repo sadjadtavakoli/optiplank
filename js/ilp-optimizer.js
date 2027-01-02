@@ -1,6 +1,6 @@
 import solver from 'javascript-lp-solver';
 import { stockCost } from './cost.js';
-import { sameThickness, sameDim, fits } from './geometry.js';
+import { sameThickness, sameDim, fits, countFit } from './geometry.js';
 
 /**
  * OptiPlank Optimizer — Cutting Stock ILP formulation
@@ -205,7 +205,9 @@ function createItemTypes(pieces, availableStock, constraints) {
 function generatePatterns(stockItem, itemTypes, constraints) {
   const { kerfWidth } = constraints;
   const boardW = stockItem.width;
-  const boardL = stockItem.length;
+  // Every item length carries the kerf of the cut after it. The last cut on a
+  // board has nothing after it, so the board gets that one kerf back.
+  const boardL = stockItem.length + kerfWidth;
   const patterns = [];
   const seenKeys = new Set();
   const MAX_PATTERNS = 200;
@@ -276,7 +278,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
   // Mode A: Rip-only (single and mixed column widths)
   for (const cw of colWidths) {
     if (patterns.length >= MAX_PATTERNS) break;
-    const numCols = Math.floor((boardW + kerfWidth) / (cw + kerfWidth));
+    const numCols = countFit(boardW + kerfWidth, cw + kerfWidth);
     if (numCols <= 0) continue;
 
     for (const sortFn of SORTS) {
@@ -292,7 +294,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
       const used1 = w1;
       const remain = boardW - w1 - kerfWidth;
       if (!fits(w2, remain)) continue;
-      const n2 = Math.floor((remain + kerfWidth) / (w2 + kerfWidth));
+      const n2 = countFit(remain + kerfWidth, w2 + kerfWidth);
       if (n2 < 1) continue;
 
       for (const sortFn of SORTS) {
@@ -306,7 +308,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
       // Also try n1=n2's width, n2=w1 (reversed counts)
       const remain2 = boardW - w2 - kerfWidth;
       if (fits(w1, remain2)) {
-        const n1r = Math.floor((remain2 + kerfWidth) / (w1 + kerfWidth));
+        const n1r = countFit(remain2 + kerfWidth, w1 + kerfWidth);
         if (n1r >= 1) {
           for (const sortFn of SORTS) {
             const cols = [
@@ -325,7 +327,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
   for (const wideType of wideTypes) {
     if (patterns.length >= MAX_PATTERNS) break;
     // Try placing 1, 2, ... of this wide type via crosscut
-    for (let count = 1; count <= Math.min(wideType.demand, Math.floor(boardL / wideType.length)); count++) {
+    for (let count = 1; count <= Math.min(wideType.demand, countFit(boardL, wideType.length)); count++) {
       const remainLen = boardL - count * wideType.length;
       if (remainLen < 1) {
         const tc = new Map([[wideType.typeIdx, count]]);
@@ -346,7 +348,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
       const narrowTypes = compatible.filter(t => t.typeIdx !== wideType.typeIdx);
       for (const cw of colWidths) {
         if (patterns.length >= MAX_PATTERNS) break;
-        const numCols = Math.floor((boardW + kerfWidth) / (cw + kerfWidth));
+        const numCols = countFit(boardW + kerfWidth, cw + kerfWidth);
         if (numCols <= 0) continue;
 
         for (const sortFn of SORTS) {
@@ -363,7 +365,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
           const w1 = colWidths[ii], w2 = colWidths[jj];
           const remain = boardW - w1 - kerfWidth;
           if (!fits(w2, remain)) continue;
-          const n2 = Math.floor((remain + kerfWidth) / (w2 + kerfWidth));
+          const n2 = countFit(remain + kerfWidth, w2 + kerfWidth);
           if (n2 < 1) continue;
 
           for (const sortFn of SORTS) {
@@ -384,7 +386,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
   for (const t of compatible) {
     for (const cw of colWidths) {
       if (!fits(t.width, cw)) continue;
-      const numCols = Math.floor((boardW + kerfWidth) / (cw + kerfWidth));
+      const numCols = countFit(boardW + kerfWidth, cw + kerfWidth);
       if (numCols <= 0) continue;
       const cols = Array.from({ length: numCols }, () => ({ width: cw, remaining: boardL, items: [] }));
       const tc = new Map();
