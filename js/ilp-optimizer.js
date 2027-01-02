@@ -1,8 +1,8 @@
 import { LinearProgram } from './simplex.js';
 import { bestLayout, worthLimit } from './layouts.js';
-import { effort, startTimer, timer } from './effort.js';
+import { effort, startTimer, timer, timeIn } from './effort.js';
 import { stockCost } from './cost.js';
-import { sameThickness, sameDim, fits, countFit } from './geometry.js';
+import { EPS, sameThickness, sameDim, fits, countFit } from './geometry.js';
 
 /**
  * OptiPlank Optimizer — cutting stock by column generation.
@@ -17,23 +17,24 @@ import { sameThickness, sameDim, fits, countFit } from './geometry.js';
  *    plan reaches the lower limit from step 2 or the tries run out.
  */
 
-// Time for the cheapest plan, and for each of the other two options (see effort.js).
+// For the cheapest plan and for each other option, in milliseconds (see effort.js)
+// and in plans tried.
 const TIME_LIMIT = 4000;
-const OPTION_TIME_LIMIT = 1000;
+const OPTION_TIME_LIMIT = 1500;
 const TRIES = 100;
 const NEARLY_BEST = 30;
 const BRANCH_EVERY = 30;
 const BRANCHES = 1500;
-// Once the cost is proven lowest, this many tries look for fewer boards at that cost.
+// Once the cost is as low as the limit, this many tries look for fewer boards at that cost.
 const TIE_TRIES = 4;
 const ROUNDS_WHEN_INCOMPLETE = 30;
 // How hard to look for new layouts while completing a plan.
 const KNOWN_ONLY = { rounds: 0 };
-const IN_A_TRY = { rounds: 3, blurredTries: 0 };
+const IN_A_TRY = { rounds: 10, blurredTries: 0 };
 // Most strip widths to try, for one panel length and for the whole job.
-const MAX_STRIP_WIDTHS = 40;
+const MAX_STRIP_WIDTHS = 20;
 const MAX_STRIPS = 100;
-const STRIP_ROUNDS = 2;
+const STRIP_ROUNDS = 4;
 const TINY = 1e-6;
 
 // ──────────────────────────────────────────────
@@ -96,11 +97,11 @@ function stripWidths(panelWidths, boardWidths, parts, most, { cutMargin, kerfWid
   const add = width => {
     const key = width.toFixed(4);
     if ((widths.size >= most && !boardWidths.includes(width)) || widths.has(key)) return;
-    if (!fits(minGlueStripWidth, width) || panelWidths.every(w => fits(w, width)) || !boardWidths.some(w => fits(width, w))) return;
+    if (!(width > EPS) || !fits(minGlueStripWidth, width) || panelWidths.every(w => fits(w, width)) || !boardWidths.some(w => fits(width, w))) return;
     widths.set(key, width);
   };
   const addRest = (whole, used, times) => {
-    for (let n = 1; n <= times && whole - n * used > 0; n++) add(whole - n * used);
+    for (let n = 1; n <= times && whole - n * used > 0 && widths.size < most; n++) add(whole - n * used);
   };
   boardWidths.forEach(add);
   add(minGlueStripWidth);
@@ -111,7 +112,8 @@ function stripWidths(panelWidths, boardWidths, parts, most, { cutMargin, kerfWid
   for (let round = 0; round < STRIP_ROUNDS; round++) {
     const known = [...widths.values()];
     for (const width of known) for (const panel of panelWidths) addRest(panel, width, maxGlueJoints);
-    for (const width of known) for (const board of boardWidths) addRest(board, width + kerfWidth, Infinity);
+    // Narrow boards first: what is left of a sheet is rarely of use.
+    for (const board of boardWidths) for (const width of known) addRest(board, width + kerfWidth, Infinity);
   }
   return [...widths.values()].sort((a, b) => b - a);
 }
@@ -190,6 +192,9 @@ function repeatableRandom() {
   return () => (state = (state * 48271) % 2147483647) / 2147483647;
 }
 
+// The first stage of a search uses only strips as wide as a board.
+const allowed = (strip, goal) => strip.whole || !goal.wholeStrips;
+
 export class Search {
   constructor(pieces, stocks, constraints) {
     this.stocks = stocks;
@@ -211,6 +216,7 @@ export class Search {
     // Columns found so far, shared by all goals: a board layout or a glue-up.
     //   { board, cuts, counts, entries } or { group, strips, counts, entries }
     this.known = new Map();
+    this.widest = Infinity; // boards wider than this are left out
     this.random = repeatableRandom();
   }
 
@@ -219,7 +225,7 @@ export class Search {
     return {
       most: new Map(), // how often a column may still be used, where that is limited
       needed: [...this.groups.map(g => g.quantity), ...this.strips.map(() => 0)],
-      left: this.stocks.map(s => s.quantity ?? this.maxBoards),
+      left: this.stocks.map(s => (s.width > this.widest ? 0 : s.quantity ?? this.maxBoards)),
       chosen: [],
     };
   }
@@ -228,9 +234,9 @@ export class Search {
     return column.board ? goal.boardCost(column.board.stock) : goal.glueCost;
   }
 
-  // Out of time, and there is a plan already.
+  // Out of time.
   late() {
-    return !this.mustFinish && timer() > this.until;
+    return timer() > this.finishBy;
   }
 
   // How many of each item are of any use.
@@ -245,13 +251,14 @@ export class Search {
   }
 
   // How many of each strip there can ever be: spares, and what the boards still give.
-  available({ needed, left }) {
+  available({ needed, left }, goal) {
     const available = needed.map(n => Math.max(0, -n));
     this.boards.forEach(({ stock, items }, i) => {
       for (const { row, width, length } of items) {
         available[row] += left[i] * countFit(stock.width + this.kerf, width + this.kerf) * countFit(stock.length + this.kerf, length);
       }
     });
+    for (const strip of this.strips) if (!allowed(strip, goal)) available[strip.row] = 0;
     return available;
   }
 
@@ -262,8 +269,8 @@ export class Search {
   relax(state, goal, { rounds = Infinity, until = Infinity, blurredTries = 0 }) {
     const { needed, left } = state;
     const useful = this.useful(state);
-    const available = this.available(state);
-    if (goal.wholeStrips) for (const { row, whole } of this.strips) if (!whole) useful[row] = available[row] = 0;
+    const available = this.available(state, goal);
+    for (const strip of this.strips) if (available[strip.row] === 0) useful[strip.row] = 0;
     const spare = needed.map((n, row) => ({
       // Not made at all, or made and not used.
       cost: n > 0 ? goal.missingCost : 0, entries: [[row, n > 0 ? 1 : -1]],
@@ -295,7 +302,8 @@ export class Search {
       lp.solve();
       // A piece that looks impossible may only need a layout not seen yet, so
       // give those a few more rounds.
-      const incomplete = lp.cost >= goal.missingCost * 0.01 && round < ROUNDS_WHEN_INCOMPLETE;
+      const incomplete = rounds > 0 && round < ROUNDS_WHEN_INCOMPLETE
+        && lp.amounts().some((amount, row) => needed[row] > 0 && amount > TINY);
       if ((round >= rounds || timer() > Math.min(until, this.until)) && !incomplete) break;
       let found = false;
       const add = column => {
@@ -340,11 +348,12 @@ export class Search {
   // by area, as the best mix gives no price to what it has no use for.
   addNearlyBest({ lp, useful }, goal) {
     const state = this.start();
-    const available = this.available(state);
+    const available = this.available(state, goal);
     const aFew = n => (this.random() < 0.5 ? n : Math.min(n, Math.floor(this.random() * this.maxStrips)));
     for (let t = 0; t < NEARLY_BEST && timer() < this.until; t++) {
       const prices = (t % 2 === 0 ? lp.prices : this.area).map(price => price * (1 + 0.5 * this.random()));
-      for (const board of this.boards) {
+      for (const [i, board] of this.boards.entries()) {
+        if (state.left[i] < 1) continue;
         const column = this.layOut(board, prices, useful.map(aFew), 0);
         if (column.cuts.length > 0) this.remember(column);
       }
@@ -390,12 +399,13 @@ export class Search {
     const prices = lp.prices.map((price, row) => (row < state.needed.length ? Math.min(Math.max(0, price), goal.missingCost) : Math.min(0, price)));
     if (goal.glue) {
       for (const { row, strips, glueWidth } of this.groups) {
-        const glueUp = cheapestGlueUp(strips, prices, this.available(state), glueWidth, this.maxStrips);
+        const glueUp = cheapestGlueUp(strips, prices, this.available(state, goal), glueWidth, this.maxStrips);
         if (glueUp) prices[row] = Math.min(prices[row], glueUp.cost + goal.glueCost);
       }
     }
     let scale = 1;
-    for (const board of this.boards) {
+    for (const [i, board] of this.boards.entries()) {
+      if (state.left[i] < 1) continue;
       const limit = worthLimit(board.size, this.worthCutting(board, prices, useful), this.kerf);
       const price = goal.boardCost(board.stock) - prices[board.limitRow];
       if (limit > price) scale = Math.min(scale, price / limit);
@@ -457,7 +467,7 @@ export class Search {
     let next = { state: this.start(), least: 0 };
     for (let n = 0; n < BRANCHES && next && timer() < until; n++) {
       const { state } = next;
-      const cannotWin = least => least >= best.score - 1e-9 || goal.proves(best, least);
+      const cannotWin = least => least >= best.score - 1e-9 || goal.reaches(best, least);
       const { lp, used } = this.relax(state, goal, KNOWN_ONLY);
       const least = lp.cost + state.chosen.reduce((sum, c) => sum + this.columnCost(c, goal), 0);
       const parts = used.filter(u => Math.abs(u.amount - Math.round(u.amount)) > TINY);
@@ -506,7 +516,16 @@ export class Search {
     const boards = new Map();
     for (const { column: { board }, amount } of root.used) boards.set(board, (boards.get(board) || 0) + amount);
     for (const [board, amount] of boards) {
-      for (let n = Math.floor(amount + this.random()); n > 0; n--) this.choose(state, this.layOut(board, this.area, this.useful(state), 0.1), 1);
+      let n = Math.floor(amount + this.random());
+      while (n > 0 && !this.late()) {
+        const useful = this.useful(state);
+        const column = this.layOut(board, this.area, useful, 0.1);
+        // Where a lot is needed, many boards get the same layout.
+        const enough = Math.min(...[...column.counts].map(([row, count]) => useful[row] / count));
+        const times = Math.min(n, Math.max(1, Math.floor(enough / 2)));
+        this.choose(state, column, times);
+        n -= times;
+      }
     }
     return this.complete(this.relax(state, goal, IN_A_TRY), goal, state, true);
   }
@@ -517,7 +536,7 @@ export class Search {
   completeGluedFirst(goal) {
     const state = this.start();
     const width = glueUp => glueUp.strips.reduce((sum, strip) => sum + strip.width, 0);
-    const glueUps = [...this.known.values()].filter(c => c.group)
+    const glueUps = [...this.known.values()].filter(c => c.group && c.strips.every(strip => allowed(strip, goal)))
       .sort((a, b) => a.strips.length - b.strips.length || width(a) - width(b));
     for (const group of this.groups) {
       const ways = glueUps.filter(c => c.group === group);
@@ -537,17 +556,32 @@ export class Search {
     return this.complete(this.relax(state, goal, IN_A_TRY), goal, state, true);
   }
 
+  // A glue search goes in stages, each starting from the best plan so far. First
+  // with strips as wide as a board only, a much smaller search, then with all. Both
+  // first without the boards that are wider than any panel: a sheet takes long to
+  // lay out, and the best mix likes its room too much.
   cheapest(goal, timeLimit) {
-    // First with strips as wide as the boards only: a much smaller search. Then
-    // go on from that plan with all strips.
+    const glued = goal.glue && this.strips.some(s => !s.whole);
+    const widest = Math.max(...this.groups.map(g => g.glueWidth || 0));
+    const narrow = this.stocks.filter(s => s.width <= widest).length;
+    const sizes = glued && narrow > 0 && narrow < this.stocks.length ? [widest, Infinity] : [Infinity];
+    const goals = glued ? [{ ...goal, wholeStrips: true }, goal] : [goal];
+    const stages = goals.flatMap(g => sizes.map(size => ({ goal: g, widest: size })));
     let best = null;
-    if (goal.glue && !goal.wholeStrips && this.strips.some(s => !s.whole)) {
-      best = this.cheapest({ ...goal, wholeStrips: true }, timeLimit / 2);
-      timeLimit /= 2;
+    const end = timeIn(timeLimit);
+    for (const [i, stage] of stages.entries()) {
+      this.widest = stage.widest;
+      best = this.stage(best, stage.goal, (end - timer()) / (stages.length - i));
     }
+    return best;
+  }
+
+  stage(best, goal, timeLimit) {
     const start = timer();
-    this.until = start + timeLimit;
-    this.mustFinish = !best && !goal.optional;
+    this.until = timeIn(timeLimit);
+    // The very first plan is always finished. While pieces are missing, the first
+    // plan of a stage gets twice the time: perhaps they cannot be made at all.
+    this.finishBy = !best ? Infinity : timeIn(best.missingCount > 0 ? 2 * timeLimit : timeLimit);
     const root = this.relax(this.start(), goal, { until: start + timeLimit / 4, blurredTries: 12 });
     const limit = this.lowerLimit(root, goal);
     const solid = root.used.every(u => u.column.board);
@@ -557,12 +591,12 @@ export class Search {
           : i % 4 === 3 ? this.completeWithout(root, goal)
             : solid ? this.completeByArea(root, goal) : this.completeGluedFirst(goal);
       const plan = this.finish(state, goal);
-      this.mustFinish = false;
+      this.finishBy = this.until;
       if (!best || goal.better(plan, best)) best = plan;
       if (i % BRANCH_EVERY === 0 && best.score > limit + TINY) this.addNearlyBest(root, goal);
       if (i % BRANCH_EVERY === 0) best = this.branch(best, goal, Math.min(this.until, timer() + timeLimit / 4));
       if (best.score <= limit + TINY) break;
-      if (i >= TIE_TRIES && goal.proves(best, limit)) break;
+      if (i >= TIE_TRIES && goal.reaches(best, limit)) break;
     }
     return best;
   }
@@ -701,8 +735,8 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
   const boardTie = ties / 2 / (search.maxBoards + 1);
   const glueCost = boardTie / (search.pieceCount + 1);
   // Leaving a piece out is worse than any price, so most pieces come first.
-  const goalFor = (boardCost, better, proves) => ({
-    boardCost, glueCost, glue: true, better, proves,
+  const goalFor = (boardCost, better, reaches) => ({
+    boardCost, glueCost, glue: true, better, reaches,
     missingCost: Math.max(0, ...stocks.map(boardCost)) * Math.min(search.maxBoards, search.start().left.reduce((a, b) => a + b, 0)) + 1,
   });
 
@@ -714,38 +748,42 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
   const cheaper = inOrder(missing, cost, boards, glueUps);
 
   const step = priceStep(stocks);
-  const cheapest = goalFor(stock => stockCost(stock) + boardTie, cheaper, (plan, limit) => {
-    const least = limit - plan.missingCount * cheapest.missingCost - ties;
-    return plan.cost <= (step > 0 ? Math.ceil(least / step - TINY) * step : least) + ties;
-  });
+  // No plan that costs at least `least` is cheaper than this one.
+  const cannotCostLess = (plan, least) => plan.cost <= (step > 0 ? Math.ceil((least - ties) / step - TINY) * step : least - ties) + ties;
+  const cheapest = goalFor(stock => stockCost(stock) + boardTie, cheaper,
+    (plan, limit) => cannotCostLess(plan, limit - plan.missingCount * cheapest.missingCost));
 
   // As many pieces as possible, at the lowest cost.
   let optimal = search.cheapest(cheapest, TIME_LIMIT);
-  const makesAsMany = plan => plan.missingCount <= optimal.missingCount;
 
   // The cheapest plan without glue-ups.
   let noGlue = null;
   if (optimal.glueUps.length > 0) {
-    noGlue = search.cheapest({ ...cheapest, glue: false, optional: true }, OPTION_TIME_LIMIT);
-    if (!makesAsMany(noGlue)) noGlue = null;
+    noGlue = search.cheapest({ ...cheapest, glue: false }, OPTION_TIME_LIMIT);
   }
 
   // The fewest boards, then the lowest cost among those.
   let fewer = null;
   if (optimal.boards.length > 1) {
-    // Each board counts for more than any such plan can cost.
+    // A board counts for more than a plan with fewer boards can cost extra, but not
+    // for much more: then the search would hardly look at the prices.
     const highest = Math.max(...stocks.map(stockCost));
-    const boardWeight = highest * optimal.boards.length + 1;
-    const fewest = goalFor(stock => boardWeight + cheapest.boardCost(stock), inOrder(missing, boards, cost, glueUps), ({ boards, missingCount }, limit) =>
-      boards.length <= Math.ceil((limit - missingCount * fewest.missingCost) / (boardWeight + highest + ties) - TINY));
-    fewer = search.cheapest({ ...fewest, optional: true }, OPTION_TIME_LIMIT);
-    if (!makesAsMany(fewer)) fewer = null;
+    const boardWeight = Math.max(2 * highest, highest * (optimal.boards.length - 1) - optimal.cost) + 1;
+    const fewest = goalFor(stock => boardWeight + cheapest.boardCost(stock), inOrder(missing, boards, cost, glueUps), (plan, limit) => {
+      const least = limit - plan.missingCount * fewest.missingCost;
+      return plan.boards.length <= Math.ceil(least / (boardWeight + highest + ties) - TINY)
+        && cannotCostLess(plan, least - plan.boards.length * boardWeight);
+    });
+    fewer = search.cheapest(fewest, OPTION_TIME_LIMIT);
   }
 
   // A large job is not always solved to the last cent, so the later searches can
   // find a plan that is better than the first one.
   if (fewer && cheaper(fewer, optimal)) optimal = fewer;
   if (noGlue && cheaper(noGlue, optimal)) optimal = noGlue;
+  // Only offer what makes as many pieces as that.
+  if (noGlue && noGlue.missingCount > optimal.missingCount) noGlue = null;
+  if (fewer && fewer.missingCount > optimal.missingCount) fewer = null;
 
   const options = [search.describe(optimal, 'Optimal')];
   if (noGlue && optimal.glueUps.length > 0) options.push(search.describe(noGlue, 'No glue-ups'));
