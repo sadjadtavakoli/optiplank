@@ -295,6 +295,15 @@ function expectPlan(r, cost, boards, unmade = 0) {
   expectPlan(fewer([piece('a', 55, 2.5, { quantity: 2 }), piece('b', 56, 5, { grainSensitive: true }), piece('c', 26, 2.5, { quantity: 3 })]), 18.5, 2);
 }
 
+// Also where the long board costs far more.
+{
+  const options = ilpOptimize(
+    [piece('a', 2, 2, { quantity: 20, canGlueWidth: false })], [board('short', 8, 2, 1), board('long', 10, 2, 100)],
+    createConstraints({ kerfWidth: 0, cutMargin: 0 }),
+  );
+  assert.deepEqual(options.map(o => [o.totalCost, o.boards.length]), [[5, 5], [400, 4]]);
+}
+
 // A pause does not change the plan. A device so slow that the clock runs out
 // still gets a whole plan.
 {

@@ -768,10 +768,10 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
   // The fewest boards, then the lowest cost among those.
   let fewer = null;
   if (optimal.boards.length > 1) {
-    // A board counts for more than any one costs, but not for so much that the
-    // search stops looking at the prices.
+    // A board counts for more than a plan with fewer boards can cost extra, but not
+    // for much more: then the search would hardly look at the prices.
     const highest = Math.max(...stocks.map(stockCost));
-    const boardWeight = 2 * highest + 1;
+    const boardWeight = Math.max(2 * highest, highest * (optimal.boards.length - 1) - optimal.cost) + 1;
     const fewest = goalFor(stock => boardWeight + cheapest.boardCost(stock), inOrder(missing, boards, cost, glueUps), (plan, limit) => {
       const least = limit - plan.missingCount * fewest.missingCost;
       return plan.boards.length <= Math.ceil(least / (boardWeight + highest + ties) - TINY)
