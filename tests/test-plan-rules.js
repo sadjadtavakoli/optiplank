@@ -63,4 +63,16 @@ function expectPlan(r, cost, boards, unmade = 0) {
   // ... in length too: strips 96.5 long do not come from 96.
   expectPlan(plan([piece('glued', 96, 6)], [x4]), 0, 0, 1);
 }
+
+// CW21: a glue joint uses no wood, so strips count at their full width.
+{
+  // 5.5 + 5.5 = 11 covers 10.5 + 0.5 exactly.
+  const r = plan([piece('panel', 90, 10.5)], [board('1x6', 96, 5.5, 4)]);
+  expectPlan(r, 8, 2);
+  assert.deepEqual(r.assignments[0].glueUp.stripWidths, [5.5, 5.5]);
+  // Just over still needs a third strip.
+  expectPlan(plan([piece('panel', 90, 10.51)], [board('1x6', 96, 5.5, 4)]), 12, 3);
+  // Five strips, four joints, exactly enough.
+  expectPlan(plan([piece('panel', 90, 12)], [board('1x3', 96, 2.5, 3)]), 15, 5);
+}
 console.log('test-plan-rules: all passed');
