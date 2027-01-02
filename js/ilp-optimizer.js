@@ -28,6 +28,8 @@ const ROUNDS_WHEN_INCOMPLETE = 30;
 // How hard to look for new layouts while completing a plan.
 const KNOWN_ONLY = { rounds: 0 };
 const IN_A_TRY = { rounds: 3, blurredTries: 0 };
+const MAX_STRIP_WIDTHS = 40;
+const STRIP_ROUNDS = 2;
 const TINY = 1e-6;
 
 // ──────────────────────────────────────────────
@@ -53,29 +55,60 @@ function groupPieces(pieces) {
 
 // The strips that could make up each glued panel. Panels of one length and
 // thickness share their strips.
-function createStrips(groups, stocks, { cutMargin, minGlueStripWidth }) {
-  const strips = new Map();
+function createStrips(groups, stocks, constraints) {
+  const families = new Map();
   for (const group of groups) {
     const { piece } = group;
     group.strips = [];
     if (!piece.canGlueWidth) continue;
-    group.glueWidth = piece.width + cutMargin;
-    const length = piece.length + cutMargin;
-    for (const stock of stocks) {
-      // Also where the board itself is too short: a longer one may have room for
-      // two strips of that width.
-      const { width, thickness } = stock;
-      if (!sameThickness(thickness, piece.thickness)) continue;
-      // As wide as the panel is not a strip, it is a solid part.
-      if (!fits(minGlueStripWidth, width) || fits(group.glueWidth, width)) continue;
-      const key = [width.toFixed(4), length.toFixed(4), thickness.toFixed(4)].join('|');
-      if (!strips.has(key)) strips.set(key, { width, length, thickness });
-      const strip = strips.get(key);
-      if (!group.strips.includes(strip)) group.strips.push(strip);
-    }
-    group.strips.sort((a, b) => b.width - a.width);
+    group.glueWidth = piece.width + constraints.cutMargin;
+    const length = piece.length + constraints.cutMargin;
+    const key = [length.toFixed(4), piece.thickness.toFixed(4)].join('|');
+    if (!families.has(key)) families.set(key, { length, thickness: piece.thickness, panels: [] });
+    families.get(key).panels.push(group);
   }
-  return [...strips.values()];
+  const strips = [];
+  for (const { length, thickness, panels } of families.values()) {
+    // Also boards that are too short: a longer one may have room for two strips of
+    // that width.
+    const boards = stocks.filter(s => sameThickness(s.thickness, thickness));
+    const parts = groups.filter(g => sameThickness(g.piece.thickness, thickness)).map(g => g.piece);
+    for (const width of stripWidths(panels.map(g => g.glueWidth), boards.map(b => b.width), parts, constraints)) {
+      const strip = { width, length, thickness, whole: boards.some(b => sameDim(b.width, width)) };
+      strips.push(strip);
+      // As wide as the panel is not a strip, it is a solid part.
+      for (const panel of panels) if (!fits(panel.glueWidth, width)) panel.strips.push(strip);
+    }
+  }
+  return strips;
+}
+
+// Strip widths worth cutting, widest first: whole boards and the narrowest strip
+// allowed, then again and again what a panel still needs beside those, and what
+// a board has left beside those or beside a part.
+function stripWidths(panelWidths, boardWidths, parts, { cutMargin, kerfWidth, minGlueStripWidth, maxGlueJoints }) {
+  const widths = new Map();
+  const add = width => {
+    const key = width.toFixed(4);
+    if (widths.size >= MAX_STRIP_WIDTHS || widths.has(key)) return;
+    if (!fits(minGlueStripWidth, width) || panelWidths.every(w => fits(w, width)) || !boardWidths.some(w => fits(width, w))) return;
+    widths.set(key, width);
+  };
+  const addRest = (whole, used, times) => {
+    for (let n = 1; n <= times && whole - n * used > 0; n++) add(whole - n * used);
+  };
+  boardWidths.forEach(add);
+  add(minGlueStripWidth);
+  for (const part of parts) {
+    const sides = part.grainSensitive ? [part.width] : [part.width, part.length];
+    for (const board of boardWidths) for (const side of sides) addRest(board, side + cutMargin + kerfWidth, Infinity);
+  }
+  for (let round = 0; round < STRIP_ROUNDS; round++) {
+    const known = [...widths.values()];
+    for (const width of known) for (const panel of panelWidths) addRest(panel, width, maxGlueJoints);
+    for (const width of known) for (const board of boardWidths) addRest(board, width + kerfWidth, Infinity);
+  }
+  return [...widths.values()].sort((a, b) => b - a);
 }
 
 // Everything that fits on a board, narrowest first. A part as wide or as long
@@ -219,6 +252,7 @@ export class Search {
     const { needed, left } = state;
     const useful = this.useful(state);
     const available = this.available(state);
+    if (goal.wholeStrips) for (const { row, whole } of this.strips) if (!whole) useful[row] = available[row] = 0;
     const spare = needed.map((n, row) => ({
       // Not made at all, or made and not used.
       cost: n > 0 ? goal.missingCost : 0, entries: [[row, n > 0 ? 1 : -1]],
@@ -474,12 +508,18 @@ export class Search {
   }
 
   cheapest(goal, timeLimit) {
+    // First with strips as wide as the boards only: a much smaller search. Then
+    // go on from that plan with all strips.
+    let best = null;
+    if (goal.glue && !goal.wholeStrips && this.strips.some(s => !s.whole)) {
+      best = this.cheapest({ ...goal, wholeStrips: true }, timeLimit / 3);
+      timeLimit *= 2 / 3;
+    }
     const start = performance.now();
     this.until = start + timeLimit;
     const root = this.relax(this.start(), goal, { until: start + timeLimit / 4, blurredTries: 12 });
     const limit = this.lowerLimit(root, goal);
     const solid = root.used.every(u => u.column.board);
-    let best = null;
     for (let i = 0; i < TRIES && (i === 0 || performance.now() < this.until); i++) {
       const state = i === 0 ? this.complete(root, goal, this.start(), false)
         : i % 2 === 0 ? this.completeAgain(best, goal)
