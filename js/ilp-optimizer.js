@@ -2,7 +2,7 @@ import { LinearProgram } from './simplex.js';
 import { bestLayout, worthLimit } from './layouts.js';
 import { effort, startTimer, timer } from './effort.js';
 import { stockCost } from './cost.js';
-import { sameThickness, sameDim, fits, countFit } from './geometry.js';
+import { EPS, sameThickness, sameDim, fits, countFit } from './geometry.js';
 
 /**
  * OptiPlank Optimizer — cutting stock by column generation.
@@ -96,11 +96,11 @@ function stripWidths(panelWidths, boardWidths, parts, most, { cutMargin, kerfWid
   const add = width => {
     const key = width.toFixed(4);
     if ((widths.size >= most && !boardWidths.includes(width)) || widths.has(key)) return;
-    if (!fits(minGlueStripWidth, width) || panelWidths.every(w => fits(w, width)) || !boardWidths.some(w => fits(width, w))) return;
+    if (!(width > EPS) || !fits(minGlueStripWidth, width) || panelWidths.every(w => fits(w, width)) || !boardWidths.some(w => fits(width, w))) return;
     widths.set(key, width);
   };
   const addRest = (whole, used, times) => {
-    for (let n = 1; n <= times && whole - n * used > 0; n++) add(whole - n * used);
+    for (let n = 1; n <= times && whole - n * used > 0 && widths.size < most; n++) add(whole - n * used);
   };
   boardWidths.forEach(add);
   add(minGlueStripWidth);

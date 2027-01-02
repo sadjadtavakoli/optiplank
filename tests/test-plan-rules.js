@@ -245,6 +245,8 @@ function expectPlan(r, cost, boards, unmade = 0) {
     [piece('long', 66, 5, noGlue), piece('wide', 24, 8, noGlue), piece('panel', 24, 7.5)],
     [board('1x6', 96, 5.5, 9, { quantity: 1 }), short('1x12', 11.25, 10, { quantity: 1 })], 19, 2,
   );
+  // No kerf and no narrowest strip: still ends.
+  expectPlan(plan([piece('panel', 24, 7)], [short('1x6', 5.5, 5)], { kerfWidth: 0, minGlueStripWidth: 0 }), 10, 2);
   // Two tops from one sheet: 48, 48, and two of 12.5 side by side.
   expectStrips([piece('top', 30, 60, { quantity: 2, grainSensitive: true })], [board('ply', 96, 48, 45)], 45, 1);
 }
