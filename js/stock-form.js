@@ -5,7 +5,8 @@
 // submit, a library picker, and a Delete affordance when editing.
 // Save/Cancel at the bottom. Keyboard: Enter submits, Esc cancels.
 
-import { createStock } from './models.js';
+import { createStock, findNumberProblems, STOCK_NUMBERS } from './models.js';
+import { parseNumber, markProblems } from './ui.js';
 
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -49,11 +50,13 @@ export function renderStockForm(mount, {
     typeSel.appendChild(el('option', { value: v, text: l }));
   }
   typeSel.value = initial.type || 'dimensional';
-  const lengthIn = el('input', { type: 'number', className: 'form-input', step: '0.125', min: '0', value: String(initial.length ?? 96) });
-  const widthIn  = el('input', { type: 'number', className: 'form-input', step: '0.125', min: '0', value: String(initial.width ?? 3.5) });
-  const thickIn  = el('input', { type: 'number', className: 'form-input', step: '0.125', min: '0', value: String(initial.thickness ?? 0.75) });
-  const priceIn  = el('input', { type: 'number', className: 'form-input', step: '0.01',  min: '0', value: String(initial.price ?? 0) });
-  const onHandIn = el('input', { type: 'number', className: 'form-input', step: '1', min: '0', value: String(initial.onHand ?? 0) });
+  const lengthIn = el('input', { type: 'text', className: 'form-input', value: String(initial.length ?? 96) });
+  const widthIn  = el('input', { type: 'text', className: 'form-input', value: String(initial.width ?? 3.5) });
+  const thickIn  = el('input', { type: 'text', className: 'form-input', value: String(initial.thickness ?? 0.75) });
+  const priceIn  = el('input', { type: 'text', className: 'form-input', value: String(initial.price ?? 0) });
+  const onHandIn = el('input', { type: 'text', inputmode: 'numeric', className: 'form-input', value: String(initial.onHand ?? 0) });
+
+  const numberInputs = { length: lengthIn, width: widthIn, thickness: thickIn, price: priceIn, onHand: onHandIn };
 
   // Library picker — one chip per known library; clicking toggles.
   const libWrap = el('div', { className: 'form-lib-picker' });
@@ -87,26 +90,18 @@ export function renderStockForm(mount, {
   async function submit() {
     errEl.hidden = true;
     const name = nameIn.value.trim();
-    const length = parseFloat(lengthIn.value);
-    const width = parseFloat(widthIn.value);
-    const thickness = parseFloat(thickIn.value);
-    const price = parseFloat(priceIn.value);
-    const onHand = parseFloat(onHandIn.value);
+    const numbers = Object.fromEntries(Object.entries(numberInputs).map(([field, el]) => [field, parseNumber(el.value)]));
+    const problems = findNumberProblems(numbers, STOCK_NUMBERS);
+    markProblems(numberInputs, problems);
     if (!name) return showErr('Name is required.');
-    if ([length, width, thickness, price].some(v => Number.isNaN(v) || v < 0)) {
-      return showErr('Length, width, thickness and price must be non-negative numbers.');
-    }
-    if (!Number.isInteger(onHand) || onHand < 0) {
-      return showErr('On-hand must be a non-negative whole number (no decimals).');
-    }
+    if (Object.keys(problems).length > 0) return showErr(Object.values(problems).join('; '));
     try {
       const built = createStock({
         id: initial.id || `stock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         name,
         type: typeSel.value,
-        length, width, thickness, price,
+        ...numbers,
         quantity: initial.quantity ?? null,
-        onHand,
         libraries: libs.slice(),
       });
       await onSave(built);

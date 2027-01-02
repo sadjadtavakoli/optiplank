@@ -5,12 +5,13 @@
 
 import { createNeededPiece, createStockItem, createStock, createConstraints, createLibrary, defaultLibraryColor, DEFAULT_CONSTRAINTS } from './models.js';
 import { optimize } from './optimizer.js';
+import { planCost } from './cost.js';
 import { DIMENSIONAL_PRESETS, SHEET_PRESETS } from './presets.js';
 import {
   addPieceRow,
-  readPiecesFromTable,
-  readConstraints, setConstraints,
-  renderResults, parsePastedPieces,
+  readPiecesFromTable, checkPiecesTable,
+  readConstraints, setConstraints, checkSettings,
+  renderResults, parsePastedPieces, checkPastedYesNo,
 } from './ui.js';
 import { signInWithGoogle, signOut, initAuth, onAuthStateChanged } from './auth.js';
 import { createStorage } from './storage.js';
@@ -262,8 +263,7 @@ async function handleAuthStateChanged(user) {
     historyState.activeIndex = 0;
     mystockState.selected = [];
     mystockState.search = '';
-    resultsSection.hidden = true;
-    emptyResults.hidden = false;
+    hidePlan();
     if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
     clearAutosaveStamp();
     if (autosaveNote) autosaveNote.textContent = '';
@@ -315,6 +315,11 @@ async function handleAuthStateChanged(user) {
   if (savedConstraints) setConstraints(savedConstraints);
 }
 
+function hidePlan() {
+  resultsSection.hidden = true;
+  emptyResults.hidden = false;
+}
+
 // ---- Pieces UI --------------------------------------------------------
 
 function updatePiecesEmptyState() {
@@ -345,12 +350,33 @@ function addPieceAndFocus(ev) {
 $('btn-add-piece').addEventListener('click', addPieceAndFocus);
 $('btn-add-piece-empty').addEventListener('click', addPieceAndFocus);
 $('btn-add-piece-bottom').addEventListener('click', addPieceAndFocus);
+// An in-page box, because prompt() has one line and can lose line breaks and
+// a blank first column.
+const pasteDialog = $('paste-dialog');
+const pasteText = $('paste-text');
+const pasteError = $('paste-error');
 function openPasteDialog() {
-  const text = prompt('Paste tab-separated data:\nName\\tLength\\tWidth\\tThickness\\tQty\\tCanGlue\\tGrain');
-  if (!text) return;
-  const pieces = parsePastedPieces(text);
-  for (const p of pieces) addPieceRow(piecesBody, p);
+  pasteText.value = '';
+  pasteError.hidden = true;
+  pasteDialog.showModal();
+  pasteText.focus();
 }
+function addPastedPieces() {
+  const pieces = parsePastedPieces(pasteText.value);
+  const unclear = checkPastedYesNo(pieces);
+  if (unclear.length > 0) {
+    pasteError.textContent = `Nothing was added. Please fix:\n${unclear.join('\n')}`;
+    pasteError.hidden = false;
+    return;
+  }
+  pasteDialog.close();
+  if (pieces.length === 0) return;
+  for (const p of pieces) addPieceRow(piecesBody, p);
+  const problems = checkPiecesTable(piecesBody);
+  if (problems.length > 0) alert(`Some values need fixing:\n${problems.join('\n')}`);
+}
+$('btn-paste-add').addEventListener('click', addPastedPieces);
+$('btn-paste-cancel').addEventListener('click', () => pasteDialog.close());
 $('btn-paste-pieces').addEventListener('click', (ev) => { ev.preventDefault(); openPasteDialog(); });
 $('btn-paste-pieces-empty').addEventListener('click', (ev) => { ev.preventDefault(); openPasteDialog(); });
 
@@ -641,8 +667,7 @@ async function openProject(name) {
   // can't fire later and paint 'auto-saved' here by accident.
   clearAutosaveStamp();
   if (autosaveNote) autosaveNote.textContent = '';
-  resultsSection.hidden = true;
-  emptyResults.hidden = false;
+  hidePlan();
   // Re-render whatever view is currently showing so its per-project
   // panel (history timeline, My Stock crumbs) reflects the new project
   // instead of continuing to show the old one under a new breadcrumb.
@@ -683,8 +708,7 @@ function renderSwitcher() {
       // Reset the results pane the same way openProject does — without
       // this, the previous project's hero cost, strips and shopping
       // list stay visible under the new project's empty pieces table.
-      resultsSection.hidden = true;
-      emptyResults.hidden = false;
+      hidePlan();
       clearAutosaveStamp();
       if (autosaveNote) autosaveNote.textContent = '';
       renderSwitcher();
@@ -720,8 +744,7 @@ function renderSwitcher() {
         piecesBody.innerHTML = '';
         activeLibraries = [];
         historyState.activeIndex = 0;
-        resultsSection.hidden = true;
-        emptyResults.hidden = false;
+        hidePlan();
         updatePiecesEmptyState();
         if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
         clearAutosaveStamp();
@@ -884,6 +907,8 @@ async function flushPendingAutosave() {
 }
 piecesBody.addEventListener('pieces-changed', autosaveSoon);
 piecesBody.addEventListener('input', autosaveSoon);
+// A field marked as bad loses its mark as soon as it is edited.
+document.addEventListener('input', (ev) => ev.target.removeAttribute('aria-invalid'));
 
 // If there's no current project when the user types pieces, materialise
 // one as "Untitled" on first calculate. The *entire* check-then-create
@@ -1249,6 +1274,7 @@ async function renderHistoryView() {
             isLoadingProject = false;
           }
           activeLibraries = [...(restored.activeLibraries || [])];
+          hidePlan();
         });
         showView('workbench');
         updatePiecesEmptyState();
@@ -1277,13 +1303,29 @@ migrateToGlobalStock(storage).catch(err => console.warn('stock migration:', err)
 
 btnOptimize.addEventListener('click', async () => {
   const rawPieces = readPiecesFromTable(piecesBody);
-  if (rawPieces.length === 0) { alert('Add at least one needed piece'); return; }
+  if (rawPieces.length === 0) { hidePlan(); alert('Add at least one needed piece'); return; }
 
   const filtered = filterStocksByLibraries(stockPool.stocks, activeLibraries);
   if (filtered.length === 0) {
+    hidePlan();
     alert(activeLibraries.length > 0
       ? 'No stock in the selected libraries. Pick a different library chip or add stock in My Stock.'
       : 'Your stock list is empty. Open My Stock to add some.');
+    return;
+  }
+
+  const problems = [...checkPiecesTable(piecesBody), ...checkSettings()];
+  const stock = [];
+  for (const s of filtered) {
+    // Carry id + libraries through so the diagram can render the library
+    // pill and the shopping list can tell apart own vs bought stock.
+    try { stock.push(createStockItem(s)); }
+    catch (err) { problems.push(`Stock "${s.name}" (fix it in My Stock): ${err.message}`); }
+  }
+  if (problems.length > 0) {
+    // Don't leave an older plan on screen next to input it was not made from.
+    hidePlan();
+    alert(`Nothing was calculated. Please fix:\n${problems.join('\n')}`);
     return;
   }
 
@@ -1296,26 +1338,20 @@ btnOptimize.addEventListener('click', async () => {
 
   const rawConstraints = readConstraints();
   let pieces;
-  let stock;
   let constraints;
   let results;
   try {
     pieces = piecesSnapshot.map(p => createNeededPiece(p));
-    // Carry id + libraries through so the diagram can render the library
-    // pill and the shopping list can tell apart own vs bought stock.
-    stock = filtered.map(s => createStockItem({
-      name: s.name, type: s.type, length: s.length, width: s.width,
-      thickness: s.thickness, price: s.price, quantity: s.quantity, onHand: s.onHand || 0,
-      id: s.id, libraries: s.libraries || [],
-    }));
     constraints = createConstraints(rawConstraints);
-    results = optimize(pieces, stock, constraints);
+    // Cheapest first by the cost the page shows, which can differ by a cent
+    // from the solver's own total.
+    results = optimize(pieces, stock, constraints).sort((a, b) => planCost(a) - planCost(b));
   } catch (err) {
-    // createNeededPiece / createStockItem validate (positive length /
-    // width / thickness, numeric price), and optimize can throw on an
-    // internal invariant; without a visible error, the handler would
-    // silently reject with no plan and no explanation.
+    // optimize can throw on an internal invariant; without a visible
+    // error, the handler would silently reject with no plan and no
+    // explanation.
     console.error('Calculate error:', err);
+    hidePlan();
     alert(`Couldn't compute a plan: ${err && err.message ? err.message : err}`);
     return;
   }
@@ -1373,9 +1409,9 @@ btnOptimize.addEventListener('click', async () => {
       await withProjectLock(activeName, async () => {
         const existing = await storage.loadProject(activeName);
         if (!existing) return;
-        const best = results.reduce((a, b) => (a.totalCost <= b.totalCost ? a : b));
+        const best = results[0];
         const entry = createCalcEntry({
-          cost: best.totalCost,
+          cost: planCost(best),
           strategyName: best.strategyName || best.name || 'Optimal',
           pieces,
           activeLibraries: activeLibrariesSnapshot,
@@ -1391,7 +1427,7 @@ btnOptimize.addEventListener('click', async () => {
           })(),
         });
         const withHistory = pushCalcEntry(existing, entry);
-        withHistory.lastCost = best.totalCost;
+        withHistory.lastCost = entry.cost;
         withHistory.lastAt = entry.ts;
         // Do NOT overwrite withHistory.pieces / .activeLibraries with the
         // pre-optimize snapshot. withProjectLock queues this write *after*
@@ -1450,8 +1486,8 @@ importFile.addEventListener('change', async () => {
       // Validate each row via createStock / createLibrary before
       // persisting so a hand-edited or cross-version JSON doesn't
       // write malformed records that later load as blank rows.
-      // Collect skip counts and surface them with the success message.
-      let stockSkips = 0;
+      // Collect what was skipped and name it in the success message.
+      const skipped = [];
       if (data.stocks) {
         for (const stock of Object.values(data.stocks)) {
           try {
@@ -1464,24 +1500,23 @@ importFile.addEventListener('change', async () => {
               thickness: stock.thickness,
               price: stock.price,
               quantity: stock.quantity ?? null,
-              onHand: stock.onHand || 0,
+              onHand: stock.onHand ?? 0,
               libraries: Array.isArray(stock.libraries) ? stock.libraries : [],
             });
             await storage.saveStock(safe);
           } catch (err) {
-            stockSkips++;
+            skipped.push(`Stock "${stock?.name}": ${err.message}`);
             console.warn('Skipping malformed stock during import:', stock, err);
           }
         }
       }
-      let libSkips = 0;
       if (data.libraries) {
         for (const lib of Object.values(data.libraries)) {
           try {
             const safe = createLibrary({ name: lib.name, color: lib.color || defaultLibraryColor(lib.name) });
             await storage.saveLibrary(safe);
           } catch (err) {
-            libSkips++;
+            skipped.push(`Library "${lib?.name}": ${err.message}`);
             console.warn('Skipping malformed library during import:', lib, err);
           }
         }
@@ -1490,10 +1525,7 @@ importFile.addEventListener('change', async () => {
       await refreshProjectList();
       await reloadStockPool();
       renderInlineStock();
-      const skipNote = (stockSkips || libSkips)
-        ? ` (${stockSkips} stock${stockSkips === 1 ? '' : 's'} + ${libSkips} librar${libSkips === 1 ? 'y' : 'ies'} skipped as malformed)`
-        : '';
-      alert('Data imported successfully' + skipNote);
+      alert(['Data imported successfully', ...(skipped.length ? ['Skipped:', ...skipped] : [])].join('\n'));
     } catch (e) {
       alert('Import failed: ' + e.message);
     }

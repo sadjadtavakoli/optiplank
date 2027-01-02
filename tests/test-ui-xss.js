@@ -3,11 +3,9 @@ import { makeDoc, allElements, allText } from './_mockdom.js';
 import {
   renderResultCard,
   buildPieceRow,
-  buildStockRow,
 } from '../js/ui.js';
 
 const HOSTILE = '<script>alert(1)</script>';
-const HOSTILE_ATTR = '" onerror="alert(1)';
 
 function assertNoScript(root, label) {
   const scripts = allElements(root).filter(e => e.tagName === 'SCRIPT');
@@ -46,15 +44,6 @@ function assertNoScript(root, label) {
   const nameInput = tr.querySelectorAll('input').find(i => i.attributes.class === 'piece-name');
   assert.ok(nameInput, 'piece-name input exists');
   assert.equal(nameInput.value, HOSTILE, 'hostile name lands in .value as-is');
-}
-
-// --- buildStockRow: stock name and attribute-escape probe
-{
-  const doc = makeDoc();
-  const tr = buildStockRow(doc, { name: HOSTILE_ATTR, type: 'dimensional', length: 96, width: 5.5, thickness: 0.75, price: 8, quantity: null });
-  assertNoScript(tr, 'buildStockRow');
-  const nameInput = tr.querySelectorAll('input').find(i => i.attributes.class === 'stock-name');
-  assert.equal(nameInput.value, HOSTILE_ATTR, 'attr-escape probe lands in .value as-is');
 }
 
 // --- renderResultCard with amp/lt in names (not hostile, just HTML-noisy)

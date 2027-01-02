@@ -5,24 +5,72 @@ export const DEFAULT_CONSTRAINTS = Object.freeze({
   cutMargin: 0.5,
 });
 
+// The largest number of pieces or owned boards one row may have.
+export const MAX_QUANTITY = 1000000;
+
+const size = label => ({ label, above: 0 });
+
+// The one set of rules for every number a user can enter, whether it was
+// typed, pasted, imported or stored.
+export const PIECE_NUMBERS = {
+  length: size('length'),
+  width: size('width'),
+  thickness: size('thickness'),
+  quantity: { label: 'quantity', whole: true, min: 1, max: MAX_QUANTITY },
+};
+export const STOCK_NUMBERS = {
+  length: size('length'),
+  width: size('width'),
+  thickness: size('thickness'),
+  price: { label: 'price', min: 0 },
+  quantity: { label: 'quantity', whole: true, min: 0, optional: true }, // null = unlimited
+  onHand: { label: 'on hand', whole: true, min: 0, max: MAX_QUANTITY },
+};
+export const CONSTRAINT_NUMBERS = {
+  kerfWidth: { label: 'kerf', min: 0 },
+  cutMargin: { label: 'cut margin', min: 0 },
+  minGlueStripWidth: { label: 'min strip', min: 0 },
+  maxGlueJoints: { label: 'max joints', whole: true, min: 0 },
+};
+
+function numberProblem(value, { label, whole, above, min, max, optional }) {
+  if (value == null && optional) return null;
+  if (value == null || value === '') return `${label} is required`;
+  if (!Number.isFinite(value)) return `${label} "${value}" is not a number (write 3.5, not 3 1/2 or 3,5)`;
+  if (whole && !Number.isInteger(value)) return `${label} must be a whole number, not ${value}`;
+  if (above != null && value <= above) return `${label} must be above ${above}, not ${value}`;
+  if (min != null && value < min) return `${label} must be ${min} or more, not ${value}`;
+  if (max != null && value > max) return `${label} must be ${max.toLocaleString('en-US')} or less, not ${value}`;
+  return null;
+}
+
+// Returns { field: message } for every number that breaks its rule.
+export function findNumberProblems(record, rules) {
+  const problems = {};
+  for (const [field, rule] of Object.entries(rules)) {
+    const problem = numberProblem(record[field], rule);
+    if (problem) problems[field] = problem;
+  }
+  return problems;
+}
+
+function assertNumbers(record, rules) {
+  const problems = Object.values(findNumberProblems(record, rules));
+  if (problems.length > 0) throw new Error(problems.join('; '));
+}
+
 const VALID_STOCK_TYPES = ['dimensional', 'hardwood', 'sheet'];
 
 export function createNeededPiece({ name = '', length, width, thickness, quantity = 1, canGlueWidth = true, grainSensitive = false } = {}) {
-  if (length == null) throw new Error('length is required');
-  if (width == null) throw new Error('width is required');
-  if (thickness == null) throw new Error('thickness is required');
+  assertNumbers({ length, width, thickness, quantity }, PIECE_NUMBERS);
   return Object.freeze({ name, length, width, thickness, quantity, canGlueWidth, grainSensitive });
 }
 
 export function createStockItem({ name = '', type, length, width, thickness, price, quantity = null, onHand = 0, id = null, libraries = [] } = {}) {
   if (type == null) throw new Error('type is required');
   if (!VALID_STOCK_TYPES.includes(type)) throw new Error(`type must be one of: ${VALID_STOCK_TYPES.join(', ')}`);
-  if (length == null) throw new Error('length is required');
-  if (width == null) throw new Error('width is required');
-  if (thickness == null) throw new Error('thickness is required');
-  if (price == null) throw new Error('price is required');
-  if (!Number.isInteger(onHand) || onHand < 0) throw new Error('onHand must be a non-negative integer');
-  if (quantity !== null && onHand > quantity) throw new Error('onHand cannot exceed quantity');
+  assertNumbers({ length, width, thickness, price, quantity, onHand }, STOCK_NUMBERS);
+  if (quantity !== null && onHand > quantity) throw new Error(`on hand (${onHand}) cannot exceed quantity (${quantity})`);
   if (!Array.isArray(libraries)) throw new Error('libraries must be an array');
   return Object.freeze({ name, type, length, width, thickness, price, quantity, onHand, id, libraries: Object.freeze([...libraries]) });
 }
@@ -43,7 +91,9 @@ export function createStock({ id, libraries = [], ...rest } = {}) {
 }
 
 export function createConstraints(overrides = {}) {
-  return Object.freeze({ ...DEFAULT_CONSTRAINTS, ...overrides });
+  const constraints = { ...DEFAULT_CONSTRAINTS, ...overrides };
+  assertNumbers(constraints, CONSTRAINT_NUMBERS);
+  return Object.freeze(constraints);
 }
 
 // Single source of truth for "this board costs the user nothing".
