@@ -174,19 +174,19 @@
             <div class="settings-grid">
               <div class="setting">
                 <label for="kerf-width">Kerf (in)</label>
-                <input type="number" id="kerf-width" value="0.125" step="0.001" min="0">
+                <input type="text" id="kerf-width" value="0.125" placeholder="0.125">
               </div>
               <div class="setting">
                 <label for="cut-margin" title="Extra length and width added to every part, so you can trim or sand it to its final size. Use 0 to cut parts at exactly the size you typed.">Cut margin (in)</label>
-                <input type="number" id="cut-margin" value="0.5" step="0.125" min="0" title="Extra length and width added to every part, so you can trim or sand it to its final size. Use 0 to cut parts at exactly the size you typed.">
+                <input type="text" id="cut-margin" value="0.5" placeholder="0.5" title="Extra length and width added to every part, so you can trim or sand it to its final size. Use 0 to cut parts at exactly the size you typed.">
               </div>
               <div class="setting">
                 <label for="min-glue-strip">Min strip (in)</label>
-                <input type="number" id="min-glue-strip" value="2" step="0.25" min="0">
+                <input type="text" id="min-glue-strip" value="2" placeholder="2">
               </div>
               <div class="setting">
                 <label for="max-glue-joints">Max joints</label>
-                <input type="number" id="max-glue-joints" value="4" step="1" min="1">
+                <input type="text" inputmode="numeric" id="max-glue-joints" value="4" placeholder="4">
               </div>
             </div>
           </div>
@@ -273,6 +273,18 @@
     <img id="scan-image" alt="Label preview">
     <span id="scan-status">Scanning...</span>
   </div>
+
+  <!-- Paste pieces -->
+  <dialog id="paste-dialog" class="paste-dialog" aria-labelledby="paste-title">
+    <h3 id="paste-title">Paste pieces</h3>
+    <label for="paste-text">One piece per line, copied from a spreadsheet. Columns: name, length, width, thickness, quantity, can glue (yes/no), grain (yes/no).</label>
+    <textarea id="paste-text" rows="10" wrap="off" spellcheck="false"></textarea>
+    <div id="paste-error" class="form-error" role="alert" hidden></div>
+    <div class="paste-actions">
+      <button type="button" id="btn-paste-cancel" class="btn-secondary">Cancel</button>
+      <button type="button" id="btn-paste-add" class="btn-primary">Add</button>
+    </div>
+  </dialog>
 
   <!-- Sign-in Modal -->
   <div id="sign-in-modal" class="modal-overlay" hidden>

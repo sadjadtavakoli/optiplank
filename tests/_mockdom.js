@@ -76,7 +76,8 @@ function makeEl(tag) {
       const walk = (node) => {
         if (node.nodeType !== 1) return;
         for (const c of node.children) {
-          if (c.tagName.toLowerCase() === want) results.push(c);
+          const classes = (c.attributes.class || c.className).split(' ');
+          if (want.startsWith('.') ? classes.includes(sel.slice(1)) : c.tagName.toLowerCase() === want) results.push(c);
           walk(c);
         }
       };
