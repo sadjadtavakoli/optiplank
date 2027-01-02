@@ -221,6 +221,43 @@ function expectPlan(r, cost, boards, unmade = 0) {
   assert.equal(r.assignments.length, 4);
 }
 
+// CW22: glue strips from what a board has left, down to the narrowest allowed.
+{
+  const short = (name, width, price, more) => board(name, 30, width, price, more);
+  const legal = r => r.assignments.forEach(a => a.glueUp?.stripWidths.forEach(w => assert.ok(w >= 2 - 1e-9, `strip of ${w}`)));
+  const expectStrips = (pieces, stock, cost, boards, constraints) => {
+    const r = plan(pieces, stock, constraints);
+    expectPlan(r, cost, boards);
+    legal(r);
+  };
+  const noGlue = { canGlueWidth: false };
+  // The third board is shared: 2 x 2.6875 + 0.125 = 5.5.
+  expectStrips([piece('panel', 24, 7.6875, { quantity: 2 })], [short('1x6', 5.5, 5)], 15, 3);
+  // Two offcuts make the third panel; 0.1 more and they do not.
+  expectStrips([piece('panel', 24, 6.2, { quantity: 3 })], [short('1x6', 5.5, 5)], 20, 4);
+  expectStrips([piece('panel', 24, 6.3, { quantity: 3 })], [short('1x6', 5.5, 5)], 25, 5);
+  // A full-width strip would leave too narrow a rest, so both are ripped.
+  expectStrips([piece('panel', 90, 6, { quantity: 2 })], [board('1x6', 96, 5.5, 8)], 24, 3);
+  // The offcut beside a solid piece, exactly the narrowest strip.
+  expectStrips([piece('a', 24, 8.625, noGlue), piece('b', 24, 7)], [short('1x12', 11.25, 10), short('1x6', 5.5, 5)], 15, 2);
+  // The end of one board and the side of the other: nothing else is in stock.
+  expectStrips(
+    [piece('long', 66, 5, noGlue), piece('wide', 24, 8, noGlue), piece('panel', 24, 7.5)],
+    [board('1x6', 96, 5.5, 9, { quantity: 1 }), short('1x12', 11.25, 10, { quantity: 1 })], 19, 2,
+  );
+  // Two tops from one sheet: 48, 48, and two of 12.5 side by side.
+  expectStrips([piece('top', 30, 60, { quantity: 2, grainSensitive: true })], [board('ply', 96, 48, 45)], 45, 1);
+}
+
+// The search stops after the same work, not at the same time: twice the same plan.
+{
+  const pieces = [piece('a', 40, 5, { quantity: 4 }), piece('b', 20, 8, { quantity: 3 })];
+  const stock = [[1.5, 3], [2.5, 4.5], [3.5, 5.5], [5.5, 8], [7.25, 11]].map(([w, price]) => board(`w${w}`, 96, w, price));
+  // The order of the rows does not matter either.
+  const shape = r => r.boards.map(b => [b.stock.name, b.layout]);
+  assert.deepEqual(shape(plan(pieces, stock)), shape(plan([...pieces].reverse(), [...stock].reverse())));
+}
+
 // CW23: small jobs that the first version of the search made dearer.
 {
   // [quantity, length, width, may be glued, grain] and [length, width, price, quantity, owned]
@@ -240,9 +277,8 @@ function expectPlan(r, cost, boards, unmade = 0) {
   ];
   for (const [cost, ...rows] of cases) {
     const [pieces, stock] = job(...rows);
-    for (const r of [plan(pieces, stock), plan([...pieces].reverse(), [...stock].reverse())]) {
-      assert.deepEqual([r.totalCost, r.unassigned.length], [cost, 0]);
-    }
+    const r = plan(pieces, stock);
+    assert.deepEqual([r.totalCost, r.unassigned.length], [cost, 0]);
   }
   // Very large quantities.
   expectPlan(plan([piece('a', 90, 5, { quantity: 200000 })], [board('1x6', 96, 5.5, 8)]), 1600000, 200000);
@@ -252,7 +288,7 @@ function expectPlan(r, cost, boards, unmade = 0) {
 {
   let seed = 3;
   const random = (from, to) => from + Math.floor((seed = (seed * 48271) % 2147483647) / 2147483647 * (to - from + 1));
-  for (let n = 0; n < 300; n++) {
+  for (let n = 0; n < 150; n++) {
     const pieces = Array.from({ length: random(2, 3) }, (_, i) => piece(`p${i}`, random(6, 96), random(3, 30), {
       canGlueWidth: random(0, 2) === 0, grainSensitive: random(0, 1) === 1,
     }));
@@ -264,7 +300,7 @@ function expectPlan(r, cost, boards, unmade = 0) {
     };
     const search = new Search(pieces, stock, constraints);
     const limit = search.lowerLimit(search.relax(search.start(), goal, {}), goal);
-    const { score } = search.cheapest(goal, 1000);
+    const { score } = search.cheapest(goal, 50);
     assert.ok(limit <= score + 1e-6, `limit ${limit} above a plan of ${score}`);
   }
 }

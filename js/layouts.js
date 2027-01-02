@@ -1,4 +1,5 @@
 import { fits, countFit } from './geometry.js';
+import { effort } from './effort.js';
 
 const MAX_HEIGHTS = 300;
 
@@ -46,6 +47,7 @@ function oneMore(fills, choice, capacity) {
     const again = fill.choice === choice;
     next.push({ size, worth: fill.worth + choice.worth, from: again ? fill.from : fill, choice, count: again ? fill.count + 1 : 1 });
   }
+  effort.spent += 2 * next.length + 2;
   return next;
 }
 
@@ -66,6 +68,7 @@ const addChoice = (fills, choice, capacity) => mergeUseful(fills, withChoice(fil
 // Drop a fill when another one is as small and worth as much. The rest of them
 // are marked useful.
 function mergeUseful(a, b) {
+  effort.spent += a.length + b.length;
   const merged = [];
   let worth = -1;
   for (let i = 0, j = 0; i < a.length || j < b.length;) {
