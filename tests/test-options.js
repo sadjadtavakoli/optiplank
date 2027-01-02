@@ -41,4 +41,18 @@ assert.deepEqual(
 assert.deepEqual(options([piece('p', 24, 5)], [board('a', 96, 5.5, 8, { onHand: 10 })]), [['Optimal', 0, 1, false]]);
 assert.deepEqual(options([piece('p', 31, 1.5, solid)], [board('a', 96, 5.5, 8), board('a', 96, 5.5, 8)]), [['Optimal', 8, 1, false]]);
 
+// Equal cost: fewer boards first, then no glue.
+assert.deepEqual(
+  options([piece('p', 30, 5, { ...solid, quantity: 2 })], [board('short', 36, 5.5, 4), board('long', 96, 5.5, 8)]),
+  [['Optimal', 8, 1, false]],
+);
+assert.deepEqual(
+  options([piece('p', 90, 10)], [board('1x6', 96, 5.5, 9), board('1x12', 96, 11.25, 18)]),
+  [['Optimal', 18, 1, false]],
+);
+assert.deepEqual( // one board either way: two strips of it, or one turned part
+  options([piece('p', 10, 40)], [board('1x12', 96, 11.25, 8)]),
+  [['Optimal', 8, 1, false]],
+);
+
 console.log('test-options: all passed');

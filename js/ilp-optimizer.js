@@ -394,8 +394,8 @@ function generatePatterns(stockItem, itemTypes, constraints) {
 
 // Cheapest plan that leaves exactly `unmade` pieces out, or null if there is
 // none. With unmade = null, the plan that leaves out the fewest, at any cost.
-// `boardCost(pattern)` is what one board counts for.
-function solveILP(itemTypes, allPatterns, piecesMeta, unmade, boardCost) {
+// `boardCost(stock)` is what one board counts for, `glueCost` what one glue-up does.
+function solveILP(itemTypes, allPatterns, piecesMeta, unmade, boardCost, glueCost) {
   const model = {
     optimize: unmade === null ? 'unmade' : 'cost', opType: 'min',
     constraints: {}, variables: {}, ints: {},
@@ -416,7 +416,7 @@ function solveILP(itemTypes, allPatterns, piecesMeta, unmade, boardCost) {
   // Pattern variables — supply strips, carry cost.
   for (let i = 0; i < allPatterns.length; i++) {
     const pat = allPatterns[i];
-    const variable = { cost: boardCost(pat) };
+    const variable = { cost: boardCost(pat.stock) };
     for (const [ti, count] of pat.typeCounts) {
       variable[`type_${ti}`] = (variable[`type_${ti}`] || 0) + count;
     }
@@ -424,11 +424,11 @@ function solveILP(itemTypes, allPatterns, piecesMeta, unmade, boardCost) {
     model.ints[`pat_${i}`] = 1;
   }
 
-  // Plan variables — consume strips, contribute to piece demand, zero cost.
+  // Plan variables — consume strips, contribute to piece demand, and count for glueCost.
   const planVarKeys = [];
   for (const meta of piecesMeta) {
     for (const plan of meta.plans) {
-      const variable = { cost: 0 };
+      const variable = { cost: plan.isGlue ? glueCost : 0 };
       variable[meta.pieceKey] = 1;
       for (const [ti, count] of plan.stripConsumption) {
         variable[`type_${ti}`] = (variable[`type_${ti}`] || 0) - count;
@@ -531,12 +531,6 @@ function formatSolution(solution, piecesMeta, strategyName) {
 // Main entry point
 // ──────────────────────────────────────────────
 
-// Price of the board, plus a little for wood left over: a tiebreak.
-function costWithWaste({ stock, layout }) {
-  const used = layout.flatMap(c => c.items).reduce((sum, it) => sum + it.width * it.cutLength, 0);
-  return stockCost(stock) + (1 - used / (stock.length * stock.width)) * 0.0001;
-}
-
 // Split each stock with on-hand inventory into two "effective stocks":
 //   - an owned variant (price 0, quantity = onHand, marked isOwned)
 //   - a paid variant (original price, quantity reduced by onHand)
@@ -570,15 +564,22 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
     allPatterns.push(...generatePatterns(stock, itemTypes, constraints));
   }
 
-  const solve = (meta, unmade, boardCost) => solveILP(itemTypes, allPatterns, meta, unmade, boardCost);
+  const solve = (meta, unmade, boardCost) => solveILP(itemTypes, allPatterns, meta, unmade, boardCost, glueTie);
+
+  // At equal cost: fewer boards, then fewer glue-ups. Small enough that all
+  // boards of a job together stay below one cent, and all glue-ups below one board.
+  const pieceCount = piecesMeta.reduce((n, m) => n + m.qty, 0);
+  const boardTie = 0.005 / (pieceCount * (constraints.maxGlueJoints + 1) + 1);
+  const glueTie = boardTie / (pieceCount + 1);
+  const cheapest = stock => stockCost(stock) + boardTie;
 
   // Strategy 1: make everything at the lowest cost. If that is impossible, make
   // as many pieces as possible first, then look for the lowest cost.
   let unmade = 0;
-  let plan = solve(piecesMeta, 0, costWithWaste);
+  let plan = solve(piecesMeta, 0, cheapest);
   if (!plan) {
-    unmade = solve(piecesMeta, null, costWithWaste).unmade;
-    plan = solve(piecesMeta, unmade, costWithWaste);
+    unmade = solve(piecesMeta, null, cheapest).unmade;
+    plan = solve(piecesMeta, unmade, cheapest);
   }
   const optimal = formatSolution(plan, piecesMeta, 'Optimal');
   const glued = optimal.assignments.some(a => a.glueUp);
@@ -588,15 +589,16 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
   let noGlue = null;
   if (glued) {
     const solidOnly = piecesMeta.map(m => ({ ...m, plans: m.plans.filter(p => !p.isGlue) }));
-    plan = solve(solidOnly, unmade, costWithWaste);
+    plan = solve(solidOnly, unmade, cheapest);
     if (plan) options.push(noGlue = formatSolution(plan, piecesMeta, 'No glue-ups'));
   }
 
   // Strategy 3: the fewest boards, then the lowest cost among those. Offered if
   // it saves a board and the no-glue plan is not just as good.
   if (optimal.boards.length > 1) {
-    const maxTotal = Math.max(...effectiveStock.map(stockCost)) * optimal.boards.length;
-    plan = solve(piecesMeta, unmade, p => 1 + stockCost(p.stock) / (maxTotal + 1));
+    // Each board counts for more than any such plan can cost.
+    const boardWeight = Math.max(...effectiveStock.map(stockCost)) * optimal.boards.length + 1;
+    plan = solve(piecesMeta, unmade, stock => boardWeight + cheapest(stock));
     const fewer = formatSolution(plan, piecesMeta, 'Fewer boards');
     const beatenByNoGlue = noGlue && noGlue.boards.length <= fewer.boards.length && noGlue.totalCost <= fewer.totalCost;
     if (fewer.boards.length < optimal.boards.length && !beatenByNoGlue) options.push(fewer);
