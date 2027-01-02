@@ -236,7 +236,7 @@ class Search {
       // A piece that looks impossible may only need a layout not seen yet, so
       // give those a few more rounds.
       const incomplete = lp.cost >= goal.missingCost * 0.01 && round < ROUNDS_WHEN_INCOMPLETE;
-      if ((round >= rounds || performance.now() > until) && !incomplete) break;
+      if ((round >= rounds || performance.now() > Math.min(until, this.until)) && !incomplete) break;
       let found = false;
       const add = column => {
         if (!this.remember(column)) return;
@@ -322,7 +322,7 @@ class Search {
   // that runs out has a negative price, which stays as it is.
   lowerLimit({ lp, useful }, goal) {
     const state = this.start();
-    const prices = [...lp.prices];
+    const prices = lp.prices.map((price, row) => (row < state.needed.length ? Math.min(Math.max(0, price), goal.missingCost) : Math.min(0, price)));
     if (goal.glue) {
       for (const { row, strips, glueWidth } of this.groups) {
         const glueUp = cheapestGlueUp(strips, prices, this.available(state), glueWidth, this.maxStrips);
@@ -357,7 +357,8 @@ class Search {
   complete(relaxed, goal, state, vary) {
     for (; ;) {
       const { used } = relaxed;
-      if (used.length === 0) break;
+      // Out of time: only the first plan is worth finishing.
+      if (used.length === 0 || (vary && performance.now() > this.until)) break;
       const covered = ({ column }) => (column.board ? Infinity
         : Math.min(...[...column.counts].map(([row, n]) => Math.floor(-state.needed[row] / n))));
       let whole = false;
@@ -457,11 +458,12 @@ class Search {
 
   cheapest(goal, timeLimit) {
     const start = performance.now();
+    this.until = start + timeLimit;
     const root = this.relax(this.start(), goal, { until: start + timeLimit / 4, blurredTries: 12 });
     const limit = this.lowerLimit(root, goal);
     const solid = root.used.every(u => u.column.board);
     let best = null;
-    for (let i = 0; i < TRIES && (i === 0 || performance.now() < start + timeLimit); i++) {
+    for (let i = 0; i < TRIES && (i === 0 || performance.now() < this.until); i++) {
       const state = i === 0 ? this.complete(root, goal, this.start(), false)
         : i % 2 === 0 ? this.completeAgain(best, goal)
           : solid && i % 4 === 1 ? this.completeByArea(root, goal) : this.completeWithout(root, goal);

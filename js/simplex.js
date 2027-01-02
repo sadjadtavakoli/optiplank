@@ -8,10 +8,12 @@
 // and the same sign as rhs[row]: together they are a first valid answer.
 const TINY = 1e-9;
 const SMALLEST_PIVOT = 1e-7;
+const REFRESH_EVERY = 50;
 
 export class LinearProgram {
   constructor(rhs, start) {
     this.size = rhs.length;
+    this.rhs = rhs;
     this.columns = [...start];
     this.basis = start.map((_, i) => i);
     this.values = rhs.map(Math.abs);
@@ -27,16 +29,47 @@ export class LinearProgram {
     this.columns.push(column);
   }
 
+  // Stops early after very many steps: the amounts are then still valid, only
+  // perhaps not the cheapest.
   solve() {
     // Ties can make the method go round in circles. Always taking the first
     // usable column (instead of the best) cannot, so switch after many ties.
-    for (let ties = 0; ;) {
+    let ties = 0;
+    for (let steps = 1; steps <= 200 * this.size; steps++) {
+      if (steps % REFRESH_EVERY === 0) this.#refresh();
       this.#updatePrices();
       const takeFirst = ties > 2 * this.size;
       const entering = this.#chooseColumn(takeFirst);
       if (entering < 0) return;
       ties = this.#bringIn(entering, takeFirst) > TINY ? 0 : ties + 1;
     }
+  }
+
+  // Work the inverse out again from the columns in use, to get rid of the
+  // rounding noise that builds up.
+  #refresh() {
+    const rows = this.inverse.map((_, i) => {
+      const row = new Float64Array(2 * this.size);
+      row[this.size + i] = 1;
+      return row;
+    });
+    this.basis.forEach((column, j) => {
+      for (const [row, k] of this.columns[column].entries) rows[row][j] += k;
+    });
+    for (let j = 0; j < this.size; j++) {
+      let top = j;
+      for (let i = j + 1; i < this.size; i++) if (Math.abs(rows[i][j]) > Math.abs(rows[top][j])) top = i;
+      [rows[j], rows[top]] = [rows[top], rows[j]];
+      const pivot = rows[j][j];
+      for (let k = j; k < 2 * this.size; k++) rows[j][k] /= pivot;
+      for (let i = 0; i < this.size; i++) {
+        const times = rows[i][j];
+        if (i === j || times === 0) continue;
+        for (let k = j; k < 2 * this.size; k++) rows[i][k] -= times * rows[j][k];
+      }
+    }
+    this.inverse = rows.map(row => row.slice(this.size));
+    this.values = this.inverse.map(row => row.reduce((sum, k, i) => sum + k * this.rhs[i], 0));
   }
 
   get cost() {
