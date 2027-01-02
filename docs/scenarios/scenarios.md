@@ -1773,7 +1773,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8; 1x6 4ft (dimensional) 48 × 5.5 × 0.75, $5
 - **Expected:** everything is made, $13, 2 boards. Checks: 3 strips, two from the 8ft board and one from the 4ft.
 - **Catches:** Requiring all strips from one stock length
-- **Why:** 8ft gives 2 strips (81.125), 4ft gives 1. 8+5=13 against 15 and 16. 16.5-0.25 covers 15.5.
+- **Why:** 8ft gives 2 strips (81.125), 4ft gives 1. 8+5=13 against 15 and 16. 16.5 covers 15.5.
 - **At other cut margins:** 0 → $13; 0.25 → $13; 1 → $13.
 - **Status:** cost confirmed. Source: F-058, O-248.
 
@@ -2241,7 +2241,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Settings:** minimum strip 1.5
 - **Expected:** everything is made, $11, 2 boards. Checks: strips 5.5 and 1.5.
 - **Catches:** Hard-coded 2 inch minimum
-- **Why:** 5.5+1.5=7 covers 6.5. 11 &lt; 15 (five 1x2, 7.0 wide) and &lt; 16.
+- **Why:** 5.5+1.5=7 covers 6.5. 11 &lt; 15 (five 1x2, 7.5 wide) and &lt; 16.
 - **At other cut margins:** 0 → $11; 0.25 → $11; 1 → $11.
 - **Status:** cost confirmed. Source: F-068, S-080, O-086, S-243.
 
@@ -2284,7 +2284,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Settings:** maximum joints 8
 - **Expected:** everything is made, $16, 2 boards. Checks: 6 strips.
 - **Catches:** Hard cap of 5 strips
-- **Why:** 6*5.5-0.625=32.375 covers 27.75. Five 18.5 strips per board (93), so 2 boards.
+- **Why:** 6*5.5=33 covers 27.75. Five 18.5 strips per board (93), so 2 boards.
 - **At other cut margins:** 0 → $8; 0.25 → $8; 1 → $16.
 - **Status:** cost confirmed. Source: F-072, S-100.
 
@@ -4895,7 +4895,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8; 1x8 8ft (dimensional) 96 × 7.25 × 0.75, $11; 1x10 8ft (dimensional) 96 × 9.25 × 0.75, $14; 1x12 8ft (dimensional) 96 × 11.25 × 0.75, $18
 - **Expected:** everything is made, $46, 5 boards. Checks: 5 strips or fewer; strips cover 30.5.
 - **Catches:** Settling for five equal boards
-- **Why:** 4x 1x6 + 1x10: 31.25-0.5=30.75, 32+14=46. Also 3x 1x6 + 2x 1x8 = 30.5 for 46. Five 1x8=55; 1x12,1x12,1x10=50; five 1x6 reach 27. Hand check of sets priced 43 to 45 found none reaching 30.5.
+- **Why:** 4x 1x6 + 1x10: 31.25, 32+14=46. Also 3x 1x6 + 2x 1x8 = 31 for 46. Five 1x8=55; 1x12,1x12,1x10=50; five 1x6 reach 27.5. Hand check of sets priced 43 to 45 found none reaching 30.5.
 - **At other cut margins:** 0 → $46; 0.25 → $46; 1 → $46.
 - **Status:** cost confirmed. Source: F-125.
 

@@ -5,9 +5,9 @@ export const bcost=s=>s.isOwned?0:s.type==='hardwood'?s.price*s.length*s.width*s
 // returns list of [code, detail] problems for one option; s = scenario, c = constraints actually intended
 export function plan(r,pieces,stock,c){const P=[];const k=c.kerfWidth,m=c.cutMargin;
  if(r.trimmed)return P;
- const sum=r.boards.reduce((a,b)=>a+bcost(b.stock),0);if(Math.abs(sum-r.totalCost)>.011)P.push(['total',`total ${r.totalCost}, boards add to ${sum.toFixed(4)}`]);
+ const sum=r.boards.reduce((a,b)=>a+bcost(b.stock),0);if(!(Math.abs(sum-r.totalCost)<=CENT))P.push(['total',`total ${r.totalCost}, boards add to ${sum.toFixed(4)}`]);
  const pq=r.purchases.reduce((a,p)=>a+p.quantity,0);if(pq!==r.boards.length)P.push(['purchases',`${pq} bought, ${r.boards.length} cut`]);
- const ps=r.purchases.reduce((a,p)=>a+p.quantity*bcost(p.stock),0);if(Math.abs(ps-r.totalCost)>.011)P.push(['purchase-sum',`shopping list adds to ${ps.toFixed(2)}, total ${r.totalCost}`]);
+ const ps=r.purchases.reduce((a,p)=>a+p.quantity*bcost(p.stock),0);if(!(Math.abs(ps-r.totalCost)<=CENT))P.push(['purchase-sum',`shopping list adds to ${ps.toFixed(2)}, total ${r.totalCost}`]);
  const need=pieces.reduce((a,p)=>a+p.quantity,0);if(r.assignments.length+r.unassigned.length!==need)P.push(['count',`${r.assignments.length} made + ${r.unassigned.length} not made, ${need} asked`]);
  const use=new Map();for(const b of r.boards){const key=b.stock.id+(b.stock.isOwned?'o':'b');use.set(key,(use.get(key)||0)+1)}
  for(const s of stock){const o=use.get(s.id+'o')||0,b=use.get(s.id+'b')||0;if(o>(s.onHand||0))P.push(['owned-limit',`${o} owned ${s.name} used, ${s.onHand} owned`]);if(s.quantity!=null&&o+b>s.quantity)P.push(['stock-limit',`${o+b} of ${s.name} used, ${s.quantity} available`])}
@@ -30,7 +30,7 @@ export function plan(r,pieces,stock,c){const P=[];const k=c.kerfWidth,m=c.cutMar
   else a.rotated?eat(p.length,p.width,true):eat(p.width,p.length,true)}
  const extra=cuts.reduce((a,x)=>a+x.n-x.used,0);if(extra)P.push(['extra-drawn',`${extra} cuts drawn that nobody asked for`]);
  return P}
-// every requested row adds up and comes from boards of its thickness; row-label: its cuts are drawn under another row's name
+// every requested row adds up and comes from boards of its thickness, and the shopping list matches the boards; row-label: its cuts are drawn under another row's name
 export function rows(r,pieces){const P=[];if(r.trimmed)return P;
  const key=p=>[p.name,p.length,p.width,p.thickness].join('|');const R=new Map();
  const row=p=>{if(!R.has(key(p)))R.set(key(p),{name:p.name,asked:0,listed:0,need:0,cut:0});return R.get(key(p))};
@@ -38,6 +38,15 @@ export function rows(r,pieces){const P=[];if(r.trimmed)return P;
  for(const a of r.assignments){const x=row(a.neededPiece);x.listed++;x.need+=a.glueUp?(a.glueUp.stripWidths?.length??a.glueUp.stripCount):1}
  for(const u of r.unassigned)row(u.neededPiece??u).listed++;
  for(const b of r.boards)for(const q of b.pieces){row(q.piece).cut++;if(!te(q.piece.thickness,b.stock.thickness))P.push(['thickness',`${q.piece.name} cut from ${b.stock.name}`])}
+ // by thickness too, whatever name a cut carries
+ const T=new Map();const thick=(t,n)=>{const k=[...T.keys()].find(z=>te(z,t))??t;T.set(k,(T.get(k)||0)+n)};
+ for(const b of r.boards)thick(b.stock.thickness,b.pieces.length);
+ for(const a of r.assignments)thick(a.neededPiece.thickness,-(a.glueUp?(a.glueUp.stripWidths?.length??a.glueUp.stripCount):1));
+ for(const[t,n]of T)if(n<0)P.push(['thickness',`${-n} cuts of ${t} thick parts do not come from ${t} boards`]);
+ // the shopping list names the boards that are cut
+ const B=new Map();const board=(s,n)=>{const k=s.id+(s.isOwned?' owned':'');B.set(k,{name:s.name,n:(B.get(k)?.n||0)+n})};
+ for(const b of r.boards)board(b.stock,1);for(const x of r.purchases)board(x.stock,-x.quantity);
+ for(const{name,n}of B.values())if(n>0)P.push(['wrong-board',`${n} of ${name} cut but not on the shopping list`]);
  for(const x of R.values()){if(x.listed!==x.asked)P.push([x.listed<x.asked?'row-missing':'row-extra',`${x.name}: ${x.listed} listed, ${x.asked} asked`]);if(x.cut<x.need)P.push(['row-label',`${x.name}: ${x.cut} cut, ${x.need} needed`])}
  return P}
 export function judge(s,rec,exp){ // exp {outcome,cost,boards,unmade,atMost}; atMost: cost is the best known, so cheaper is fine
@@ -54,6 +63,7 @@ export function judge(s,rec,exp){ // exp {outcome,cost,boards,unmade,atMost}; at
   if(exp.cost!=null&&exp.outcome!=='none'){if(r.totalCost>exp.cost+CENT)F.push(['dearer',`$${r.totalCost}, expected $${+exp.cost.toFixed(2)}`]);else if(!exp.atMost&&r.totalCost<exp.cost-CENT)F.push(['cheaper',`$${r.totalCost}, expected $${+exp.cost.toFixed(2)}`]);else if(exp.boards!=null&&!exp.atMost&&r.boards.length!==exp.boards)F.push(['boards',`${r.boards.length} boards, expected ${exp.boards}`])}}
  const pieces=s.pieces.map(p=>({...p,quantity:p.quantity??1}));
  rec.out.forEach((o,i)=>{for(const[a,b]of[...plan(o,pieces,rec.input.stock,c),...rows(o,pieces)])F.push(['plan:'+a,`option ${i+1}: ${b}`])});
+ const unmade=o=>o.unassignedCount??o.unassigned.length;rec.out.forEach((o,i)=>{if(unmade(o)>unmade(rec.out[0]))F.push(['option-makes-fewer',`option ${i+1}: ${unmade(o)} not made, option 1: ${unmade(rec.out[0])}`])});
  const keys=new Set(rec.out.map(o=>o.totalCost+'|'+o.boards.map(b=>b.stock.id+!!b.stock.isOwned).sort().join()));if(keys.size<rec.out.length)F.push(['dup-option','']);
  for(const o of rec.out){if(o.strategyName==='Fewer boards'&&o.boards.length>rec.out[0].boards.length)F.push(['fewer-more',`"Fewer boards" uses ${o.boards.length}, cheapest uses ${rec.out[0].boards.length}`]);if(o.strategyName==='No glue-ups'&&o.assignments?.some(a=>a.glueUp))F.push(['noglue-glued',''])}
  return F}
