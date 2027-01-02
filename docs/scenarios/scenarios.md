@@ -1,6 +1,6 @@
 # OptiPlank test scenarios
 
-512 unique scenarios, waiting for review. **None has been run against OptiPlank yet.**
+512 unique scenarios. What OptiPlank returned for each is in [results.md](results.md), and the bugs found are in [bugs.md](bugs.md).
 
 Four models (Fable, Opus, Sonnet and Haiku) wrote 875 scenarios separately. 400 tested the same thing as another one and were merged into it. Five more (R-001 to R-005) were added for the board-size rule, and 32 more (M-001 onward) to test different cut margins. Each scenario lists the originals merged into it.
 
@@ -219,7 +219,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x4 8ft (dimensional) 96 × 3.5 × 0.75, $5.5; 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8
 - **Expected:** everything is made, $5.5, 1 board. Checks: the 1x4 is used, not the 1x6; the part keeps the full 3.5 width with no rip cut.
 - **Catches:** Adding cut margin to a part that already has the board width, and so buying a wider board
-- **Why:** The part width equals the 1x4 width, so no width cut margin is needed. 30.5 is under 96.
+- **Why:** The part width equals the 1x4 width, so no cut margin is needed in width. 30.5 is under 96.
 - **At other cut margins:** 0 → $5.5; 0.25 → $5.5; 1 → $5.5.
 - **Status:** cost confirmed, updated for the board-size rule. Source: S-005, H-099, S-284.
 
@@ -228,8 +228,8 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Pieces:** 1 × trim 96 × 3 × 0.75, no glue
 - **Stock:** 1x4 8ft (dimensional) 96 × 3.5 × 0.75, $5.5
 - **Expected:** everything is made, $5.5, 1 board. Checks: one 1x4, not crosscut.
-- **Catches:** Adding length cut margin to a part that already has the board length
-- **Why:** The part length equals the board length, so no length cut margin is needed. Width 3 + 0.5 = 3.5 fits.
+- **Catches:** Adding the cut margin in length to a part that already has the board length
+- **Why:** The part length equals the board length, so no cut margin is needed in length. Width 3 + 0.5 = 3.5 fits.
 - **At other cut margins:** 0 → $5.5; 0.25 → $5.5; 1 → nothing can be made.
 - **Status:** cost confirmed, updated for the board-size rule. Source: S-007.
 
@@ -828,7 +828,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** Board (dimensional) 30 × 11.1 × 0.75, $4
 - **Expected:** everything is made, $4, 1 board. Checks: Panel is solid, not ripped and reglued.
 - **Catches:** Ignoring kerf inside a glue-up
-- **Why:** Cut 11.0 fits solid in 11.1. Ripping and regluing would lose 0.125 and give only 10.975.
+- **Why:** Cut 11.0 fits solid in 11.1. Ripping and regluing would lose 0.125 to the rip and give only 10.975.
 - **At other cut margins:** 0 → $4; 0.25 → $4; 1 → $8.
 - **Status:** cost confirmed. Source: O-030.
 
@@ -942,7 +942,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x4 8ft (dimensional) 96 × 3.5 × 0.75, $5.5
 - **Expected:** everything is made, $11, 2 boards. Checks: each rail is cut 48.0 long.
 - **Catches:** Dropping cut margin in both directions when only the width matches
-- **Why:** Width matches the board; length does not. 2 x 48 + 0.125 = 96.125, over 96. Without length cut margin they would wrongly share one board.
+- **Why:** Width matches the board; length does not. 2 x 48 + 0.125 = 96.125, over 96. Without the cut margin in length they would wrongly share one board.
 - **At other cut margins:** 0 → $5.5; 0.25 → $5.5; 1 → $11.
 - **Status:** cost confirmed, added for the board-size rule. Source: R-002.
 
@@ -1351,7 +1351,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8
 - **Expected:** everything is made, $8, 1 board. Checks: 3 strips, each running the 30 inch length; not rotated.
 - **Catches:** Treating grain lock as a glue ban
-- **Why:** 3*5.5-0.25=16.25 covers 14.5; 3*30.5+0.25=91.75 fits one board.
+- **Why:** 3*5.5=16.5 covers 14.5; 3*30.5+0.25=91.75 fits one board.
 - **At other cut margins:** 0 → $8; 0.25 → $8; 1 → $8.
 - **Status:** cost confirmed. Source: F-041, H-050.
 
@@ -1485,7 +1485,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8
 - **Expected:** everything is made, $8, 1 board. Checks: 5 strips, 4 joints.
 - **Catches:** Allowing 4 strips instead of 4 joints
-- **Why:** 5*5.5-4*0.125=27 covers 26.5. 5*18.5+0.5=93 on one board.
+- **Why:** 5*5.5=27.5 covers 26.5. 5*18.5+0.5=93 on one board.
 - **At other cut margins:** 0 → $8; 0.25 → $8; 1 → $8.
 - **Status:** cost confirmed. Source: F-044, S-066, H-058.
 
@@ -1525,7 +1525,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x12 4ft (dimensional) 48 × 11.25 × 0.75, $10
 - **Expected:** everything is made, $10, 1 board. Checks: 2 strips from the same board.
 - **Catches:** Thinking glue needs more than one board
-- **Why:** 20.5 wide: 2*11.25-0.125=22.375. Lengths 41.125 under 48.
+- **Why:** 20.5 wide: 2*11.25=22.5. Lengths 41.125 under 48.
 - **At other cut margins:** 0 → $10; 0.25 → $10; 1 → $10.
 - **Status:** cost confirmed. Source: F-049, S-072, S-082, O-080.
 
@@ -1692,7 +1692,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x4 8ft (dimensional) 96 × 3.5 × 0.75, $5.5; 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8; 1x10 8ft (dimensional) 96 × 9.25 × 0.75, $14
 - **Expected:** everything is made, $13.5, 2 boards. Checks: strips from one 1x4 and one 1x6.
 - **Catches:** Only same-width glue-ups
-- **Why:** 3.5+5.5-0.125=8.875 covers 8.5. 13.50 against 14 (1x10), 16 (two 1x6), 16.50 (three 1x4).
+- **Why:** 3.5+5.5=9 covers 8.5. 13.50 against 14 (1x10), 16 (two 1x6), 16.50 (three 1x4).
 - **At other cut margins:** 0 → $13.5; 0.25 → $13.5; 1 → $13.5.
 - **Status:** cost confirmed. Source: F-050, S-268, H-036, S-076.
 
@@ -1702,7 +1702,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x4 8ft (dimensional) 96 × 3.5 × 0.75, $5.5; 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8, 1 available; 1x8 8ft (dimensional) 96 × 7.25 × 0.75, $11
 - **Expected:** everything is made, $24.5, 3 boards. Checks: one strip each of 3.5, 5.5 and 7.25.
 - **Catches:** Recipes with at most two widths
-- **Why:** 16.25-0.25=16 covers 15.75. Others: 2x7.25+3.5=27.50; 5.5+3x3.5 reaches 15.625 only; 5x3.5=27.50.
+- **Why:** 16.25 covers 15.75. Others: 2x7.25+3.5=27.50; 5.5+3x3.5=16 also covers it but takes four boards; 5x3.5=27.50.
 - **At other cut margins:** 0 → $24.5; 0.25 → $24.5; 1 → $24.5.
 - **Status:** cost confirmed. Source: F-051, O-062, S-077, H-037.
 
@@ -1712,7 +1712,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** Board 10x48 (dimensional) 48 × 10 × 0.75, $12
 - **Expected:** everything is made, $36, 3 boards. Checks: third board is ripped into one strip for each panel; every strip at least 2 wide.
 - **Catches:** Using only full-width strips, never ripping a board into two narrower strips
-- **Why:** Each panel: 10+4.75-0.125=14.625 covers 14.5. 4.75*2+0.125=9.625 fits 10. Needed width 29 is over 20, so 3 boards minimum.
+- **Why:** Each panel: 10+4.75=14.75 covers 14.5. 4.75*2+0.125=9.625 fits 10. Needed width 29 is over 20, so 3 boards minimum.
 - **At other cut margins:** 0 → $36; 0.25 → $36; 1 → $48.
 - **Status:** cost confirmed. Source: F-052.
 
@@ -1722,7 +1722,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 3/4 Plywood 4x8 (sheet) 96 × 48 × 0.75, $45
 - **Expected:** everything is made, $45, 1 board. Checks: each Top is a 48 strip plus a strip of about 12.75; both narrow strips share one row.
 - **Catches:** Full-sheet-width strips double the sheets bought
-- **Why:** Rows: 48, 48, and 12.75+12.75 side by side. 3*30.5+0.25=91.75. 48+12.75-0.125=60.625 covers 60.5.
+- **Why:** Rows: 48, 48, and 12.75+12.75 side by side. 3*30.5+0.25=91.75. 48+12.75=60.75 covers 60.5.
 - **At other cut margins:** 0 → $45; 0.25 → $45; 1 → $45.
 - **Question:** Is edge gluing sheet goods wanted? The rules do not exclude it.
 - **Status:** cost confirmed. Source: F-053.
@@ -1743,7 +1743,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8
 - **Expected:** everything is made, $24, 3 boards. Checks: every strip at least 2 wide; third board ripped in two.
 - **Catches:** Taking a full strip plus a sliver under the minimum, or buying a fourth board
-- **Why:** Full 5.5 would need a 1.125 sliver (illegal). Use 4.4+2.25-0.125=6.525 for each; 2.25*2+0.125=4.625 on board 3. 13 wide needed is over 11.
+- **Why:** Full 5.5 would need a 1.0 sliver (illegal). Use 4.4+2.25=6.65 for each; 2.25*2+0.125=4.625 on board 3. 13 wide needed is over 11.
 - **At other cut margins:** 0 → $24; 0.25 → $24; 1 → $24.
 - **Status:** cost confirmed. Source: F-055.
 
@@ -1753,7 +1753,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8; 1x12 8ft (dimensional) 96 × 11.25 × 0.75, $15
 - **Expected:** everything is made, $23, 2 boards. Checks: 1x12 gives A and a strip for B; B = 1x6 + that strip.
 - **Catches:** Not using a wide board for both a solid piece and a glue strip
-- **Why:** 11.25-7.5-0.125=3.625. 5.5+3.625-0.125=9 covers 8.5. 15+8=23. 16 wide is needed, over 11.25 and over 2x5.5, so no cheaper pair.
+- **Why:** 11.25-7.5-0.125=3.625. 5.5+3.625=9.125 covers 8.5. 15+8=23. 16 wide is needed, over 11.25 and over 2x5.5, so no cheaper pair.
 - **At other cut margins:** 0 → $23; 0.25 → $23; 1 → $30.
 - **Status:** cost confirmed. Source: F-056, O-065, S-084, S-266.
 
@@ -1763,7 +1763,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8; 1x12 8ft (dimensional) 96 × 11.25 × 0.75, $18
 - **Expected:** everything is made, $24, 3 boards. Checks: one 1x6 is ripped into a strip for A and a strip for B.
 - **Catches:** Not ripping a narrow board into strips for two different panels
-- **Why:** A=5.5+2.125-0.125=7.5; B=5.5+3.125-0.125=8.5; 2.125+3.125+0.125=5.375. 24 beats 18+8=26; two 1x6 are only 11 of 16 wide.
+- **Why:** A=5.5+2.125=7.625; B=5.5+3.125=8.625; 2.125+3.125+0.125=5.375. 24 beats 18+8=26; two 1x6 are only 11 of 16 wide.
 - **At other cut margins:** 0 → $24; 0.25 → $24; 1 → $32.
 - **Status:** cost confirmed. Source: F-057, S-265.
 
@@ -1963,7 +1963,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8; 1x12 8ft (dimensional) 96 × 11.25 × 0.75, $18
 - **Expected:** everything is made, $16, 2 boards. Checks: cheapest option is the glue-up at 16; an option without glue at 18 is also shown.
 - **Catches:** Preferring solid wood in the cheapest option
-- **Why:** 5.5*2-0.125=10.875 covers 9.5. 16 against 18.
+- **Why:** 5.5*2=11 covers 9.5. 16 against 18.
 - **At other cut margins:** 0 → $16; 0.25 → $16; 1 → $16.
 - **Status:** cost confirmed. Source: F-060, O-063, S-091, S-093, S-073, H-038.
 
@@ -2003,7 +2003,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8, 1 available; 1x12 8ft (dimensional) 96 × 11.25 × 0.75, $18
 - **Expected:** everything is made, $26, 2 boards. Checks: 2 tops solid from the 1x12, 1 top glued from the 1x6.
 - **Catches:** Forcing one method for all copies of a piece
-- **Why:** 1x12 holds 2 (91.125). The 1x6 gives 2 strips, one top (10.875 covers 10.5). 18+8=26 against 36.
+- **Why:** 1x12 holds 2 (91.125). The 1x6 gives 2 strips, one top (11 covers 10.5). 18+8=26 against 36.
 - **At other cut margins:** 0 → $26; 0.25 → $26; 1 → $26.
 - **Status:** cost confirmed. Source: F-064.
 
@@ -2241,7 +2241,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Settings:** minimum strip 1.5
 - **Expected:** everything is made, $11, 2 boards. Checks: strips 5.5 and 1.5.
 - **Catches:** Hard-coded 2 inch minimum
-- **Why:** 5.5+1.5-0.125=6.875 covers 6.5. 11 &lt; 15 (five 1x2, 7.0 wide) and &lt; 16.
+- **Why:** 5.5+1.5=7 covers 6.5. 11 &lt; 15 (five 1x2, 7.0 wide) and &lt; 16.
 - **At other cut margins:** 0 → $11; 0.25 → $11; 1 → $11.
 - **Status:** cost confirmed. Source: F-068, S-080, O-086, S-243.
 
@@ -2251,7 +2251,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** Strip 2in (dimensional) 96 × 2 × 0.75, $2
 - **Expected:** everything is made, $6, 3 boards. Checks: 3 strips of 2.0.
 - **Catches:** Strict comparison at the limit
-- **Why:** 3*2-0.25=5.75 covers 5.5; two give 4.
+- **Why:** 3*2=6 covers 5.5; two give 4.
 - **At other cut margins:** 0 → $6; 0.25 → $6; 1 → $6.
 - **Status:** cost confirmed. Source: F-069, O-087, H-074.
 
@@ -2273,7 +2273,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Settings:** maximum joints 1
 - **Expected:** everything is made, $28, 2 boards. Checks: exactly 1 joint; two 1x8.
 - **Catches:** Ignoring a lowered joint limit
-- **Why:** 2*7.25-0.125=14.375 covers 14. 7.25+5.5=12.75 does not. Three 1x6 would be 24 but need 2 joints.
+- **Why:** 2*7.25=14.5 covers 14. 7.25+5.5=12.75 does not. Three 1x6 would be 24 but need 2 joints.
 - **At other cut margins:** 0 → $28; 0.25 → $28; 1 → $28.
 - **Status:** cost confirmed. Source: F-071, S-099, O-212.
 
@@ -2294,7 +2294,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** Cheap 3.5 (dimensional) 96 × 3.5 × 0.75, $2; Board 5.5 (dimensional) 96 × 5.5 × 0.75, $20; Board 6 (dimensional) 96 × 6 × 0.75, $21; Board 6.5 (dimensional) 96 × 6.5 × 0.75, $22; Board 7.25 (dimensional) 96 × 7.25 × 0.75, $23; Board 7.5 (dimensional) 96 × 7.5 × 0.75, $24; Board 8 (dimensional) 96 × 8 × 0.75, $25; Board 8.5 (dimensional) 96 × 8.5 × 0.75, $26; Board 9 (dimensional) 96 × 9 × 0.75, $27; Board 9.25 (dimensional) 96 × 9.25 × 0.75, $28; Board 10 (dimensional) 96 × 10 × 0.75, $29; Board 11.25 (dimensional) 96 × 11.25 × 0.75, $30
 - **Expected:** everything is made, $8, 4 boards. Checks: 4 strips from four Cheap 3.5 boards.
 - **Catches:** A cap on the number of recipes drops the four-strip one that is far cheaper
-- **Why:** 4*3.5-0.375=13.625 covers 12; three give 10.25. 4*2=8. Any other board costs 20 or more.
+- **Why:** 4*3.5=14 covers 12; three give 10.5. 4*2=8. Any other board costs 20 or more.
 - **At other cut margins:** 0 → $8; 0.25 → $8; 1 → $8.
 - **Status:** cost confirmed. Source: F-073.
 
@@ -2521,7 +2521,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** Walnut 5 (hardwood) 48 × 5 × 1, $10/bf, 1 available; Walnut 6 (hardwood) 48 × 6 × 1, $10/bf, 1 available; Walnut 7 (hardwood) 48 × 7 × 1, $10/bf, 1 available
 - **Expected:** everything is made, $60, 3 boards. Checks: all three boards used.
 - **Catches:** Needing equal widths; costing only part of a board
-- **Why:** 18-0.25=17.75 covers 16.5; any two reach 13. 48*18/144=6 bf*10.
+- **Why:** 5+6+7=18 covers 16.5; any two reach 13. 48*18/144=6 bf*10.
 - **At other cut margins:** 0 → $60; 0.25 → $60; 1 → $60.
 - **Status:** cost confirmed. Source: F-079.
 
@@ -2983,7 +2983,6 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Expected:** everything is made. Checks: 25 made, no overlaps, kerf respected, cost &lt;=50.
 - **Catches:** Overfills a sheet
 - **Why:** Grid holds 24; check mixed orientation: 25*15.5*11.5=4456 &lt;4608, but mixed guillotine layouts must be checked.
-- **Question:** Can a mixed-orientation guillotine layout fit 25? Verify by hand before trusting boards=2.
 - **Status:** outcome matches. Source: S-143.
 
 ### SC-246: Narrow ripped sheet stock from shop
@@ -3201,7 +3200,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8, 2 available
 - **Expected:** only part can be made, $16, 2 boards. Checks: Panel is made; Solid is unassigned.
 - **Catches:** Partial result picks the impossible piece and drops the possible one
-- **Why:** Panel: 5.5*2-0.125=10.875 covers 10.5. Solid 9.5 does not fit 5.5.
+- **Why:** Panel: 5.5*2=11 covers 10.5. Solid 9.5 does not fit 5.5.
 - **At other cut margins:** 0 → 1 of 2 not made, $16; 0.25 → 1 of 2 not made, $16; 1 → 1 of 2 not made, $16.
 - **Status:** cost confirmed. Source: F-098.
 
@@ -3395,7 +3394,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** 1x6 8ft (dimensional) 96 × 5.5 × 0.75, $8, 1 owned; 1x12 8ft (dimensional) 96 × 11.25 × 0.75, $18
 - **Expected:** everything is made, $8, 2 boards. Checks: one owned 1x6 and one bought 1x6.
 - **Catches:** Requiring a panel to be all owned or all bought
-- **Why:** 5.5*2-0.125=10.875 covers 9.5. 8 &lt; 18.
+- **Why:** 5.5*2=11 covers 9.5. 8 &lt; 18.
 - **At other cut margins:** 0 → $8; 0.25 → $8; 1 → $8.
 - **Status:** cost confirmed. Source: F-107, O-144, S-171, S-307.
 
@@ -4014,7 +4013,6 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Catches:** With kerf 0 ten 9.6-inch cuts fill a 96-inch board exactly; a float sum may reject the tenth piece, so the boundary case tests that it is accepted
 - **Why:** Cut length 9.1 + 0.5 = 9.6. Ten cuts: 10 * 9.6 = 96.0 with no kerf. 20 pieces need 2 boards at 10 each. Cost 2 * 8 = 16.
 - **At other cut margins:** 0 → $16; 0.25 → $16; 1 → $24.
-- **Question:** Is a cut that ends exactly at the board end allowed? Under the rule it should be, but the result depends on float comparison.
 - **Status:** cost confirmed. Source: H-028.
 
 ### SC-345: Blank kerf field falls back to default
@@ -4760,7 +4758,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Catches:** Heuristic fallback losing boards on large glue jobs
 - **Why:** 50x11=550 of width / 16.5 per board = 33.33, so 34.
 - **If joints use up wood:** $296.00 instead.
-- **At other cut margins:** 0 → $272; 0.25 → $272; 1 → $304.
+- **At other cut margins:** 0 → $272; 0.25 → $272; 1 → $288.
 - **Status:** cost confirmed. Source: O-177, O-054.
 
 ### SC-420: Forty lines that are all the same size
@@ -4937,7 +4935,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Stock:** Walnut (hardwood) 40 × 4 × 1, $12/bf
 - **Expected:** everything is made, $26.67, 2 boards. Checks: 4 strips of 18.5, two per board.
 - **Catches:** Board-foot cost with a multi-strip glue-up
-- **Why:** 4*4-0.375=15.625 covers 12.5; three reach 11.75. 2 strips per board (37.125). 40*4/144=1.1111 bf*12=13.3333, twice = 26.67.
+- **Why:** 4*4=16 covers 12.5; three reach 12. 2 strips per board (37.125). 40*4/144=1.1111 bf*12=13.3333, twice = 26.67.
 - **At other cut margins:** 0 → $26.67; 0.25 → $26.67; 1 → $26.67.
 - **Status:** cost confirmed. Source: F-129.
 
@@ -5232,7 +5230,7 @@ The rules do not settle these. Each has an assumed answer, used in the expected 
 - **Expected:** everything is made, $16, 2 boards. Checks: same cost when pieces or stock are listed in the other order.
 - **Catches:** Result depending on input order
 - **Why:** Two 8ft as 40+27.75+27.75. 191 total needs 2 boards, and 8+8 is the cheapest pair.
-- **At other cut margins:** 0 → $16; 0.25 → $16; 1 → $24.
+- **At other cut margins:** 0 → $16; 0.25 → $16; 1 → $22.
 - **Status:** cost confirmed. Source: F-175, O-220.
 
 ### SC-467: Useless expensive stock changes nothing

@@ -40,7 +40,7 @@ if (!isMainThread) {
     if (only.length && !only.includes(s.id)) continue;
     // Some scenarios state no cost; the best cost known from the independent search is then in results.jsonl ("$44 or less").
     const best = s.expected.cost ?? (/^\$([\d.]+) or less/.exec(before.get(s.id).expected)?.[1]);
-    jobs.push({ key: s.id, s, exp: { ...s.expected, cost: best == null ? null : +best } });
+    jobs.push({ key: s.id, s, exp: { ...s.expected, cost: best == null ? null : +best, atMost: s.expected.cost == null } });
     if (args.includes('--margins') && s.atOtherMargins) for (const [m, a] of Object.entries(s.atOtherMargins)) {
       jobs.push({ key: `${s.id}@${m}`, s: { ...s, constraints: { ...s.constraints, cutMargin: +m } },
         exp: { outcome: a.unmade === 0 ? 'all_made' : a.unmade >= a.total ? 'none' : 'partial', cost: a.cost, unmade: a.unmade } });
@@ -60,7 +60,7 @@ if (!isMainThread) {
     await w.terminate();
   }));
   results.sort((a, b) => (a.key < b.key ? -1 : 1));
-  const isPlan = p => !['plan:extra-drawn', 'plan:count', 'fewer-more', 'dup-option', 'noglue-glued'].includes(p[0]);
+  const isPlan = p => !['plan:extra-drawn', 'plan:count', 'plan:row-extra', 'plan:row-label', 'fewer-more', 'dup-option', 'noglue-glued'].includes(p[0]);
   const wrong = results.filter(r => r.problems.some(isPlan)), display = results.filter(r => r.problems.length && !r.problems.some(isPlan));
   for (const r of wrong) console.log(`WRONG    ${r.key}  ${r.problems.filter(isPlan).map(p => p.join(': ')).join('; ')}`);
   for (const r of display) console.log(`DISPLAY  ${r.key}  ${r.problems.map(p => p.join(': ')).join('; ')}`);

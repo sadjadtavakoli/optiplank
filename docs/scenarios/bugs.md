@@ -86,7 +86,7 @@ Skip the margin in a dimension that equals the board's own size. Judge length an
 | SC-078 A full sheet as a part uses the sheet as it is | $45, 1 board | $0, 0 boards, 1 not made |
 | SC-480 A turned part as long as the board is wide | $5.5, 1 board | $0, 0 boards, 1 not made |
 | SC-457 Fence pickets and rails at full board size | $344, 46 boards | $0, 0 boards, 46 not made |
-| SC-477 A full-width part still needs length cut margin | $11, 2 boards | $0, 0 boards, 2 not made |
+| SC-477 A full-width part still needs the margin in length | $11, 2 boards | $0, 0 boards, 2 not made |
 
 All scenarios: SC-014, SC-015, SC-078, SC-436, SC-449, SC-450, SC-454, SC-457, SC-459, SC-477, SC-480, SC-493
 

@@ -96,7 +96,7 @@ How it was run: pieces and settings went through the page. Stock was loaded into
 | SC-082 Same pegs, one too many | $2, 2 boards | $2, 2 boards | plan correct, display or options wrong | extra-pieces |
 | SC-083 Table saw thin kerf preset 3/32 | $5.5, 1 board | $11, 2 boards | incorrect | kerf-at-end, extra-pieces |
 | SC-476 Full-width rule does not apply to parts ripped from a wider board | $22, 2 boards | $22, 2 boards | correct |  |
-| SC-477 A full-width part still needs length cut margin | $11, 2 boards | $0, 0 boards, 2 not made | incorrect | board-size |
+| SC-477 A full-width part still needs the margin in length | $11, 2 boards | $0, 0 boards, 2 not made | incorrect | board-size |
 | SC-478 A part slightly narrower than the board | $8, 1 board | $8, 1 board | correct |  |
 | SC-481 Four parts with no cut margin share one board | $5.5, 1 board | $5.5, 1 board | correct |  |
 | SC-482 Largest cut margin that still fits four parts | $5.5, 1 board | $11, 2 boards | incorrect | kerf-at-end, extra-pieces |
@@ -524,6 +524,8 @@ How it was run: pieces and settings went through the page. Stock was loaded into
 | SC-473 Mixed job: glue, sheet, hardwood and owned at once | $39, 4 boards | $43, 5 boards | incorrect | glue-joint-kerf, hardwood-price |
 | SC-474 Layout stays in bounds when small parts overflow onto a fourth board | $32, 4 boards | $32, 4 boards | plan correct, display or options wrong | extra-pieces |
 | SC-475 Offcut from glue strips reused for small parts | $16, 2 boards | $16, 2 boards | plan correct, display or options wrong | extra-pieces |
+
+A stricter checker, added after this run, finds one more display fault in ten scenarios listed as correct here (SC-027, 051, 055, 089, 190, 265, 289, 375, 376) or as incorrect (SC-377): when two parts have the same cut size, all their cuts carry the first part's name. CW26 fixes it.
 
 ## The same scenarios at other cut margins
 
@@ -1601,7 +1603,7 @@ How it was run: pieces and settings went through the page. Stock was loaded into
 | SC-418 | 1 | $900 | $900, 20 boards | correct |  |
 | SC-419 | 0 | $272 | $272, 34 boards | correct |  |
 | SC-419 | 0.25 | $272 | $272, 34 boards | correct |  |
-| SC-419 | 1 | $304 | $400, 50 boards | incorrect | glue-offcuts |
+| SC-419 | 1 | $288 | $400, 50 boards | incorrect | glue-offcuts |
 | SC-420 | 0 | $70 | $70, 14 boards | correct |  |
 | SC-420 | 0.25 | $70 | $70, 14 boards | correct |  |
 | SC-420 | 1 | $0, 40 not made | $0, 0 boards, 40 not made | correct |  |
@@ -1700,7 +1702,7 @@ How it was run: pieces and settings went through the page. Stock was loaded into
 | SC-464 | 1 | $0, 24 not made | $0, 0 boards, 24 not made | correct |  |
 | SC-466 | 0 | $16 | $16, 2 boards | correct |  |
 | SC-466 | 0.25 | $16 | $16, 2 boards | correct |  |
-| SC-466 | 1 | $24 | $38, 4 boards | incorrect | glue-offcuts |
+| SC-466 | 1 | $22 | $38, 4 boards | incorrect | glue-offcuts |
 | SC-467 | 0 | $16 | $500, 1 board · $500, 1 board | incorrect | missed-layouts |
 | SC-467 | 0.25 | $16 | $500, 1 board · $500, 1 board | incorrect | missed-layouts |
 | SC-467 | 1 | $16 | $500, 1 board · $500, 1 board | incorrect | missed-layouts |
