@@ -17,10 +17,11 @@ import { EPS, sameThickness, sameDim, fits, countFit } from './geometry.js';
  *    plan reaches the lower limit from step 2 or the tries run out.
  */
 
-// Time for the cheapest plan, and for each of the other two options (see effort.js).
+// For each option, in milliseconds (see effort.js) and in plans tried. The fewest
+// boards take more tries to find.
 const TIME_LIMIT = 4000;
-const OPTION_TIME_LIMIT = 2000;
 const TRIES = 100;
+const TRIES_FOR_FEWEST = 300;
 const NEARLY_BEST = 30;
 const BRANCH_EVERY = 30;
 const BRANCHES = 1500;
@@ -29,7 +30,7 @@ const TIE_TRIES = 4;
 const ROUNDS_WHEN_INCOMPLETE = 30;
 // How hard to look for new layouts while completing a plan.
 const KNOWN_ONLY = { rounds: 0 };
-const IN_A_TRY = { rounds: 3, blurredTries: 0 };
+const IN_A_TRY = { rounds: 10, blurredTries: 0 };
 // Most strip widths to try, for one panel length and for the whole job.
 const MAX_STRIP_WIDTHS = 20;
 const MAX_STRIPS = 100;
@@ -301,7 +302,8 @@ export class Search {
       lp.solve();
       // A piece that looks impossible may only need a layout not seen yet, so
       // give those a few more rounds.
-      const incomplete = rounds > 0 && lp.cost >= goal.missingCost * 0.01 && round < ROUNDS_WHEN_INCOMPLETE;
+      const incomplete = rounds > 0 && round < ROUNDS_WHEN_INCOMPLETE
+        && lp.amounts().some((amount, row) => needed[row] > 0 && amount > TINY);
       if ((round >= rounds || timer() > Math.min(until, this.until)) && !incomplete) break;
       let found = false;
       const add = column => {
@@ -584,7 +586,7 @@ export class Search {
     const root = this.relax(this.start(), goal, { until: start + timeLimit / 4, blurredTries: 12 });
     const limit = this.lowerLimit(root, goal);
     const solid = root.used.every(u => u.column.board);
-    for (let i = 0; i < TRIES && (i === 0 || timer() < this.until); i++) {
+    for (let i = 0; i < goal.tries && (i === 0 || timer() < this.until); i++) {
       const state = i === 0 ? this.complete(root, goal, this.start(), false)
         : i % 4 === 0 || (solid && i % 4 === 2) ? this.completeAgain(best, goal)
           : i % 4 === 3 ? this.completeWithout(root, goal)
@@ -735,7 +737,7 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
   const glueCost = boardTie / (search.pieceCount + 1);
   // Leaving a piece out is worse than any price, so most pieces come first.
   const goalFor = (boardCost, better, proves) => ({
-    boardCost, glueCost, glue: true, better, proves,
+    boardCost, glueCost, glue: true, better, proves, tries: TRIES,
     missingCost: Math.max(0, ...stocks.map(boardCost)) * Math.min(search.maxBoards, search.start().left.reduce((a, b) => a + b, 0)) + 1,
   });
 
@@ -759,7 +761,7 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
   // The cheapest plan without glue-ups.
   let noGlue = null;
   if (optimal.glueUps.length > 0) {
-    noGlue = search.cheapest({ ...cheapest, glue: false }, OPTION_TIME_LIMIT);
+    noGlue = search.cheapest({ ...cheapest, glue: false }, TIME_LIMIT);
     if (!makesAsMany(noGlue)) noGlue = null;
   }
 
@@ -775,7 +777,7 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
       return plan.boards.length <= Math.ceil(least / (boardWeight + highest + ties) - TINY)
         && cannotCostLess(plan, least - plan.boards.length * boardWeight);
     });
-    fewer = search.cheapest({ ...fewest }, OPTION_TIME_LIMIT);
+    fewer = search.cheapest({ ...fewest, tries: TRIES_FOR_FEWEST }, TIME_LIMIT);
     if (!makesAsMany(fewer)) fewer = null;
   }
 

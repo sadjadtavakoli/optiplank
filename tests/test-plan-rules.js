@@ -288,7 +288,10 @@ function expectPlan(r, cost, boards, unmade = 0) {
 {
   const stock = [[1.5, 3], [2.5, 4.5], [3.5, 5.5], [5.5, 8], [7.25, 11], [9.25, 14], [11.25, 18]].map(([w, price]) => board(`w${w}`, 96, w, price));
   const fewer = pieces => ilpOptimize(pieces, stock, createConstraints({})).find(o => o.strategyName === 'Fewer boards');
-  expectPlan(fewer([piece('a', 28, 5.5, { quantity: 2 }), piece('b', 75, 5, { quantity: 4 })]), 44, 3);
+  const grain = { grainSensitive: true };
+  expectPlan(fewer([
+    piece('a', 76.5, 5, { quantity: 4 }), piece('b', 32.5, 3.5, { ...grain, quantity: 3 }), piece('c', 69.5, 2.5), piece('d', 48.5, 9.25, { ...grain, quantity: 2 }),
+  ]), 67, 5);
   expectPlan(fewer([piece('a', 55, 2.5, { quantity: 2 }), piece('b', 56, 5, { grainSensitive: true }), piece('c', 26, 2.5, { quantity: 3 })]), 18.5, 2);
 }
 
@@ -354,6 +357,7 @@ function expectPlan(r, cost, boards, unmade = 0) {
     const stock = [[96, 48, 0, 1], [96, 12, 1, 2]].map(([l, w, paid, quantity], i) => board(`s${i}`, l, w, paid * random(5, 40), { quantity }));
     const constraints = createConstraints({ kerfWidth: 0.25 });
     const goal = {
+      tries: 100,
       boardCost: s => s.price, glueCost: 0, glue: true, missingCost: 1000,
       better: (a, b) => a.score < b.score, proves: () => false,
     };
