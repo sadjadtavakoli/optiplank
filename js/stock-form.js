@@ -50,11 +50,11 @@ export function renderStockForm(mount, {
     typeSel.appendChild(el('option', { value: v, text: l }));
   }
   typeSel.value = initial.type || 'dimensional';
-  const lengthIn = el('input', { type: 'text', inputmode: 'decimal', className: 'form-input', value: String(initial.length ?? 96) });
-  const widthIn  = el('input', { type: 'text', inputmode: 'decimal', className: 'form-input', value: String(initial.width ?? 3.5) });
-  const thickIn  = el('input', { type: 'text', inputmode: 'decimal', className: 'form-input', value: String(initial.thickness ?? 0.75) });
-  const priceIn  = el('input', { type: 'text', inputmode: 'decimal', className: 'form-input', value: String(initial.price ?? 0) });
-  const onHandIn = el('input', { type: 'text', inputmode: 'decimal', className: 'form-input', value: String(initial.onHand ?? 0) });
+  const lengthIn = el('input', { type: 'text', className: 'form-input', value: String(initial.length ?? 96) });
+  const widthIn  = el('input', { type: 'text', className: 'form-input', value: String(initial.width ?? 3.5) });
+  const thickIn  = el('input', { type: 'text', className: 'form-input', value: String(initial.thickness ?? 0.75) });
+  const priceIn  = el('input', { type: 'text', className: 'form-input', value: String(initial.price ?? 0) });
+  const onHandIn = el('input', { type: 'text', inputmode: 'numeric', className: 'form-input', value: String(initial.onHand ?? 0) });
 
   const numberInputs = { length: lengthIn, width: widthIn, thickness: thickIn, price: priceIn, onHand: onHandIn };
 

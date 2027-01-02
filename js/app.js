@@ -5,12 +5,13 @@
 
 import { createNeededPiece, createStockItem, createStock, createConstraints, createLibrary, defaultLibraryColor, DEFAULT_CONSTRAINTS } from './models.js';
 import { optimize } from './optimizer.js';
+import { planCost } from './cost.js';
 import { DIMENSIONAL_PRESETS, SHEET_PRESETS } from './presets.js';
 import {
   addPieceRow,
   readPiecesFromTable, checkPiecesTable,
   readConstraints, setConstraints, checkSettings,
-  renderResults, parsePastedPieces,
+  renderResults, parsePastedPieces, checkPastedYesNo,
 } from './ui.js';
 import { signInWithGoogle, signOut, initAuth, onAuthStateChanged } from './auth.js';
 import { createStorage } from './storage.js';
@@ -262,8 +263,7 @@ async function handleAuthStateChanged(user) {
     historyState.activeIndex = 0;
     mystockState.selected = [];
     mystockState.search = '';
-    resultsSection.hidden = true;
-    emptyResults.hidden = false;
+    hidePlan();
     if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
     clearAutosaveStamp();
     if (autosaveNote) autosaveNote.textContent = '';
@@ -315,6 +315,11 @@ async function handleAuthStateChanged(user) {
   if (savedConstraints) setConstraints(savedConstraints);
 }
 
+function hidePlan() {
+  resultsSection.hidden = true;
+  emptyResults.hidden = false;
+}
+
 // ---- Pieces UI --------------------------------------------------------
 
 function updatePiecesEmptyState() {
@@ -345,14 +350,33 @@ function addPieceAndFocus(ev) {
 $('btn-add-piece').addEventListener('click', addPieceAndFocus);
 $('btn-add-piece-empty').addEventListener('click', addPieceAndFocus);
 $('btn-add-piece-bottom').addEventListener('click', addPieceAndFocus);
+// An in-page box, because prompt() has one line and can lose line breaks and
+// a blank first column.
+const pasteDialog = $('paste-dialog');
+const pasteText = $('paste-text');
+const pasteError = $('paste-error');
 function openPasteDialog() {
-  const text = prompt('Paste tab-separated data:\nName\\tLength\\tWidth\\tThickness\\tQty\\tCanGlue\\tGrain');
-  if (!text) return;
-  const pieces = parsePastedPieces(text);
+  pasteText.value = '';
+  pasteError.hidden = true;
+  pasteDialog.showModal();
+  pasteText.focus();
+}
+function addPastedPieces() {
+  const pieces = parsePastedPieces(pasteText.value);
+  const unclear = checkPastedYesNo(pieces);
+  if (unclear.length > 0) {
+    pasteError.textContent = `Nothing was added. Please fix:\n${unclear.join('\n')}`;
+    pasteError.hidden = false;
+    return;
+  }
+  pasteDialog.close();
+  if (pieces.length === 0) return;
   for (const p of pieces) addPieceRow(piecesBody, p);
   const problems = checkPiecesTable(piecesBody);
   if (problems.length > 0) alert(`Some values need fixing:\n${problems.join('\n')}`);
 }
+$('btn-paste-add').addEventListener('click', addPastedPieces);
+$('btn-paste-cancel').addEventListener('click', () => pasteDialog.close());
 $('btn-paste-pieces').addEventListener('click', (ev) => { ev.preventDefault(); openPasteDialog(); });
 $('btn-paste-pieces-empty').addEventListener('click', (ev) => { ev.preventDefault(); openPasteDialog(); });
 
@@ -643,8 +667,7 @@ async function openProject(name) {
   // can't fire later and paint 'auto-saved' here by accident.
   clearAutosaveStamp();
   if (autosaveNote) autosaveNote.textContent = '';
-  resultsSection.hidden = true;
-  emptyResults.hidden = false;
+  hidePlan();
   // Re-render whatever view is currently showing so its per-project
   // panel (history timeline, My Stock crumbs) reflects the new project
   // instead of continuing to show the old one under a new breadcrumb.
@@ -685,8 +708,7 @@ function renderSwitcher() {
       // Reset the results pane the same way openProject does — without
       // this, the previous project's hero cost, strips and shopping
       // list stay visible under the new project's empty pieces table.
-      resultsSection.hidden = true;
-      emptyResults.hidden = false;
+      hidePlan();
       clearAutosaveStamp();
       if (autosaveNote) autosaveNote.textContent = '';
       renderSwitcher();
@@ -722,8 +744,7 @@ function renderSwitcher() {
         piecesBody.innerHTML = '';
         activeLibraries = [];
         historyState.activeIndex = 0;
-        resultsSection.hidden = true;
-        emptyResults.hidden = false;
+        hidePlan();
         updatePiecesEmptyState();
         if (topBreadcrumbProject) topBreadcrumbProject.textContent = 'Project';
         clearAutosaveStamp();
@@ -1253,6 +1274,7 @@ async function renderHistoryView() {
             isLoadingProject = false;
           }
           activeLibraries = [...(restored.activeLibraries || [])];
+          hidePlan();
         });
         showView('workbench');
         updatePiecesEmptyState();
@@ -1281,10 +1303,11 @@ migrateToGlobalStock(storage).catch(err => console.warn('stock migration:', err)
 
 btnOptimize.addEventListener('click', async () => {
   const rawPieces = readPiecesFromTable(piecesBody);
-  if (rawPieces.length === 0) { alert('Add at least one needed piece'); return; }
+  if (rawPieces.length === 0) { hidePlan(); alert('Add at least one needed piece'); return; }
 
   const filtered = filterStocksByLibraries(stockPool.stocks, activeLibraries);
   if (filtered.length === 0) {
+    hidePlan();
     alert(activeLibraries.length > 0
       ? 'No stock in the selected libraries. Pick a different library chip or add stock in My Stock.'
       : 'Your stock list is empty. Open My Stock to add some.');
@@ -1301,8 +1324,7 @@ btnOptimize.addEventListener('click', async () => {
   }
   if (problems.length > 0) {
     // Don't leave an older plan on screen next to input it was not made from.
-    resultsSection.hidden = true;
-    emptyResults.hidden = false;
+    hidePlan();
     alert(`Nothing was calculated. Please fix:\n${problems.join('\n')}`);
     return;
   }
@@ -1327,6 +1349,7 @@ btnOptimize.addEventListener('click', async () => {
     // error, the handler would silently reject with no plan and no
     // explanation.
     console.error('Calculate error:', err);
+    hidePlan();
     alert(`Couldn't compute a plan: ${err && err.message ? err.message : err}`);
     return;
   }
@@ -1386,7 +1409,7 @@ btnOptimize.addEventListener('click', async () => {
         if (!existing) return;
         const best = results.reduce((a, b) => (a.totalCost <= b.totalCost ? a : b));
         const entry = createCalcEntry({
-          cost: best.totalCost,
+          cost: planCost(best),
           strategyName: best.strategyName || best.name || 'Optimal',
           pieces,
           activeLibraries: activeLibrariesSnapshot,
@@ -1402,7 +1425,7 @@ btnOptimize.addEventListener('click', async () => {
           })(),
         });
         const withHistory = pushCalcEntry(existing, entry);
-        withHistory.lastCost = best.totalCost;
+        withHistory.lastCost = entry.cost;
         withHistory.lastAt = entry.ts;
         // Do NOT overwrite withHistory.pieces / .activeLibraries with the
         // pre-optimize snapshot. withProjectLock queues this write *after*

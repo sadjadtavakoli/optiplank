@@ -614,7 +614,8 @@ main.app-body {
   width: 100%;
   font-size: 12.5px;
 }
-.inline-table input[inputmode="decimal"] { font-variant-numeric: tabular-nums; }
+.inline-table .col-num input,
+.inline-table .col-qty input { font-variant-numeric: tabular-nums; }
 .inline-table input:hover,
 .inline-table select:hover { border-color: var(--border); }
 .inline-table input:focus,
@@ -1366,6 +1367,22 @@ main.app-body {
   color: var(--muted);
   font-size: 13px;
 }
+
+.paste-dialog {
+  background: var(--card);
+  color: var(--ink);
+  border: none;
+  border-radius: 12px;
+  padding: 24px;
+  width: min(560px, 92vw);
+  box-shadow: 0 16px 36px rgba(26, 21, 16, 0.3);
+}
+.paste-dialog::backdrop { background: rgba(26, 21, 16, 0.4); }
+.paste-dialog h3 { font-family: var(--font-serif); margin: 0 0 8px; font-size: 20px; }
+.paste-dialog label { color: var(--muted); font-size: 13px; }
+.paste-dialog textarea { display: block; width: 100%; box-sizing: border-box; margin: 12px 0; font-size: 13px; tab-size: 12; }
+.paste-dialog .form-error { white-space: pre-line; }
+.paste-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 
 /* ---------- scan preview ---------- */
 

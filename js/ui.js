@@ -13,7 +13,7 @@
 
 import { renderBoardStrips } from './diagram.js';
 import { isFreeStock, findNumberProblems, PIECE_NUMBERS, CONSTRAINT_NUMBERS, DEFAULT_CONSTRAINTS } from './models.js';
-import { stockCost, fmtMoney } from './cost.js';
+import { fmtMoney, planCost, shoppingLines } from './cost.js';
 
 function td(doc, child, className) {
   const el = doc.createElement('td');
@@ -35,10 +35,9 @@ function input(doc, { type, className, value, placeholder, checked, title }) {
 
 // A text input, because type="number" silently drops what it cannot read:
 // "3 1/2" would arrive here as 312.
+// No inputmode="decimal": in some regions that keypad has no period.
 function numberInput(doc, className, value) {
-  const el = input(doc, { type: 'text', className, value });
-  el.setAttribute('inputmode', 'decimal');
-  return el;
+  return input(doc, { type: 'text', className, value });
 }
 
 function removeButton(doc) {
@@ -57,7 +56,9 @@ export function buildPieceRow(doc, piece = {}) {
   tr.appendChild(td(doc, numberInput(doc, 'piece-length', piece.length), 'col-num'));
   tr.appendChild(td(doc, numberInput(doc, 'piece-width', piece.width), 'col-num'));
   tr.appendChild(td(doc, numberInput(doc, 'piece-thickness', piece.thickness), 'col-num'));
-  tr.appendChild(td(doc, numberInput(doc, 'piece-qty', piece.quantity ?? 1),  'col-qty'));
+  const qty = numberInput(doc, 'piece-qty', piece.quantity ?? 1);
+  qty.setAttribute('inputmode', 'numeric');
+  tr.appendChild(td(doc, qty,  'col-qty'));
   // Grain cell: a single checkbox. The GRAIN column header already
   // names it; an extra inline 'long' label sat next to the red × from
   // the remove column and read as "loXg" when the two cells butted up.
@@ -196,7 +197,7 @@ export function renderResultCard(doc, result, index) {
   const left = doc.createElement('div');
   const cost = doc.createElement('span');
   cost.setAttribute('class', 'result-cost');
-  cost.textContent = fmtMoney(result.totalCost);
+  cost.textContent = fmtMoney(planCost(result));
   const meta = doc.createElement('span');
   meta.setAttribute('class', 'result-meta');
   meta.textContent = `${result.totalCuts} cut${result.totalCuts !== 1 ? 's' : ''}`;
@@ -324,7 +325,7 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   costRow.className = 'cost-hero-cost';
   const amount = document.createElement('div');
   amount.className = 'cost-hero-amount num';
-  amount.textContent = fmtMoney(current.totalCost);
+  amount.textContent = fmtMoney(planCost(current));
   const meta = document.createElement('div');
   meta.className = 'cost-hero-meta';
   const bits = [`${totalBoards} board${totalBoards !== 1 ? 's' : ''}`, `${totalCuts} cut${totalCuts !== 1 ? 's' : ''}`];
@@ -345,7 +346,7 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
     btn.className = 'solution-tab num';
     btn.setAttribute('data-solution-index', String(i));
     if (i === idx) btn.setAttribute('data-active', 'true');
-    btn.textContent = `${letters[i] || `#${i + 1}`} · ${fmtMoney(r.totalCost)}`;
+    btn.textContent = `${letters[i] || `#${i + 1}`} · ${fmtMoney(planCost(r))}`;
     btn.addEventListener('click', () => onPickSolution && onPickSolution(i));
     tabs.appendChild(btn);
   });
@@ -361,33 +362,7 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   title.className = 'shopping-list-title';
   title.textContent = 'Shopping list';
   shop.appendChild(title);
-  // Build the itemized rows. Prefer the optimizer's `purchases`
-  // aggregate; fall back to tallying `boards` per unique stock when
-  // an older strategy returns only boards, so the pane always has an
-  // itemization.
-  let purchases = Array.isArray(current.purchases) ? current.purchases : null;
-  if ((!purchases || purchases.length === 0) && Array.isArray(current.boards) && current.boards.length > 0) {
-    const bucket = new Map();
-    for (const b of current.boards) {
-      const stock = b && b.stock;
-      if (!stock) continue;
-      // Include own/bought in the dedupe key: expandStocksWithOnHand
-      // mints owned variants that share stock.id with the bought
-      // variant, so a key based on id alone would collapse 1 free
-      // board + 2 bought boards into a single bucket; the first-seen
-      // isOwned flag then paints every line as free or every line as
-      // paid. Keep them in separate rows so the itemization matches
-      // the hero cost.
-      const ownFlag = isFreeStock(stock) ? 'own' : 'buy';
-      const idPart = stock.id || stock.name || JSON.stringify([stock.name, stock.length, stock.width, stock.thickness, stock.price]);
-      const key = `${idPart}::${ownFlag}`;
-      const prev = bucket.get(key);
-      if (prev) prev.quantity += 1;
-      else bucket.set(key, { stock, quantity: 1 });
-    }
-    purchases = [...bucket.values()];
-  }
-  for (const p of (purchases || [])) {
+  for (const p of shoppingLines(current)) {
     const row = document.createElement('div');
     const isFree = isFreeStock(p.stock);
     row.className = 'shopping-list-row' + (isFree ? ' own' : '');
@@ -397,7 +372,7 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
     row.appendChild(name);
     const price = document.createElement('span');
     price.className = 'amount num';
-    price.textContent = fmtMoney(isFree ? 0 : stockCost(p.stock) * p.quantity);
+    price.textContent = fmtMoney(p.cost);
     row.appendChild(price);
     shop.appendChild(row);
   }
@@ -407,7 +382,7 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   totLabel.textContent = 'Total';
   const totAmt = document.createElement('span');
   totAmt.className = 'amount';
-  totAmt.textContent = fmtMoney(current.totalCost);
+  totAmt.textContent = fmtMoney(planCost(current));
   total.appendChild(totLabel);
   total.appendChild(totAmt);
   shop.appendChild(total);
@@ -428,8 +403,18 @@ export function renderResults(container, results, { activeIndex = 0, onPickSolut
   shop.appendChild(printBtn);
 }
 
-// Values stay as pasted: they go into the table, where they are checked like
-// typed ones. Only the empty lines are left out.
+// true/false, or the cell itself when it is neither.
+function parseYesNo(cell, whenBlank) {
+  const t = (cell ?? '').trim().toLowerCase();
+  if (t === '') return whenBlank;
+  if (['true', 'yes', '1'].includes(t)) return true;
+  if (['false', 'no', '0'].includes(t)) return false;
+  return cell;
+}
+
+// Values stay as pasted: numbers go into the table, where they are checked
+// like typed ones, and checkPastedYesNo refuses unclear yes/no cells. Only
+// the empty lines are left out.
 export function parsePastedPieces(text) {
   return text.split(/\r?\n/).filter(row => row.trim() !== '').map(row => {
     const cols = row.split('\t');
@@ -439,8 +424,16 @@ export function parsePastedPieces(text) {
       width: cols[2],
       thickness: cols[3],
       quantity: cols[4] ?? 1,
-      canGlueWidth: cols[5] !== 'false' && cols[5] !== 'no' && cols[5] !== '0',
-      grainSensitive: cols[6] === 'true' || cols[6] === 'yes' || cols[6] === '1',
+      canGlueWidth: parseYesNo(cols[5], true),
+      grainSensitive: parseYesNo(cols[6], false),
     };
   });
+}
+
+// A checkbox cannot hold an unclear value, so these must be fixed before the
+// rows are added.
+export function checkPastedYesNo(pieces) {
+  return pieces.flatMap((p, i) => [['can glue', p.canGlueWidth], ['grain', p.grainSensitive]]
+    .filter(([, value]) => typeof value !== 'boolean')
+    .map(([label, value]) => `Row ${i + 1}${p.name ? ` (${p.name})` : ''}: ${label} "${value}" is not yes or no`));
 }

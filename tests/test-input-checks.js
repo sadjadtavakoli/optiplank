@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { makeDoc } from './_mockdom.js';
 import { createNeededPiece, createStockItem, createConstraints, MAX_QUANTITY } from '../js/models.js';
-import { buildPieceRow, readPiecesFromTable, checkPiecesTable, readConstraints, setConstraints, checkSettings, parsePastedPieces } from '../js/ui.js';
+import { buildPieceRow, readPiecesFromTable, checkPiecesTable, readConstraints, setConstraints, checkSettings, parsePastedPieces, checkPastedYesNo } from '../js/ui.js';
 
 const PIECE = { name: 'Shelf', length: 30, width: 5, thickness: 0.75, quantity: 1 };
 const BOARD = { name: '1x6', type: 'dimensional', length: 96, width: 5.5, thickness: 0.75, price: 8 };
@@ -108,6 +108,20 @@ assert.equal(checkPiecesTable(table({ name: 'Top' })).length, 3);
 {
   const [piece] = parsePastedPieces('Shelf\t24\t5\t0.75\t\tno');
   assert.match(checkPiecesTable(table(piece))[0], /quantity is required/, 'an empty quantity cell is refused, as when typed');
+}
+
+// Yes/no cells in any case, as spreadsheets copy them; an unknown one is reported.
+{
+  const read = (glue, grain) => parsePastedPieces(`a\t24\t5\t0.75\t1\t${glue}\t${grain}`)[0];
+  for (const [glue, grain, want] of [['TRUE', 'FALSE', [true, false]], ['FALSE', 'TRUE', [false, true]], [' No ', ' Yes ', [false, true]], ['0', '1', [false, true]], ['', '', [true, false]]]) {
+    const p = read(glue, grain);
+    assert.deepEqual([p.canGlueWidth, p.grainSensitive], want, `${glue}/${grain}`);
+    assert.deepEqual(checkPastedYesNo([p]), []);
+  }
+  const messages = checkPastedYesNo([read('yes', 'no'), read('maybe', 'x')]);
+  assert.equal(messages.length, 2);
+  assert.match(messages[0], /^Row 2 \(a\): can glue "maybe"/);
+  assert.match(messages[1], /^Row 2 \(a\): grain "x"/);
 }
 
 // --- Shop settings
