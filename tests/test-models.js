@@ -67,7 +67,7 @@ const c = createConstraints();
 assert.equal(c.kerfWidth, DEFAULT_CONSTRAINTS.kerfWidth);
 assert.equal(c.minGlueStripWidth, DEFAULT_CONSTRAINTS.minGlueStripWidth);
 assert.equal(c.maxGlueJoints, DEFAULT_CONSTRAINTS.maxGlueJoints);
-assert.equal(c.overageMargin, DEFAULT_CONSTRAINTS.overageMargin);
+assert.equal(c.cutMargin, DEFAULT_CONSTRAINTS.cutMargin);
 
 // Constraints overrides
 const c2 = createConstraints({ kerfWidth: 0.1, maxGlueJoints: 6 });

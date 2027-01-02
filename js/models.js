@@ -2,7 +2,7 @@ export const DEFAULT_CONSTRAINTS = Object.freeze({
   kerfWidth: 0.125,
   minGlueStripWidth: 2,
   maxGlueJoints: 4,
-  overageMargin: 0.5,
+  cutMargin: 0.5,
 });
 
 const VALID_STOCK_TYPES = ['dimensional', 'hardwood', 'sheet'];

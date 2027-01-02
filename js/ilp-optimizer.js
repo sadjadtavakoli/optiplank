@@ -75,7 +75,7 @@ function enumerateGlueRecipes(targetWidth, candidateWidths, maxStrips, kerf) {
 // produce. Multiple pieces can share a strip type when their dimensions
 // line up.
 function createItemTypes(pieces, availableStock, constraints) {
-  const { overageMargin, kerfWidth, minGlueStripWidth, maxGlueJoints } = constraints;
+  const { cutMargin, kerfWidth, minGlueStripWidth, maxGlueJoints } = constraints;
   const stripTypes = []; // packable items
   const stripKeyToIdx = new Map();
   const piecesMeta = [];
@@ -119,8 +119,8 @@ function createItemTypes(pieces, availableStock, constraints) {
   for (let pIdx = 0; pIdx < pieces.length; pIdx++) {
     const piece = pieces[pIdx];
     const pieceKey = `pc${pIdx}`;
-    const pw = piece.width + overageMargin;
-    const pl = piece.length + overageMargin + kerfWidth;
+    const pw = piece.width + cutMargin;
+    const pl = piece.length + cutMargin + kerfWidth;
     const maxW = maxStockWidthFor(piece.thickness);
     const plans = [];
 
@@ -137,8 +137,8 @@ function createItemTypes(pieces, availableStock, constraints) {
     }
 
     // Plan: direct-rotated (non-grain only, and only when rotated form differs)
-    const rw = piece.length + overageMargin;
-    const rl = piece.width + overageMargin + kerfWidth;
+    const rw = piece.length + cutMargin;
+    const rl = piece.width + cutMargin + kerfWidth;
     const rotatedDifferent = !sameDim(pw, rw) || !sameDim(pl, rl);
     if (!piece.grainSensitive && rotatedDifferent && fits(rw, maxW)) {
       const tIdx = findOrAddStripType(rw, rl, piece.thickness, piece.name, false, true);

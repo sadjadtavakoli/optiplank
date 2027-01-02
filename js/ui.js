@@ -166,12 +166,12 @@ export function readConstraints() {
   const kerf = parseFloat(document.getElementById('kerf-width').value);
   const minGlue = parseFloat(document.getElementById('min-glue-strip').value);
   const maxJoints = parseInt(document.getElementById('max-glue-joints').value);
-  const overage = parseFloat(document.getElementById('overage-margin').value);
+  const cutMargin = parseFloat(document.getElementById('cut-margin').value);
   return {
     kerfWidth: isNaN(kerf) ? 0.125 : kerf,
     minGlueStripWidth: isNaN(minGlue) ? 2 : minGlue,
     maxGlueJoints: isNaN(maxJoints) ? 4 : maxJoints,
-    overageMargin: isNaN(overage) ? 0.5 : overage,
+    cutMargin: isNaN(cutMargin) ? 0.5 : cutMargin,
   };
 }
 
@@ -179,7 +179,7 @@ export function setConstraints(c) {
   document.getElementById('kerf-width').value = c.kerfWidth;
   document.getElementById('min-glue-strip').value = c.minGlueStripWidth;
   document.getElementById('max-glue-joints').value = c.maxGlueJoints;
-  document.getElementById('overage-margin').value = c.overageMargin;
+  document.getElementById('cut-margin').value = c.cutMargin;
 }
 
 function pieceLabel(p) {

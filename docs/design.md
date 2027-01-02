@@ -51,7 +51,7 @@ Each stock entry:
 | kerfWidth | 0.125" | Blade waste per cut |
 | minGlueStripWidth | 2" | Narrowest strip allowed in a glue-up |
 | maxGlueJoints | 4 | Maximum joints per panel |
-| overageMargin | 0.5" | Extra material per piece for squaring/sanding |
+| cutMargin | 0.5" | Extra material per piece for squaring/sanding |
 
 ### Hardcoded Rule
 
@@ -79,7 +79,7 @@ First Fit Decreasing bin-packing:
 2. Group needed pieces and stock by compatible thickness
 3. Sort needed pieces by area, largest first
 4. For each needed piece, try to fit into stock (cheapest first):
-   - **Direct fit:** stock is wide and long enough (after kerf + overage)
+   - **Direct fit:** stock is wide and long enough (after kerf + cut margin)
    - **Glue-up fit:** if piece allows glue-up and no single stock is wide enough, check if combining narrower strips (same thickness) meets the width. Respect min strip width and max joints. Compare cost vs. wider stock.
    - **Sheet goods:** shelf-packing algorithm (rows left-to-right, bottom-to-top)
 5. Track remaining usable material on each purchased board for later pieces
@@ -122,7 +122,7 @@ Single-page app. Three sections top to bottom.
 
 ### Settings Panel (collapsible)
 
-Kerf width, min glue strip width, max glue joints, overage margin.
+Kerf width, min glue strip width, max glue joints, cut margin.
 
 ## Persistence
 

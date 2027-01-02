@@ -91,7 +91,7 @@ function mockLocalStorage() {
 {
   const ls = mockLocalStorage();
   const storage = createStorage(ls);
-  const c = { kerfWidth: 0.1, minGlueStripWidth: 3, maxGlueJoints: 2, overageMargin: 0.25 };
+  const c = { kerfWidth: 0.1, minGlueStripWidth: 3, maxGlueJoints: 2, cutMargin: 0.25 };
   storage.saveConstraints(c);
   const loaded = storage.loadConstraints();
   assert.deepEqual(loaded, c);

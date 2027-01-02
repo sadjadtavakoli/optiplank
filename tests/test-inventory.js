@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { optimize } from '../js/optimizer.js';
 import { createNeededPiece, createStockItem, createConstraints } from '../js/models.js';
 
-const K = createConstraints({ overageMargin: 0, kerfWidth: 0 });
+const K = createConstraints({ cutMargin: 0, kerfWidth: 0 });
 
 // --- Default onHand is 0; behaviour identical to today.
 {
