@@ -10,6 +10,8 @@ The last column names the bug group, described in [bugs.md](bugs.md). Full answe
 
 How it was run: pieces and settings went through the page. Stock was loaded into the browser's storage, because the stock form has no field for a limited quantity. Scenarios with bad stock values were run again through the stock form, and that answer is given under the row.
 
+A stricter checker, added after this run, finds one more display fault in ten scenarios listed as correct here (SC-027, 051, 055, 089, 190, 265, 289, 375, 376) or as incorrect (SC-377): when two parts have the same cut size, all their cuts carry the first part's name. CW26 fixes it.
+
 | Scenario | Expected | Website returned | Result | Group |
 |---|---|---|---|---|
 | SC-001 One shelf from one board, width exactly used | $8, 1 board | $8, 1 board | plan correct, display or options wrong | extra-pieces |
@@ -524,8 +526,6 @@ How it was run: pieces and settings went through the page. Stock was loaded into
 | SC-473 Mixed job: glue, sheet, hardwood and owned at once | $39, 4 boards | $43, 5 boards | incorrect | glue-joint-kerf, hardwood-price |
 | SC-474 Layout stays in bounds when small parts overflow onto a fourth board | $32, 4 boards | $32, 4 boards | plan correct, display or options wrong | extra-pieces |
 | SC-475 Offcut from glue strips reused for small parts | $16, 2 boards | $16, 2 boards | plan correct, display or options wrong | extra-pieces |
-
-A stricter checker, added after this run, finds one more display fault in ten scenarios listed as correct here (SC-027, 051, 055, 089, 190, 265, 289, 375, 376) or as incorrect (SC-377): when two parts have the same cut size, all their cuts carry the first part's name. CW26 fixes it.
 
 ## The same scenarios at other cut margins
 
