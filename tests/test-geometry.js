@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { EPS, sameThickness, sameDim, fits } from '../js/geometry.js';
+import { EPS, sameThickness, sameDim, fits, countFit } from '../js/geometry.js';
 
 // --- sameThickness: exact equal
 {
@@ -62,10 +62,17 @@ import { EPS, sameThickness, sameDim, fits } from '../js/geometry.js';
   assert.equal(fits(5.51, 5.5), false, 'larger does not fit');
   // Tolerance eats floating noise at the boundary
   assert.equal(fits(0.1 + 0.2, 0.3), true, 'float noise doesn\'t break boundary');
+  assert.equal(fits(96.001, 96), false, '0.001 over is a real overflow');
   // Zero cases
   assert.equal(fits(0, 0), true);
   assert.equal(fits(0, 1), true);
   assert.equal(fits(1, 0), false);
+}
+
+// --- countFit: whole pieces in a space, same tolerance
+{
+  assert.equal(countFit(5.3 + 0.1, 1.7 + 0.1), 3, 'float noise does not lose a piece');
+  assert.equal(countFit(95.999, 32), 2, 'a real shortage does');
 }
 
 // --- Symmetry: sameThickness(a, b) === sameThickness(b, a)

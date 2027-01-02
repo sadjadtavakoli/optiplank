@@ -1,6 +1,6 @@
 import solver from 'javascript-lp-solver';
 import { stockCost } from './cost.js';
-import { sameThickness, sameDim, fits } from './geometry.js';
+import { sameThickness, sameDim, fits, countFit } from './geometry.js';
 
 /**
  * OptiPlank Optimizer — Cutting Stock ILP formulation
@@ -93,6 +93,7 @@ function createItemTypes(pieces, availableStock, constraints) {
     const idx = stripTypes.length;
     stripTypes.push({
       name: label, width, length, thickness,
+      cutLength: length - kerfWidth, // the wood itself; `length` adds the saw cut after it
       isStripCandidate, displayRotated, demand: 0,
       // Preserved for packer / diagram shape compatibility:
       typeIdx: idx, piece: null, isStrip: isStripCandidate, stripCount: 0,
@@ -205,7 +206,9 @@ function createItemTypes(pieces, availableStock, constraints) {
 function generatePatterns(stockItem, itemTypes, constraints) {
   const { kerfWidth } = constraints;
   const boardW = stockItem.width;
-  const boardL = stockItem.length;
+  // Every item length carries the kerf of the cut after it. The last cut on a
+  // board has nothing after it, so the board gets that one kerf back.
+  const boardL = stockItem.length + kerfWidth;
   const patterns = [];
   const seenKeys = new Set();
   const MAX_PATTERNS = 200;
@@ -276,7 +279,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
   // Mode A: Rip-only (single and mixed column widths)
   for (const cw of colWidths) {
     if (patterns.length >= MAX_PATTERNS) break;
-    const numCols = Math.floor((boardW + kerfWidth) / (cw + kerfWidth));
+    const numCols = countFit(boardW + kerfWidth, cw + kerfWidth);
     if (numCols <= 0) continue;
 
     for (const sortFn of SORTS) {
@@ -292,7 +295,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
       const used1 = w1;
       const remain = boardW - w1 - kerfWidth;
       if (!fits(w2, remain)) continue;
-      const n2 = Math.floor((remain + kerfWidth) / (w2 + kerfWidth));
+      const n2 = countFit(remain + kerfWidth, w2 + kerfWidth);
       if (n2 < 1) continue;
 
       for (const sortFn of SORTS) {
@@ -306,7 +309,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
       // Also try n1=n2's width, n2=w1 (reversed counts)
       const remain2 = boardW - w2 - kerfWidth;
       if (fits(w1, remain2)) {
-        const n1r = Math.floor((remain2 + kerfWidth) / (w1 + kerfWidth));
+        const n1r = countFit(remain2 + kerfWidth, w1 + kerfWidth);
         if (n1r >= 1) {
           for (const sortFn of SORTS) {
             const cols = [
@@ -325,7 +328,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
   for (const wideType of wideTypes) {
     if (patterns.length >= MAX_PATTERNS) break;
     // Try placing 1, 2, ... of this wide type via crosscut
-    for (let count = 1; count <= Math.min(wideType.demand, Math.floor(boardL / wideType.length)); count++) {
+    for (let count = 1; count <= Math.min(wideType.demand, countFit(boardL, wideType.length)); count++) {
       const remainLen = boardL - count * wideType.length;
       if (remainLen < 1) {
         const tc = new Map([[wideType.typeIdx, count]]);
@@ -346,7 +349,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
       const narrowTypes = compatible.filter(t => t.typeIdx !== wideType.typeIdx);
       for (const cw of colWidths) {
         if (patterns.length >= MAX_PATTERNS) break;
-        const numCols = Math.floor((boardW + kerfWidth) / (cw + kerfWidth));
+        const numCols = countFit(boardW + kerfWidth, cw + kerfWidth);
         if (numCols <= 0) continue;
 
         for (const sortFn of SORTS) {
@@ -363,7 +366,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
           const w1 = colWidths[ii], w2 = colWidths[jj];
           const remain = boardW - w1 - kerfWidth;
           if (!fits(w2, remain)) continue;
-          const n2 = Math.floor((remain + kerfWidth) / (w2 + kerfWidth));
+          const n2 = countFit(remain + kerfWidth, w2 + kerfWidth);
           if (n2 < 1) continue;
 
           for (const sortFn of SORTS) {
@@ -384,7 +387,7 @@ function generatePatterns(stockItem, itemTypes, constraints) {
   for (const t of compatible) {
     for (const cw of colWidths) {
       if (!fits(t.width, cw)) continue;
-      const numCols = Math.floor((boardW + kerfWidth) / (cw + kerfWidth));
+      const numCols = countFit(boardW + kerfWidth, cw + kerfWidth);
       if (numCols <= 0) continue;
       const cols = Array.from({ length: numCols }, () => ({ width: cw, remaining: boardL, items: [] }));
       const tc = new Map();
@@ -429,7 +432,7 @@ function solveILP(itemTypes, allPatterns, piecesMeta) {
     const boardArea = pat.stock.length * pat.stock.width;
     let usedArea = 0;
     for (const [ti, count] of pat.typeCounts) {
-      usedArea += itemTypes[ti].width * itemTypes[ti].length * count;
+      usedArea += itemTypes[ti].width * itemTypes[ti].cutLength * count;
     }
     const wastePenalty = boardArea > 0 ? ((boardArea - usedArea) / boardArea) * 0.0001 : 0;
 
@@ -521,7 +524,7 @@ function formatSolution(solution, itemTypes, piecesMeta, expandedPieces, strateg
           piece: type.piece || { name: type.name, length: type.length, width: type.width, thickness: type.thickness },
           rotated: !!type.displayRotated,
           glueUp: type.isStripCandidate ? { stripCount: type.stripCount || 2 } : null,
-          sections: [{ width: type.width, length: type.length }],
+          sections: [{ width: type.width, length: type.cutLength }],
         });
       }
     }
@@ -543,7 +546,7 @@ function formatSolution(solution, itemTypes, piecesMeta, expandedPieces, strateg
         let sourceStock = null;
         for (const ti of plan.stripConsumption.keys()) {
           for (const b of boards) {
-            if (b.pieces.some(p => sameDim(p.sections[0].width, itemTypes[ti].width) && sameDim(p.sections[0].length, itemTypes[ti].length))) {
+            if (b.pieces.some(p => sameDim(p.sections[0].width, itemTypes[ti].width) && sameDim(p.sections[0].length, itemTypes[ti].cutLength))) {
               sourceStock = b.stock;
               break;
             }
