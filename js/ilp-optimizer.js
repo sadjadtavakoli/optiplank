@@ -93,6 +93,7 @@ function createItemTypes(pieces, availableStock, constraints) {
     const idx = stripTypes.length;
     stripTypes.push({
       name: label, width, length, thickness,
+      cutLength: length - kerfWidth, // the wood itself; `length` adds the saw cut after it
       isStripCandidate, displayRotated, demand: 0,
       // Preserved for packer / diagram shape compatibility:
       typeIdx: idx, piece: null, isStrip: isStripCandidate, stripCount: 0,
@@ -431,7 +432,7 @@ function solveILP(itemTypes, allPatterns, piecesMeta) {
     const boardArea = pat.stock.length * pat.stock.width;
     let usedArea = 0;
     for (const [ti, count] of pat.typeCounts) {
-      usedArea += itemTypes[ti].width * itemTypes[ti].length * count;
+      usedArea += itemTypes[ti].width * itemTypes[ti].cutLength * count;
     }
     const wastePenalty = boardArea > 0 ? ((boardArea - usedArea) / boardArea) * 0.0001 : 0;
 
@@ -523,7 +524,7 @@ function formatSolution(solution, itemTypes, piecesMeta, expandedPieces, strateg
           piece: type.piece || { name: type.name, length: type.length, width: type.width, thickness: type.thickness },
           rotated: !!type.displayRotated,
           glueUp: type.isStripCandidate ? { stripCount: type.stripCount || 2 } : null,
-          sections: [{ width: type.width, length: type.length }],
+          sections: [{ width: type.width, length: type.cutLength }],
         });
       }
     }
@@ -545,7 +546,7 @@ function formatSolution(solution, itemTypes, piecesMeta, expandedPieces, strateg
         let sourceStock = null;
         for (const ti of plan.stripConsumption.keys()) {
           for (const b of boards) {
-            if (b.pieces.some(p => sameDim(p.sections[0].width, itemTypes[ti].width) && sameDim(p.sections[0].length, itemTypes[ti].length))) {
+            if (b.pieces.some(p => sameDim(p.sections[0].width, itemTypes[ti].width) && sameDim(p.sections[0].length, itemTypes[ti].cutLength))) {
               sourceStock = b.stock;
               break;
             }

@@ -26,6 +26,12 @@ function expectPlan(r, cost, boards, unmade = 0) {
     [board('1x10', 96, 10, 12)],
   ), 12, 1);
 
+  // A full board counts as full, not as more than full: no spare owned boards,
+  // and the returned cut lengths are wood only.
+  const owned = plan([piece('a', 95.5, 5)], [board('1x6', 96, 5.5, 8, { onHand: 5 })]);
+  expectPlan(owned, 0, 1);
+  assert.equal(owned.boards[0].pieces[0].sections[0].length, 96);
+
   // Float noise does not lose a column: 3 x 1.7 + 2 x 0.1 = 5.3.
   expectPlan(plan(
     [piece('rip', 90, 1.2, { quantity: 3, canGlueWidth: false })],
