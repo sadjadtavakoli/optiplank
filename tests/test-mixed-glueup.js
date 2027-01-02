@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { optimize } from '../js/optimizer.js';
 import { createNeededPiece, createStockItem, createConstraints } from '../js/models.js';
 
-const K = createConstraints({ overageMargin: 0, kerfWidth: 0 });
+const K = createConstraints({ cutMargin: 0, kerfWidth: 0 });
 
 // --- Target panel 9" wide: 1x4 (3.5) + 1x6 (5.5) sum to 9". Stock lengths
 //     match piece length so each stock board yields only ONE strip — forces
@@ -45,7 +45,7 @@ const K = createConstraints({ overageMargin: 0, kerfWidth: 0 });
 // --- maxGlueJoints = 1 means at most TWO strips. A recipe needing three
 //     strips (3× 1x4 for 10" target) must be rejected.
 {
-  const tightK = createConstraints({ overageMargin: 0, kerfWidth: 0, maxGlueJoints: 1 });
+  const tightK = createConstraints({ cutMargin: 0, kerfWidth: 0, maxGlueJoints: 1 });
   const pieces = [createNeededPiece({ name: 'Panel', length: 24, width: 10, thickness: 0.75, canGlueWidth: true })];
   const stock = [
     createStockItem({ name: '1x4-4ft', type: 'dimensional', length: 48, width: 3.5, thickness: 0.75, price: 3 }),
@@ -58,7 +58,7 @@ const K = createConstraints({ overageMargin: 0, kerfWidth: 0 });
 // --- maxGlueJoints = 1, target 7": 2x 1x4 (7.0) just reaches. Short stock
 //     (24"; same as piece length) forces one strip per board = 2 boards = $6.
 {
-  const tightK = createConstraints({ overageMargin: 0, kerfWidth: 0, maxGlueJoints: 1 });
+  const tightK = createConstraints({ cutMargin: 0, kerfWidth: 0, maxGlueJoints: 1 });
   const pieces = [createNeededPiece({ name: 'Panel', length: 24, width: 7, thickness: 0.75, canGlueWidth: true })];
   const stock = [
     createStockItem({ name: '1x4-2ft', type: 'dimensional', length: 24, width: 3.5, thickness: 0.75, price: 3 }),

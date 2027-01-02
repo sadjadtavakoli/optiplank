@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { optimize } from '../js/optimizer.js';
 import { createNeededPiece, createStockItem, createConstraints } from '../js/models.js';
 
-const K = createConstraints({ overageMargin: 0, kerfWidth: 0 });
+const K = createConstraints({ cutMargin: 0, kerfWidth: 0 });
 
 // --- Non-grain 7×4 piece: direct fails (7 > stock.length 5), rotation puts
 //     the 7" dimension along the stock's 8" width.

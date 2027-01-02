@@ -37,9 +37,9 @@ python3 -m http.server 8070
 - **Kerf width** — blade waste per cut (default 0.125")
 - **Min glue strip width** — narrowest strip allowed in a glue-up (default 2")
 - **Max glue joints** — maximum joints per glued panel (default 4)
-- **Overage margin** — extra material per piece for squaring/sanding (default 0.5")
+- **Cut margin** — extra length and width added to every piece, so it can be trimmed or sanded to final size (default 0.5")
 
-Set overage to 0 if you cut precisely and don't need trimming allowance.
+Set the cut margin to 0 to cut pieces at exactly the size you type.
 
 ## Running Tests
 

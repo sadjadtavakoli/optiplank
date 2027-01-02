@@ -1,0 +1,1212 @@
+{"id":"SC-001","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-001","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-001","cutMargin":1,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-002","cutMargin":0,"expected":"$5","returned":"$5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-002","cutMargin":0.25,"expected":"$5","returned":"$5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-002","cutMargin":1,"expected":"$5","returned":"$5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-003","cutMargin":0,"expected":"$13","returned":"$13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-003","cutMargin":0.25,"expected":"$13","returned":"$13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-003","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-004","cutMargin":0,"expected":"$6.5","returned":"$6.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-004","cutMargin":0.25,"expected":"$6.5","returned":"$6.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-004","cutMargin":1,"expected":"$13","returned":"$13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-005","cutMargin":0,"expected":"$3","returned":"$3, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-005","cutMargin":0.25,"expected":"$3","returned":"$3, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-005","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-006","cutMargin":0,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-006","cutMargin":0.25,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-006","cutMargin":1,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-007","cutMargin":0,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-007","cutMargin":0.25,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-007","cutMargin":1,"expected":"$12","returned":"$12, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-008","cutMargin":0,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-008","cutMargin":0.25,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-008","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-009","cutMargin":0,"expected":"$4","returned":"$4, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-009","cutMargin":0.25,"expected":"$4","returned":"$4, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-009","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-010","cutMargin":0,"expected":"$5","returned":"$5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-010","cutMargin":0.25,"expected":"$5","returned":"$5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-010","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-011","cutMargin":0,"expected":"$10","returned":"$10, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-011","cutMargin":0.25,"expected":"$10","returned":"$10, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-011","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-012","cutMargin":0,"expected":"$9.98","returned":"$9.98, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-012","cutMargin":0.25,"expected":"$9.98","returned":"$9.98, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-012","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-013","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board · $11, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-013","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board · $11, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-013","cutMargin":1,"expected":"$5.5","returned":"$8, 1 board · $11, 1 board","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-014","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-014","cutMargin":0.25,"expected":"$5.5","returned":"$8, 1 board","verdict":"incorrect","groups":["board-size"]}
+{"id":"SC-014","cutMargin":1,"expected":"$5.5","returned":"$8, 1 board","verdict":"incorrect","groups":["board-size"]}
+{"id":"SC-015","cutMargin":0,"expected":"$5.5","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["kerf-at-end"]}
+{"id":"SC-015","cutMargin":0.25,"expected":"$5.5","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["kerf-at-end","board-size"]}
+{"id":"SC-015","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-016","cutMargin":0,"expected":"$32","returned":"$32, 8 boards","verdict":"correct","groups":[]}
+{"id":"SC-016","cutMargin":0.25,"expected":"$32","returned":"$32, 8 boards","verdict":"correct","groups":[]}
+{"id":"SC-016","cutMargin":1,"expected":"$0, 8 not made","returned":"$0, 0 boards, 8 not made","verdict":"correct","groups":[]}
+{"id":"SC-017","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-017","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-017","cutMargin":1,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-018","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-018","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-018","cutMargin":1,"expected":"$24","returned":"$40, 5 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-019","cutMargin":0,"expected":"$18","returned":"$36, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-019","cutMargin":0.25,"expected":"$18","returned":"$36, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-019","cutMargin":1,"expected":"$36","returned":"$54, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-020","cutMargin":0,"expected":"$16","returned":"$24, 3 boards · $32, 4 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-020","cutMargin":0.25,"expected":"$16","returned":"$24, 3 boards · $32, 4 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-020","cutMargin":1,"expected":"$24","returned":"$40, 5 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-021","cutMargin":0,"expected":"$45","returned":"$90, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-021","cutMargin":0.25,"expected":"$45","returned":"$90, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-021","cutMargin":1,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-022","cutMargin":0,"expected":"$45","returned":"$90, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-022","cutMargin":0.25,"expected":"$45","returned":"$90, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-022","cutMargin":1,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-023","cutMargin":0,"expected":"$45","returned":"$90, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-023","cutMargin":0.25,"expected":"$45","returned":"$90, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-023","cutMargin":1,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-024","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-024","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-024","cutMargin":1,"expected":"$36","returned":"$36, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-025","cutMargin":0,"expected":"$18","returned":"$36, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-025","cutMargin":0.25,"expected":"$18","returned":"$36, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-025","cutMargin":1,"expected":"$36","returned":"$36, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-026","cutMargin":0,"expected":"$11","returned":"$11, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-026","cutMargin":0.25,"expected":"$11","returned":"$11, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-026","cutMargin":1,"expected":"$16","returned":"$22, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-027","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-027","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-027","cutMargin":1,"expected":"$22.5","returned":"$22.5, 2 boards · $28, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-028","cutMargin":0,"expected":"$60","returned":"$60, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-028","cutMargin":0.25,"expected":"$60","returned":"$60, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-028","cutMargin":1,"expected":"$60","returned":"$60, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-029","cutMargin":0,"expected":"$11","returned":"$11, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-029","cutMargin":0.25,"expected":"$11","returned":"$11, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-029","cutMargin":1,"expected":"$11","returned":"$11, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-030","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-030","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-030","cutMargin":1,"expected":"$18, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-031","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-031","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-031","cutMargin":1,"expected":"$0, 6 not made","returned":"$0, 0 boards, 6 not made","verdict":"correct","groups":[]}
+{"id":"SC-032","cutMargin":0,"expected":"$10","returned":"$10, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-032","cutMargin":0.25,"expected":"$10","returned":"$10, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-032","cutMargin":1,"expected":"$40","returned":"$40, 8 boards","verdict":"correct","groups":[]}
+{"id":"SC-033","cutMargin":0,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-033","cutMargin":0.25,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-033","cutMargin":1,"expected":"$18","returned":"$18, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-034","cutMargin":0,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-034","cutMargin":0.25,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-034","cutMargin":1,"expected":"$18","returned":"$18, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-035","cutMargin":0,"expected":"$12.5","returned":"$12.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-035","cutMargin":0.25,"expected":"$12.5","returned":"$12.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-035","cutMargin":1,"expected":"$0, 4 not made","returned":"$0, 0 boards, 4 not made","verdict":"correct","groups":[]}
+{"id":"SC-036","cutMargin":0,"expected":"$20","returned":"$20, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-036","cutMargin":0.25,"expected":"$20","returned":"$20, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-036","cutMargin":1,"expected":"$40, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-037","cutMargin":0,"expected":"$14","returned":"$14, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-037","cutMargin":0.25,"expected":"$14","returned":"$14, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-037","cutMargin":1,"expected":"$0, 4 not made","returned":"$0, 0 boards, 4 not made","verdict":"correct","groups":[]}
+{"id":"SC-038","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-038","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-038","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-039","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-039","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-039","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-040","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-040","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-040","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-041","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-041","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-041","cutMargin":1,"expected":"$0, 4 not made","returned":"$0, 0 boards, 4 not made","verdict":"correct","groups":[]}
+{"id":"SC-042","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-042","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-042","cutMargin":1,"expected":"$0, 5 not made","returned":"$0, 0 boards, 5 not made","verdict":"correct","groups":[]}
+{"id":"SC-043","cutMargin":0,"expected":"$16.5","returned":"$16.5, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-043","cutMargin":0.25,"expected":"$16.5","returned":"$16.5, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-043","cutMargin":1,"expected":"$0, 6 not made","returned":"$0, 0 boards, 6 not made","verdict":"correct","groups":[]}
+{"id":"SC-044","cutMargin":0,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-044","cutMargin":0.25,"expected":"$11","returned":"$16.5, 3 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-044","cutMargin":1,"expected":"$0, 6 not made","returned":"$0, 0 boards, 6 not made","verdict":"correct","groups":[]}
+{"id":"SC-045","cutMargin":0,"expected":"$11","returned":"$11, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-045","cutMargin":0.25,"expected":"$11","returned":"$11, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-045","cutMargin":1,"expected":"$22","returned":"$22, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-046","cutMargin":0,"expected":"$14","returned":"$14, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-046","cutMargin":0.25,"expected":"$14","returned":"$14, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-046","cutMargin":1,"expected":"$14","returned":"$14, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-048","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-048","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-048","cutMargin":1,"expected":"$0, 17 not made","returned":"$0, 0 boards, 17 not made","verdict":"correct","groups":[]}
+{"id":"SC-049","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-049","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-049","cutMargin":1,"expected":"$0, 21 not made","returned":"$0, 0 boards, 21 not made","verdict":"correct","groups":[]}
+{"id":"SC-050","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-050","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-050","cutMargin":1,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-052","cutMargin":0,"expected":"$10","returned":"$10, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-052","cutMargin":0.25,"expected":"$10","returned":"$10, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-052","cutMargin":1,"expected":"$30","returned":"$30, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-053","cutMargin":0,"expected":"$10","returned":"$10, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-053","cutMargin":0.25,"expected":"$10","returned":"$10, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-053","cutMargin":1,"expected":"$30","returned":"$30, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-054","cutMargin":0,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-054","cutMargin":0.25,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-054","cutMargin":1,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-055","cutMargin":0,"expected":"$9.5","returned":"$9.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-055","cutMargin":0.25,"expected":"$9.5","returned":"$9.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-055","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-056","cutMargin":0,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-056","cutMargin":0.25,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-056","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-057","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-057","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-057","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-058","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-058","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-058","cutMargin":1,"expected":"$24","returned":"$32, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-059","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-059","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-059","cutMargin":1,"expected":"$24","returned":"$32, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-060","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-060","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-060","cutMargin":1,"expected":"$24","returned":"$32, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-061","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-061","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-061","cutMargin":1,"expected":"$36","returned":"$36, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-062","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-062","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-062","cutMargin":1,"expected":"$36","returned":"$36, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-063","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-063","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-063","cutMargin":1,"expected":"$16","returned":"$24, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-065","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-065","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-065","cutMargin":1,"expected":"$16","returned":"$24, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-066","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-066","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-066","cutMargin":1,"expected":"$16","returned":"$24, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-067","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-067","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-067","cutMargin":1,"expected":"$16","returned":"$24, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-069","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-069","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-069","cutMargin":1,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-071","cutMargin":0,"expected":"$8","returned":"$8, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-071","cutMargin":0.25,"expected":"$8","returned":"$8, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-071","cutMargin":1,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-074","cutMargin":0,"expected":"$4","returned":"$4, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-074","cutMargin":0.25,"expected":"$4","returned":"$4, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-074","cutMargin":1,"expected":"$8","returned":"$8, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-075","cutMargin":0,"expected":"$7","returned":"$7, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-075","cutMargin":0.25,"expected":"$7","returned":"$7, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-075","cutMargin":1,"expected":"$21","returned":"$21, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-076","cutMargin":0,"expected":"$7","returned":"$7, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-076","cutMargin":0.25,"expected":"$7","returned":"$7, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-076","cutMargin":1,"expected":"$21","returned":"$21, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-078","cutMargin":0,"expected":"$45","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["kerf-at-end"]}
+{"id":"SC-078","cutMargin":0.25,"expected":"$45","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["kerf-at-end","board-size"]}
+{"id":"SC-078","cutMargin":1,"expected":"$45","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["kerf-at-end","board-size"]}
+{"id":"SC-080","cutMargin":0,"expected":"$5.5","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["kerf-at-end"]}
+{"id":"SC-080","cutMargin":0.25,"expected":"$5.5","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["kerf-at-end"]}
+{"id":"SC-080","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-081","cutMargin":0,"expected":"$1","returned":"$1, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-081","cutMargin":0.25,"expected":"$1","returned":"$1, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-081","cutMargin":1,"expected":"$2","returned":"$2, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-082","cutMargin":0,"expected":"$1","returned":"$1, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-082","cutMargin":0.25,"expected":"$1","returned":"$1, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-082","cutMargin":1,"expected":"$2","returned":"$2, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-083","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-083","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-083","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-084","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-084","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-084","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-085","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-085","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-085","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-086","cutMargin":0,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-086","cutMargin":0.25,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-086","cutMargin":1,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-087","cutMargin":0,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-087","cutMargin":0.25,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-087","cutMargin":1,"expected":"$135","returned":"$135, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-088","cutMargin":0,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-088","cutMargin":0.25,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-088","cutMargin":1,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-089","cutMargin":0,"expected":"$12","returned":"$12, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-089","cutMargin":0.25,"expected":"$12","returned":"$12, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-089","cutMargin":1,"expected":"$12","returned":"$12, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-090","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-090","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-090","cutMargin":1,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-091","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-091","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-091","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-092","cutMargin":0,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-092","cutMargin":0.25,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-092","cutMargin":1,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-093","cutMargin":0,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-093","cutMargin":0.25,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-093","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-094","cutMargin":0,"expected":"$100","returned":"$100, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-094","cutMargin":0.25,"expected":"$100","returned":"$100, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-094","cutMargin":1,"expected":"$100","returned":"$100, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-095","cutMargin":0,"expected":"$3","returned":"$3, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-095","cutMargin":0.25,"expected":"$3","returned":"$3, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-095","cutMargin":1,"expected":"$3","returned":"$3, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-096","cutMargin":0,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-096","cutMargin":0.25,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-096","cutMargin":1,"expected":"$18","returned":"$18, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-097","cutMargin":0,"expected":"$12","returned":"$12, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-097","cutMargin":0.25,"expected":"$18","returned":"$18, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-097","cutMargin":1,"expected":"$18","returned":"$18, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-098","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-098","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-098","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-099","cutMargin":0,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-099","cutMargin":0.25,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-099","cutMargin":1,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-100","cutMargin":0,"expected":"$36","returned":"$54, 3 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-100","cutMargin":0.25,"expected":"$54","returned":"$54, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-100","cutMargin":1,"expected":"$54","returned":"$54, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-101","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-101","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-101","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-102","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-102","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-102","cutMargin":1,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-103","cutMargin":0,"expected":"$8","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-103","cutMargin":0.25,"expected":"$8","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-103","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-104","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-104","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-104","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-105","cutMargin":0,"expected":"$24","returned":"$24, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-105","cutMargin":0.25,"expected":"$24","returned":"$24, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-105","cutMargin":1,"expected":"$40","returned":"$64, 8 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-106","cutMargin":0,"expected":"$10","returned":"$10, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-106","cutMargin":0.25,"expected":"$10","returned":"$10, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-106","cutMargin":1,"expected":"$10","returned":"$10, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-107","cutMargin":0,"expected":"$15","returned":"$20, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-107","cutMargin":0.25,"expected":"$15","returned":"$20, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-107","cutMargin":1,"expected":"$20","returned":"$20, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-108","cutMargin":0,"expected":"$15","returned":"$20, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-108","cutMargin":0.25,"expected":"$15","returned":"$20, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-108","cutMargin":1,"expected":"$20","returned":"$20, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-109","cutMargin":0,"expected":"$20","returned":"$30, 6 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-109","cutMargin":0.25,"expected":"$20","returned":"$30, 6 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-109","cutMargin":1,"expected":"$25","returned":"$30, 6 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-110","cutMargin":0,"expected":"$20","returned":"$30, 6 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-110","cutMargin":0.25,"expected":"$20","returned":"$30, 6 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-110","cutMargin":1,"expected":"$25","returned":"$30, 6 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-111","cutMargin":0,"expected":"$8","returned":"$12, 3 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-111","cutMargin":0.25,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-111","cutMargin":1,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-112","cutMargin":0,"expected":"$15","returned":"$15, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-112","cutMargin":0.25,"expected":"$15","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-112","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-113","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-113","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-113","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-114","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-114","cutMargin":0.25,"expected":"$8","returned":"$16, 2 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-114","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-115","cutMargin":0,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-115","cutMargin":0.25,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-115","cutMargin":1,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-116","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-116","cutMargin":0.25,"expected":"$16","returned":"$24, 3 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-116","cutMargin":1,"expected":"$24","returned":"$24, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-117","cutMargin":0,"expected":"$24","returned":"$24, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-117","cutMargin":0.25,"expected":"$24","returned":"$24, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-117","cutMargin":1,"expected":"$24","returned":"$32, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-118","cutMargin":0,"expected":"$32","returned":"$32, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-118","cutMargin":0.25,"expected":"$32","returned":"$32, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-118","cutMargin":1,"expected":"$32","returned":"$32, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-119","cutMargin":0,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-119","cutMargin":0.25,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-119","cutMargin":1,"expected":"$5.5, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-120","cutMargin":0,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-120","cutMargin":0.25,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-120","cutMargin":1,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-121","cutMargin":0,"expected":"$13.5","returned":"$13.5, 2 boards · $14, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-121","cutMargin":0.25,"expected":"$13.5","returned":"$13.5, 2 boards · $14, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-121","cutMargin":1,"expected":"$13.5","returned":"$14, 1 board","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-122","cutMargin":0,"expected":"$24.5","returned":"$24.5, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-122","cutMargin":0.25,"expected":"$24.5","returned":"$24.5, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-122","cutMargin":1,"expected":"$24.5","returned":"$27.5, 3 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-123","cutMargin":0,"expected":"$36","returned":"$48, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-123","cutMargin":0.25,"expected":"$36","returned":"$48, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-123","cutMargin":1,"expected":"$48","returned":"$48, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-124","cutMargin":0,"expected":"$45","returned":"$90, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-124","cutMargin":0.25,"expected":"$45","returned":"$90, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-124","cutMargin":1,"expected":"$45","returned":"$90, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-125","cutMargin":0,"expected":"$19","returned":"$28.5, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-125","cutMargin":0.25,"expected":"$19","returned":"$28.5, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-125","cutMargin":1,"expected":"$19","returned":"$28.5, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-126","cutMargin":0,"expected":"$24","returned":"$32, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-126","cutMargin":0.25,"expected":"$24","returned":"$32, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-126","cutMargin":1,"expected":"$24","returned":"$32, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-127","cutMargin":0,"expected":"$23","returned":"$30, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-127","cutMargin":0.25,"expected":"$23","returned":"$30, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-127","cutMargin":1,"expected":"$30","returned":"$30, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-128","cutMargin":0,"expected":"$24","returned":"$32, 4 boards · $36, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-128","cutMargin":0.25,"expected":"$24","returned":"$32, 4 boards · $36, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-128","cutMargin":1,"expected":"$32","returned":"$32, 4 boards · $36, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-129","cutMargin":0,"expected":"$13","returned":"$13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-129","cutMargin":0.25,"expected":"$13","returned":"$13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-129","cutMargin":1,"expected":"$13","returned":"$13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-130","cutMargin":0,"expected":"$9","returned":"$10, 2 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-130","cutMargin":0.25,"expected":"$10","returned":"$10, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-130","cutMargin":1,"expected":"$12","returned":"$12, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-131","cutMargin":0,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-131","cutMargin":0.25,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-131","cutMargin":1,"expected":"$14","returned":"$14, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-132","cutMargin":0,"expected":"$18","returned":"$18, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-132","cutMargin":0.25,"expected":"$18","returned":"$22, 6 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-132","cutMargin":1,"expected":"$22","returned":"$24, 8 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-133","cutMargin":0,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-133","cutMargin":0.25,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-133","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-134","cutMargin":0,"expected":"$10","returned":"$10, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-134","cutMargin":0.25,"expected":"$10","returned":"$10, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-134","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-135","cutMargin":0,"expected":"$17.75","returned":"$17.75, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-135","cutMargin":0.25,"expected":"$17.75","returned":"$17.75, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-135","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-136","cutMargin":0,"expected":"$20.8","returned":"$22.6, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-136","cutMargin":0.25,"expected":"$20.8","returned":"$22.6, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-136","cutMargin":1,"expected":"$22.6","returned":"$24.4, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-137","cutMargin":0,"expected":"$18","returned":"$23, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-137","cutMargin":0.25,"expected":"$18","returned":"$23, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-137","cutMargin":1,"expected":"$23","returned":"$27, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-138","cutMargin":0,"expected":"$19","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-138","cutMargin":0.25,"expected":"$19","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-138","cutMargin":1,"expected":"$19, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-139","cutMargin":0,"expected":"$16","returned":"$16, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-139","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-139","cutMargin":1,"expected":"$18.5","returned":"$18.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-140","cutMargin":0,"expected":"$22","returned":"$22, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-140","cutMargin":0.25,"expected":"$22","returned":"$22, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-140","cutMargin":1,"expected":"$22","returned":"$22, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-141","cutMargin":0,"expected":"$0","returned":"$0, 3 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-141","cutMargin":0.25,"expected":"$0","returned":"$0, 3 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-141","cutMargin":1,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-142","cutMargin":0,"expected":"$0","returned":"$0, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-142","cutMargin":0.25,"expected":"$0","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-142","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-143","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-143","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-143","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-144","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-144","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-144","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-145","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan","name-mixups"]}
+{"id":"SC-145","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan","name-mixups"]}
+{"id":"SC-145","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["kerf-at-end","glue-joint-kerf","no-partial-plan","name-mixups"]}
+{"id":"SC-146","cutMargin":0,"expected":"$13.5","returned":"$16.5, 3 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-146","cutMargin":0.25,"expected":"$16.5","returned":"$16.5, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-146","cutMargin":1,"expected":"$16.5","returned":"$16.5, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-147","cutMargin":0,"expected":"$16","returned":"$16, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-147","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-147","cutMargin":1,"expected":"$16","returned":"$16, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-148","cutMargin":0,"expected":"$15.99","returned":"$15.99, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-148","cutMargin":0.25,"expected":"$15.99","returned":"$15.99, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-148","cutMargin":1,"expected":"$15.99","returned":"$15.99, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-149","cutMargin":0,"expected":"$15","returned":"$15, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-149","cutMargin":0.25,"expected":"$15","returned":"$15, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-149","cutMargin":1,"expected":"$23","returned":"$30, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-150","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-150","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-150","cutMargin":1,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-151","cutMargin":0,"expected":"$26","returned":"$26, 2 boards · $36, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-151","cutMargin":0.25,"expected":"$26","returned":"$26, 2 boards · $36, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-151","cutMargin":1,"expected":"$26","returned":"$36, 2 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-152","cutMargin":0,"expected":"$8","returned":"$8, 1 board · $14, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-152","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board · $14, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-152","cutMargin":1,"expected":"$8","returned":"$8, 1 board · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-153","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-153","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-153","cutMargin":1,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-154","cutMargin":0,"expected":"$15","returned":"$20, 4 boards · $24, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-154","cutMargin":0.25,"expected":"$15","returned":"$20, 4 boards · $24, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-154","cutMargin":1,"expected":"$20","returned":"$20, 4 boards · $24, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-155","cutMargin":0,"expected":"$17","returned":"$22, 3 boards · $24, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-155","cutMargin":0.25,"expected":"$17","returned":"$22, 3 boards · $24, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-155","cutMargin":1,"expected":"$22","returned":"$22, 3 boards · $24, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-156","cutMargin":0,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-156","cutMargin":0.25,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-156","cutMargin":1,"expected":"$18","returned":"$18, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-157","cutMargin":0,"expected":"$13","returned":"$13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-157","cutMargin":0.25,"expected":"$13","returned":"$13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-157","cutMargin":1,"expected":"$18","returned":"$18, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-158","cutMargin":0,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-158","cutMargin":0.25,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-158","cutMargin":1,"expected":"$24.02","returned":"$24.02, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-159","cutMargin":0,"expected":"$20","returned":"$20, 5 boards · $30, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-159","cutMargin":0.25,"expected":"$20","returned":"$20, 5 boards · $30, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-159","cutMargin":1,"expected":"$20","returned":"$20, 5 boards · $30, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-160","cutMargin":0,"expected":"$19.5","returned":"$19.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-160","cutMargin":0.25,"expected":"$19.5","returned":"$19.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-160","cutMargin":1,"expected":"$19.5","returned":"$19.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-161","cutMargin":0,"expected":"$26","returned":"$27, 5 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-161","cutMargin":0.25,"expected":"$27","returned":"$27, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-161","cutMargin":1,"expected":"$27","returned":"$27, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-162","cutMargin":0,"expected":"$24","returned":"$24, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-162","cutMargin":0.25,"expected":"$24","returned":"$24, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-162","cutMargin":1,"expected":"$24","returned":"$24, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-163","cutMargin":0,"expected":"$12","returned":"$12, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-163","cutMargin":0.25,"expected":"$12","returned":"$12, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-163","cutMargin":1,"expected":"$12, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-164","cutMargin":0,"expected":"$19","returned":"$19, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-164","cutMargin":0.25,"expected":"$19","returned":"$19, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-164","cutMargin":1,"expected":"$29","returned":"$29, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-165","cutMargin":0,"expected":"$29","returned":"$29, 2 boards · $38, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-165","cutMargin":0.25,"expected":"$29","returned":"$29, 2 boards · $38, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-165","cutMargin":1,"expected":"$29","returned":"$38, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-166","cutMargin":0,"expected":"$8.98","returned":"$8.98, 2 boards · $9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-166","cutMargin":0.25,"expected":"$8.98","returned":"$8.98, 2 boards · $9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-166","cutMargin":1,"expected":"$8.98","returned":"$9, 1 board","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-167","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-167","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-167","cutMargin":1,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-168","cutMargin":0,"expected":"$15","returned":"$23, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-168","cutMargin":0.25,"expected":"$15","returned":"$23, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-168","cutMargin":1,"expected":"$24","returned":"$24, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-169","cutMargin":0,"expected":"$20","returned":"$25, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-169","cutMargin":0.25,"expected":"$20","returned":"$25, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-169","cutMargin":1,"expected":"$25","returned":"$25, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-170","cutMargin":0,"expected":"$20","returned":"$25, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-170","cutMargin":0.25,"expected":"$20","returned":"$25, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-170","cutMargin":1,"expected":"$25","returned":"$30, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-171","cutMargin":0,"expected":"$24","returned":"$24, 3 boards · $26, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-171","cutMargin":0.25,"expected":"$24","returned":"$24, 3 boards · $26, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-171","cutMargin":1,"expected":"$24","returned":"$26, 2 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-172","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-172","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-172","cutMargin":1,"expected":"$36","returned":"$36, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-173","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-173","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-173","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-174","cutMargin":0,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-174","cutMargin":0.25,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-174","cutMargin":1,"expected":"$11","returned":"$14, 3 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-175","cutMargin":0,"expected":"$6","returned":"$6, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-175","cutMargin":0.25,"expected":"$6","returned":"$6, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-175","cutMargin":1,"expected":"$6","returned":"$8, 4 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-176","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-176","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-176","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-177","cutMargin":0,"expected":"$28","returned":"$28, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-177","cutMargin":0.25,"expected":"$28","returned":"$28, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-177","cutMargin":1,"expected":"$28","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-178","cutMargin":0,"expected":"$8","returned":"$16, 2 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-178","cutMargin":0.25,"expected":"$8","returned":"$16, 2 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-178","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-179","cutMargin":0,"expected":"$8","returned":"$28, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-179","cutMargin":0.25,"expected":"$8","returned":"$28, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-179","cutMargin":1,"expected":"$8","returned":"$30, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-180","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-180","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-180","cutMargin":1,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-181","cutMargin":0,"expected":"$15","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-181","cutMargin":0.25,"expected":"$15","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-181","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-182","cutMargin":0,"expected":"$15","returned":"$18, 6 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-182","cutMargin":0.25,"expected":"$15","returned":"$18, 6 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-182","cutMargin":1,"expected":"$18","returned":"$18, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-183","cutMargin":0,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-183","cutMargin":0.25,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-183","cutMargin":1,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-184","cutMargin":0,"expected":"$15","returned":"$20, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-184","cutMargin":0.25,"expected":"$15","returned":"$20, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-184","cutMargin":1,"expected":"$20","returned":"$20, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-185","cutMargin":0,"expected":"$15","returned":"$20, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-185","cutMargin":0.25,"expected":"$15","returned":"$20, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-185","cutMargin":1,"expected":"$20","returned":"$20, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-186","cutMargin":0,"expected":"$2","returned":"$2, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-186","cutMargin":0.25,"expected":"$2","returned":"$2, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-186","cutMargin":1,"expected":"$4","returned":"$4, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-187","cutMargin":0,"expected":"$14","returned":"$14, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-187","cutMargin":0.25,"expected":"$14","returned":"$14, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-187","cutMargin":1,"expected":"$14","returned":"$14, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-188","cutMargin":0,"expected":"$45","returned":"$45, 15 boards","verdict":"correct","groups":[]}
+{"id":"SC-188","cutMargin":0.25,"expected":"$45","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-188","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-189","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-189","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-189","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-190","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-190","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-190","cutMargin":1,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-191","cutMargin":0,"expected":"$7","returned":"$7, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-191","cutMargin":0.25,"expected":"$7","returned":"$7, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-191","cutMargin":1,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-192","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-192","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-192","cutMargin":1,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-193","cutMargin":0,"expected":"$6","returned":"$6, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-193","cutMargin":0.25,"expected":"$6","returned":"$6, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-193","cutMargin":1,"expected":"$7","returned":"$7, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-194","cutMargin":0,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-194","cutMargin":0.25,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-194","cutMargin":1,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-195","cutMargin":0,"expected":"$23.5","returned":"$23.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-195","cutMargin":0.25,"expected":"$23.5","returned":"$23.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-195","cutMargin":1,"expected":"$23.5","returned":"$23.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-196","cutMargin":0,"expected":"$32","returned":"$32, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-196","cutMargin":0.25,"expected":"$32","returned":"$32, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-196","cutMargin":1,"expected":"$32","returned":"$32, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-197","cutMargin":0,"expected":"$27","returned":"$27, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-197","cutMargin":0.25,"expected":"$27","returned":"$27, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-197","cutMargin":1,"expected":"$27","returned":"$27, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-198","cutMargin":0,"expected":"$22.31","returned":"$22.31, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-198","cutMargin":0.25,"expected":"$22.31","returned":"$22.31, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-198","cutMargin":1,"expected":"$22.31","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["kerf-at-end"]}
+{"id":"SC-199","cutMargin":0,"expected":"$14","returned":"$14, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-199","cutMargin":0.25,"expected":"$14","returned":"$14, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-199","cutMargin":1,"expected":"$15","returned":"$15, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-200","cutMargin":0,"expected":"$60","returned":"$60, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-200","cutMargin":0.25,"expected":"$60","returned":"$60, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-200","cutMargin":1,"expected":"$60","returned":"$60, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-201","cutMargin":0,"expected":"$40","returned":"$40, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-201","cutMargin":0.25,"expected":"$40","returned":"$40, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-201","cutMargin":1,"expected":"$40","returned":"$80, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-202","cutMargin":0,"expected":"$52","returned":"$52, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-202","cutMargin":0.25,"expected":"$52","returned":"$52, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-202","cutMargin":1,"expected":"$52","returned":"$52, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-203","cutMargin":0,"expected":"$24","returned":"$24, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-203","cutMargin":0.25,"expected":"$24","returned":"$24, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-203","cutMargin":1,"expected":"$24","returned":"$24, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-204","cutMargin":0,"expected":"$17.5","returned":"$17.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-204","cutMargin":0.25,"expected":"$17.5","returned":"$17.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-204","cutMargin":1,"expected":"$18.33","returned":"$26.67, 2 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-205","cutMargin":0,"expected":"$16.5","returned":"$16.5, 2 boards · $17.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-205","cutMargin":0.25,"expected":"$16.5","returned":"$16.5, 2 boards · $17.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-205","cutMargin":1,"expected":"$16.5","returned":"$24.75, 3 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-206","cutMargin":0,"expected":"$28.13","returned":"$28.13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-206","cutMargin":0.25,"expected":"$28.13","returned":"$28.13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-206","cutMargin":1,"expected":"$31.25","returned":"$31.25, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-207","cutMargin":0,"expected":"$28.13","returned":"$28.13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-207","cutMargin":0.25,"expected":"$28.13","returned":"$28.13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-207","cutMargin":1,"expected":"$31.25","returned":"$31.25, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-208","cutMargin":0,"expected":"$39.38","returned":"$39.38, 3 boards · $42, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-208","cutMargin":0.25,"expected":"$39.38","returned":"$39.38, 3 boards · $42, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-208","cutMargin":1,"expected":"$39.38","returned":"$42, 1 board","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-209","cutMargin":0,"expected":"$40","returned":"$40, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-209","cutMargin":0.25,"expected":"$40","returned":"$40, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-209","cutMargin":1,"expected":"$40","returned":"$50, 5 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-210","cutMargin":0,"expected":"$11.46","returned":"$11.46, 1 board · $12.46, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-210","cutMargin":0.25,"expected":"$11.46","returned":"$11.46, 1 board · $12.46, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-210","cutMargin":1,"expected":"$12.46","returned":"$12.46, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-211","cutMargin":0,"expected":"$60","returned":"$60, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-211","cutMargin":0.25,"expected":"$60","returned":"$60, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-211","cutMargin":1,"expected":"$60","returned":"$60, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-212","cutMargin":0,"expected":"$60","returned":"$60, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-212","cutMargin":0.25,"expected":"$60","returned":"$60, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-212","cutMargin":1,"expected":"$90","returned":"$90, 10 boards","verdict":"correct","groups":[]}
+{"id":"SC-213","cutMargin":0,"expected":"$55.91","returned":"$55.91, 7 boards","verdict":"correct","groups":[]}
+{"id":"SC-213","cutMargin":0.25,"expected":"$55.91","returned":"$55.91, 7 boards","verdict":"correct","groups":[]}
+{"id":"SC-213","cutMargin":1,"expected":"$55.91","returned":"$55.91, 7 boards","verdict":"correct","groups":[]}
+{"id":"SC-214","cutMargin":0,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-214","cutMargin":0.25,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-214","cutMargin":1,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-215","cutMargin":0,"expected":"$64","returned":"$64, 2 boards · $64, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-215","cutMargin":0.25,"expected":"$64","returned":"$64, 2 boards · $64, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-215","cutMargin":1,"expected":"$64","returned":"$80, 3 boards · $80, 5 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-216","cutMargin":0,"expected":"$69.1","returned":"$69.1, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-216","cutMargin":0.25,"expected":"$69.1","returned":"$69.1, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-216","cutMargin":1,"expected":"$138.2","returned":"$138.2, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-217","cutMargin":0,"expected":"$85.33","returned":"$85.33, 2 boards · $106.67, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-217","cutMargin":0.25,"expected":"$85.33","returned":"$85.33, 2 boards · $106.67, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-217","cutMargin":1,"expected":"$85.33","returned":"$85.33, 2 boards · $106.67, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-218","cutMargin":0,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-218","cutMargin":0.25,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-218","cutMargin":1,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-219","cutMargin":0,"expected":"$28","returned":"$28, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-219","cutMargin":0.25,"expected":"$28","returned":"$28, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-219","cutMargin":1,"expected":"$28","returned":"$28, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-220","cutMargin":0,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-220","cutMargin":0.25,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-220","cutMargin":1,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-221","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-221","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-221","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-222","cutMargin":0,"expected":"$60","returned":"$60, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-222","cutMargin":0.25,"expected":"$60","returned":"$60, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-222","cutMargin":1,"expected":"$60","returned":"$60, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-223","cutMargin":0,"expected":"$25","returned":"$25, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-223","cutMargin":0.25,"expected":"$25","returned":"$25, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-223","cutMargin":1,"expected":"$25","returned":"$25, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-224","cutMargin":0,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-224","cutMargin":0.25,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-224","cutMargin":1,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-225","cutMargin":0,"expected":"$100","returned":"$100, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-225","cutMargin":0.25,"expected":"$100","returned":"$100, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-225","cutMargin":1,"expected":"$100","returned":"$100, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-226","cutMargin":0,"expected":"$30","returned":"$30, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-226","cutMargin":0.25,"expected":"$30","returned":"$30, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-226","cutMargin":1,"expected":"$60","returned":"$60, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-227","cutMargin":0,"expected":"$65","returned":"$65, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-227","cutMargin":0.25,"expected":"$65","returned":"$65, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-227","cutMargin":1,"expected":"$65","returned":"$65, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-228","cutMargin":0,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-228","cutMargin":0.25,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-228","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-229","cutMargin":0,"expected":"$100","returned":"$100, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-229","cutMargin":0.25,"expected":"$100","returned":"$100, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-229","cutMargin":1,"expected":"$100","returned":"$100, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-230","cutMargin":0,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-230","cutMargin":0.25,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-230","cutMargin":1,"expected":"$100","returned":"$0, 0 boards, 29 not made","verdict":"incorrect","groups":["kerf-at-end"]}
+{"id":"SC-231","cutMargin":0,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-231","cutMargin":0.25,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-231","cutMargin":1,"expected":"$100","returned":"$0, 0 boards, 30 not made","verdict":"incorrect","groups":["kerf-at-end"]}
+{"id":"SC-232","cutMargin":0,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-232","cutMargin":0.25,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-232","cutMargin":1,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-233","cutMargin":0,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-233","cutMargin":0.25,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-233","cutMargin":1,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-234","cutMargin":0,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-234","cutMargin":0.25,"expected":"$50","returned":"$50, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-234","cutMargin":1,"expected":"$100","returned":"$100, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-235","cutMargin":0,"expected":"$48","returned":"$48, 12 boards","verdict":"correct","groups":[]}
+{"id":"SC-235","cutMargin":0.25,"expected":"$48","returned":"$48, 12 boards","verdict":"correct","groups":[]}
+{"id":"SC-235","cutMargin":1,"expected":"$100","returned":"$100, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-236","cutMargin":0,"expected":"$50","returned":"$50, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-236","cutMargin":0.25,"expected":"$50","returned":"$50, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-236","cutMargin":1,"expected":"$50","returned":"$50, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-237","cutMargin":0,"expected":"$40","returned":"$40, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-237","cutMargin":0.25,"expected":"$40","returned":"$40, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-237","cutMargin":1,"expected":"$160","returned":"$160, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-239","cutMargin":0,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-239","cutMargin":0.25,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-239","cutMargin":1,"expected":"$180","returned":"$0, 0 boards, 4 not made","verdict":"incorrect","groups":["kerf-at-end"]}
+{"id":"SC-240","cutMargin":0,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-240","cutMargin":0.25,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-240","cutMargin":1,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-241","cutMargin":0,"expected":"$38","returned":"$38, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-241","cutMargin":0.25,"expected":"$38","returned":"$38, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-241","cutMargin":1,"expected":"$38","returned":"$38, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-242","cutMargin":0,"expected":"$45","returned":"$45, 1 board · $45, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-242","cutMargin":0.25,"expected":"$45","returned":"$45, 1 board · $45, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-242","cutMargin":1,"expected":"$45","returned":"$45, 1 board · $45, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-243","cutMargin":0,"expected":"$25","returned":"$25, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-243","cutMargin":0.25,"expected":"$25","returned":"$25, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-243","cutMargin":1,"expected":"$25","returned":"$25, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-244","cutMargin":0,"expected":"$25","returned":"$25, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-244","cutMargin":0.25,"expected":"$25","returned":"$25, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-244","cutMargin":1,"expected":"$50","returned":"$50, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-246","cutMargin":0,"expected":"$12","returned":"$12, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-246","cutMargin":0.25,"expected":"$12","returned":"$12, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-246","cutMargin":1,"expected":"$24","returned":"$24, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-247","cutMargin":0,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-247","cutMargin":0.25,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-247","cutMargin":1,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-248","cutMargin":0,"expected":"$12","returned":"$12, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-248","cutMargin":0.25,"expected":"$12","returned":"$12, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-248","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-249","cutMargin":0,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-249","cutMargin":0.25,"expected":"$90","returned":"$90, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-249","cutMargin":1,"expected":"$135","returned":"$135, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-250","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-250","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-250","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-251","cutMargin":0,"expected":"$12","returned":"$12, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-251","cutMargin":0.25,"expected":"$12","returned":"$12, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-251","cutMargin":1,"expected":"$12","returned":"$12, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-252","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-252","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-252","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-253","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-253","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-253","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-254","cutMargin":0,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-254","cutMargin":0.25,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-254","cutMargin":1,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-255","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-255","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-255","cutMargin":1,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-256","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-256","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-256","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-257","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-257","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-257","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-258","cutMargin":0,"expected":"$4, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-258","cutMargin":0.25,"expected":"$4, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-258","cutMargin":1,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-259","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-259","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-259","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-260","cutMargin":0,"expected":"$5","returned":"$5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-260","cutMargin":0.25,"expected":"$5","returned":"$5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-260","cutMargin":1,"expected":"$5","returned":"$5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-261","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-261","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-261","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-262","cutMargin":0,"expected":"$34","returned":"$34, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-262","cutMargin":0.25,"expected":"$34","returned":"$34, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-262","cutMargin":1,"expected":"$42","returned":"$74, 10 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-263","cutMargin":0,"expected":"$24, 2 not made","returned":"$0, 0 boards, 5 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-263","cutMargin":0.25,"expected":"$24, 2 not made","returned":"$0, 0 boards, 5 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-263","cutMargin":1,"expected":"$24, 3 not made","returned":"$0, 0 boards, 5 not made","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-264","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-264","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-264","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-265","cutMargin":0,"expected":"$26","returned":"$26, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-265","cutMargin":0.25,"expected":"$26","returned":"$26, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-265","cutMargin":1,"expected":"$26","returned":"$26, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-266","cutMargin":0,"expected":"$16, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-266","cutMargin":0.25,"expected":"$16, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-266","cutMargin":1,"expected":"$16, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["glue-joint-kerf","no-partial-plan"]}
+{"id":"SC-267","cutMargin":0,"expected":"$34","returned":"$34, 3 boards · $36, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-267","cutMargin":0.25,"expected":"$34","returned":"$34, 3 boards · $36, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-267","cutMargin":1,"expected":"$34","returned":"$34, 3 boards · $36, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-268","cutMargin":0,"expected":"$7","returned":"$7, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-268","cutMargin":0.25,"expected":"$7","returned":"$7, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-268","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-269","cutMargin":0,"expected":"$14","returned":"$14, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-269","cutMargin":0.25,"expected":"$14","returned":"$14, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-269","cutMargin":1,"expected":"$14","returned":"$14, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-270","cutMargin":0,"expected":"$16, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-270","cutMargin":0.25,"expected":"$16, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-270","cutMargin":1,"expected":"$20, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-271","cutMargin":0,"expected":"$6, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-271","cutMargin":0.25,"expected":"$6, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-271","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-272","cutMargin":0,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-272","cutMargin":0.25,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-272","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-273","cutMargin":0,"expected":"$18","returned":"$18, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-273","cutMargin":0.25,"expected":"$18","returned":"$18, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-273","cutMargin":1,"expected":"$0, 4 not made","returned":"$0, 0 boards, 4 not made","verdict":"correct","groups":[]}
+{"id":"SC-274","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-274","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-274","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-275","cutMargin":0,"expected":"$25","returned":"$25, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-275","cutMargin":0.25,"expected":"$25","returned":"$25, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-275","cutMargin":1,"expected":"$55","returned":"$55, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-276","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-276","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-276","cutMargin":1,"expected":"$0, 4 not made","returned":"$0, 0 boards, 4 not made","verdict":"correct","groups":[]}
+{"id":"SC-277","cutMargin":0,"expected":"$7.5","returned":"$7.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-277","cutMargin":0.25,"expected":"$7.5","returned":"$7.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-277","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-279","cutMargin":0,"expected":"$0","returned":"$0, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-279","cutMargin":0.25,"expected":"$0","returned":"$0, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-279","cutMargin":1,"expected":"$8","returned":"$8, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-280","cutMargin":0,"expected":"$16","returned":"$16, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-280","cutMargin":0.25,"expected":"$16","returned":"$16, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-280","cutMargin":1,"expected":"$24","returned":"$40, 6 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-281","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-281","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-281","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-282","cutMargin":0,"expected":"$0","returned":"$0, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-282","cutMargin":0.25,"expected":"$0","returned":"$0, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-282","cutMargin":1,"expected":"$8","returned":"$16, 3 boards · $18, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-283","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-283","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-283","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-284","cutMargin":0,"expected":"$7","returned":"$7, 1 board · $7, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-284","cutMargin":0.25,"expected":"$7","returned":"$7, 1 board · $7, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-284","cutMargin":1,"expected":"$7","returned":"$7, 1 board · $7, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-285","cutMargin":0,"expected":"$8","returned":"$8, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-285","cutMargin":0.25,"expected":"$8","returned":"$8, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-285","cutMargin":1,"expected":"$8","returned":"$8, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-286","cutMargin":0,"expected":"$32","returned":"$32, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-286","cutMargin":0.25,"expected":"$32","returned":"$32, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-286","cutMargin":1,"expected":"$32","returned":"$32, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-287","cutMargin":0,"expected":"$0","returned":"$0, 1 board · $0, 10 boards","verdict":"correct","groups":[]}
+{"id":"SC-287","cutMargin":0.25,"expected":"$0","returned":"$0, 1 board · $0, 10 boards","verdict":"correct","groups":[]}
+{"id":"SC-287","cutMargin":1,"expected":"$0","returned":"$0, 1 board · $0, 10 boards","verdict":"correct","groups":[]}
+{"id":"SC-288","cutMargin":0,"expected":"$8, 1 not made","returned":"$0, 0 boards, 4 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-288","cutMargin":0.25,"expected":"$8, 1 not made","returned":"$0, 0 boards, 4 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-288","cutMargin":1,"expected":"$0, 4 not made","returned":"$0, 0 boards, 4 not made","verdict":"correct","groups":[]}
+{"id":"SC-289","cutMargin":0,"expected":"$8","returned":"$8, 3 boards · $12, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-289","cutMargin":0.25,"expected":"$8","returned":"$8, 3 boards · $12, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-289","cutMargin":1,"expected":"$8","returned":"$12, 2 boards · $12, 4 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-290","cutMargin":0,"expected":"$0","returned":"$0, 3 boards · $2, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-290","cutMargin":0.25,"expected":"$0","returned":"$0, 3 boards · $2, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-290","cutMargin":1,"expected":"$2","returned":"$2, 1 board · $2, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-291","cutMargin":0,"expected":"$0","returned":"$0, 3 boards · $2, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-291","cutMargin":0.25,"expected":"$0","returned":"$2, 1 board · $2, 4 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-291","cutMargin":1,"expected":"$2","returned":"$2, 1 board · $2, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-292","cutMargin":0,"expected":"$0","returned":"$0, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-292","cutMargin":0.25,"expected":"$0","returned":"$0, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-292","cutMargin":1,"expected":"$0","returned":"$0, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-293","cutMargin":0,"expected":"$6","returned":"$6, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-293","cutMargin":0.25,"expected":"$6","returned":"$6, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-293","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-294","cutMargin":0,"expected":"$4","returned":"$4, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-294","cutMargin":0.25,"expected":"$4","returned":"$4, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-294","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-295","cutMargin":0,"expected":"$0","returned":"$3, 5 boards · $3, 7 boards · $9, 1 board","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-295","cutMargin":0.25,"expected":"$3","returned":"$3, 5 boards · $3, 7 boards · $9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-295","cutMargin":1,"expected":"$3","returned":"$3, 5 boards · $3, 7 boards · $9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-296","cutMargin":0,"expected":"$0","returned":"$0, 1 board · $0, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-296","cutMargin":0.25,"expected":"$0","returned":"$0, 1 board · $0, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-296","cutMargin":1,"expected":"$0","returned":"$0, 1 board · $0, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-297","cutMargin":0,"expected":"$5.5","returned":"$5.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-297","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-297","cutMargin":1,"expected":"$0, 5 not made","returned":"$0, 0 boards, 5 not made","verdict":"correct","groups":[]}
+{"id":"SC-298","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-298","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-298","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-299","cutMargin":0,"expected":"$0","returned":"$0, 1 board · $0, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-299","cutMargin":0.25,"expected":"$0","returned":"$0, 1 board · $0, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-299","cutMargin":1,"expected":"$0","returned":"$0, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-300","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-300","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-300","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-301","cutMargin":0,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-301","cutMargin":0.25,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-301","cutMargin":1,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-302","cutMargin":0,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-302","cutMargin":0.25,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-302","cutMargin":1,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-303","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-303","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-303","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-304","cutMargin":0,"expected":"$0, 1 not made","returned":"Message: Your stock list is empty. Open My Stock to add some.","verdict":"correct","groups":[]}
+{"id":"SC-304","cutMargin":0.25,"expected":"$0, 1 not made","returned":"Message: Your stock list is empty. Open My Stock to add some.","verdict":"correct","groups":[]}
+{"id":"SC-304","cutMargin":1,"expected":"$0, 1 not made","returned":"Message: Your stock list is empty. Open My Stock to add some.","verdict":"correct","groups":[]}
+{"id":"SC-305","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-305","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-305","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-306","cutMargin":0,"expected":"$16, 1 not made","returned":"$0, 0 boards, 4 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-306","cutMargin":0.25,"expected":"$16, 1 not made","returned":"$0, 0 boards, 4 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-306","cutMargin":1,"expected":"$16, 2 not made","returned":"$0, 0 boards, 4 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-307","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-307","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-307","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-308","cutMargin":0,"expected":"$9","returned":"$9, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-308","cutMargin":0.25,"expected":"$9","returned":"$9, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-308","cutMargin":1,"expected":"$12","returned":"$18, 6 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-309","cutMargin":0,"expected":"$16","returned":"$16, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-309","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-309","cutMargin":1,"expected":"$16","returned":"$16, 2 boards · $18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-310","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-310","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-310","cutMargin":1,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-311","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-311","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-311","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-312","cutMargin":0,"expected":"$32","returned":"$32, 4 boards · $60, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-312","cutMargin":0.25,"expected":"$32","returned":"$32, 4 boards · $60, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-312","cutMargin":1,"expected":"$32","returned":"$32, 4 boards · $60, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-314","cutMargin":0,"expected":"$16","returned":"$16, 4 boards · $30, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-314","cutMargin":0.25,"expected":"$16","returned":"$16, 4 boards · $30, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-314","cutMargin":1,"expected":"$16","returned":"$24, 6 boards · $30, 2 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-315","cutMargin":0,"expected":"$12","returned":"$12, 3 boards · $15, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-315","cutMargin":0.25,"expected":"$12","returned":"$12, 3 boards · $15, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-315","cutMargin":1,"expected":"$12","returned":"$15, 2 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-316","cutMargin":0,"expected":"$13.5","returned":"$17, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-316","cutMargin":0.25,"expected":"$13.5","returned":"$17, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-316","cutMargin":1,"expected":"$17","returned":"$17, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-317","cutMargin":0,"expected":"$0","returned":"$0, 3 boards · $9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-317","cutMargin":0.25,"expected":"$0","returned":"$0, 3 boards · $9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-317","cutMargin":1,"expected":"$9","returned":"$9, 1 board · $9, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-318","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-318","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-318","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-320","cutMargin":0,"expected":"$32","returned":"$32, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-320","cutMargin":0.25,"expected":"$32","returned":"$32, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-320","cutMargin":1,"expected":"$32","returned":"$42, 4 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-321","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-321","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-321","cutMargin":1,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-322","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-322","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-322","cutMargin":1,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-323","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-323","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-323","cutMargin":1,"expected":"$12","returned":"$16, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-324","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-324","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-324","cutMargin":1,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-325","cutMargin":0,"expected":"$12","returned":"$12, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-325","cutMargin":0.25,"expected":"$12","returned":"$12, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-325","cutMargin":1,"expected":"$0, 60 not made","returned":"$0, 0 boards, 60 not made","verdict":"correct","groups":[]}
+{"id":"SC-326","cutMargin":0,"expected":"$0","returned":"$0, 1 board · $0, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-326","cutMargin":0.25,"expected":"$0","returned":"$0, 1 board · $0, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-326","cutMargin":1,"expected":"$0","returned":"$0, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-327","cutMargin":0,"expected":"$9","returned":"$9, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-327","cutMargin":0.25,"expected":"$9","returned":"$10, 2 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-327","cutMargin":1,"expected":"$12","returned":"$12, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-328","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-328","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-328","cutMargin":1,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-333","cutMargin":0,"expected":"$8","returned":"$12.5, 2 boards","verdict":"incorrect","groups":["kerf-at-end"]}
+{"id":"SC-333","cutMargin":0.25,"expected":"$9","returned":"$12.5, 2 boards","verdict":"incorrect","groups":["kerf-at-end"]}
+{"id":"SC-333","cutMargin":1,"expected":"$16","returned":"$24, 3 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-335","cutMargin":0,"expected":"$15","returned":"$20, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-335","cutMargin":0.25,"expected":"$15","returned":"$20, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-335","cutMargin":1,"expected":"$20","returned":"$20, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-336","cutMargin":0,"expected":"$15","returned":"$20, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-336","cutMargin":0.25,"expected":"$20","returned":"$20, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-336","cutMargin":1,"expected":"$20","returned":"$20, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-337","cutMargin":0,"expected":"$8","returned":"$8, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-337","cutMargin":0.25,"expected":"$8","returned":"$8, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-337","cutMargin":1,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-339","cutMargin":0,"expected":"$18","returned":"$22.5, 5 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-339","cutMargin":0.25,"expected":"$22.5","returned":"$22.5, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-339","cutMargin":1,"expected":"$22.5","returned":"$22.5, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-340","cutMargin":0,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-340","cutMargin":0.25,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-340","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-344","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-344","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-344","cutMargin":1,"expected":"$24","returned":"$24, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-346","cutMargin":0,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-346","cutMargin":0.25,"expected":"$9","returned":"$9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-346","cutMargin":1,"expected":"$18","returned":"$18, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-347","cutMargin":0,"expected":"$16","returned":"$61, 3 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-347","cutMargin":0.25,"expected":"$16","returned":"$61, 3 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-347","cutMargin":1,"expected":"$16","returned":"$61, 3 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-348","cutMargin":0,"expected":"$0.3","returned":"$0.3, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-348","cutMargin":0.25,"expected":"$0.3","returned":"$0.3, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-348","cutMargin":1,"expected":"$0.4","returned":"$0.6, 6 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-349","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-349","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-349","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-350","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-350","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-350","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-351","cutMargin":0,"expected":"$9","returned":"$9, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-351","cutMargin":0.25,"expected":"$9","returned":"$9, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-351","cutMargin":1,"expected":"$12","returned":"$12, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-352","cutMargin":0,"expected":"$4","returned":"$4, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-352","cutMargin":0.25,"expected":"$4","returned":"$4, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-352","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-353","cutMargin":0,"expected":"$4","returned":"$4, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-353","cutMargin":0.25,"expected":"$4","returned":"$4, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-353","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-355","cutMargin":0,"expected":"$9","returned":"$9, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-355","cutMargin":0.25,"expected":"$9","returned":"$12, 4 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-355","cutMargin":1,"expected":"$12","returned":"$12, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-356","cutMargin":0,"expected":"$10","returned":"$10, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-356","cutMargin":0.25,"expected":"$10","returned":"$10, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-356","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-357","cutMargin":0,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-357","cutMargin":0.25,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-357","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-358","cutMargin":0,"expected":"$1","returned":"$1, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-358","cutMargin":0.25,"expected":"$1","returned":"$1, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-358","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-359","cutMargin":0,"expected":"$3","returned":"$3, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-359","cutMargin":0.25,"expected":"$3","returned":"$3, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-359","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-360","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-360","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-360","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-361","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-361","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-361","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-362","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-362","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-362","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-363","cutMargin":0,"expected":"$28","returned":"$0, 0 boards, 5 not made","verdict":"incorrect","groups":["name-mixups"]}
+{"id":"SC-363","cutMargin":0.25,"expected":"$28","returned":"$0, 0 boards, 5 not made","verdict":"incorrect","groups":["name-mixups"]}
+{"id":"SC-363","cutMargin":1,"expected":"$23, 1 not made","returned":"$0, 0 boards, 5 not made","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-364","cutMargin":0,"expected":"$29","returned":"$0, 0 boards, 4 not made","verdict":"incorrect","groups":["name-mixups"]}
+{"id":"SC-364","cutMargin":0.25,"expected":"$29","returned":"$0, 0 boards, 4 not made","verdict":"incorrect","groups":["name-mixups"]}
+{"id":"SC-364","cutMargin":1,"expected":"$29, 1 not made","returned":"$0, 0 boards, 4 not made","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-365","cutMargin":0,"expected":"$23","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["name-mixups"]}
+{"id":"SC-365","cutMargin":0.25,"expected":"$23","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["name-mixups"]}
+{"id":"SC-365","cutMargin":1,"expected":"$23, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-366","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-366","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-366","cutMargin":1,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-367","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-367","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-367","cutMargin":1,"expected":"$8","returned":"$16, 2 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-368","cutMargin":0,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-368","cutMargin":0.25,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-368","cutMargin":1,"expected":"$8, 1 not made","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-369","cutMargin":0,"expected":"$8","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["bad-input"]}
+{"id":"SC-369","cutMargin":0.25,"expected":"$8","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["bad-input"]}
+{"id":"SC-369","cutMargin":1,"expected":"$8","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["bad-input"]}
+{"id":"SC-370","cutMargin":0,"expected":"$13","returned":"$13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-370","cutMargin":0.25,"expected":"$13","returned":"$13, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-370","cutMargin":1,"expected":"$21","returned":"$29, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-371","cutMargin":0,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-371","cutMargin":0.25,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-371","cutMargin":1,"expected":"$12, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-372","cutMargin":0,"expected":"$0","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["name-mixups"]}
+{"id":"SC-372","cutMargin":0.25,"expected":"$0","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["name-mixups"]}
+{"id":"SC-372","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 3 not made","verdict":"incorrect","groups":["no-partial-plan","name-mixups"]}
+{"id":"SC-373","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-373","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-373","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-374","cutMargin":0,"expected":"$13","returned":"$13, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-374","cutMargin":0.25,"expected":"$13","returned":"$13, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-374","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-375","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-375","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-375","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-376","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-376","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-376","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-377","cutMargin":0,"expected":"$8","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["bad-input"]}
+{"id":"SC-377","cutMargin":0.25,"expected":"$8","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["bad-input"]}
+{"id":"SC-377","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-378","cutMargin":0,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-378","cutMargin":0.25,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-378","cutMargin":1,"expected":"$0, 3 not made","returned":"$0, 0 boards, 3 not made","verdict":"correct","groups":[]}
+{"id":"SC-379","cutMargin":0,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-379","cutMargin":0.25,"expected":"$11","returned":"$11, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-379","cutMargin":1,"expected":"$0, 4 not made","returned":"$0, 0 boards, 4 not made","verdict":"correct","groups":[]}
+{"id":"SC-415","cutMargin":0,"expected":"$301.5","returned":"$301.5, 67 boards","verdict":"correct","groups":[]}
+{"id":"SC-415","cutMargin":0.25,"expected":"$301.5","returned":"$301.5, 67 boards","verdict":"correct","groups":[]}
+{"id":"SC-415","cutMargin":1,"expected":"$603","returned":"$603, 134 boards","verdict":"correct","groups":[]}
+{"id":"SC-418","cutMargin":0,"expected":"$450","returned":"$540, 12 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-418","cutMargin":0.25,"expected":"$450","returned":"$540, 12 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-418","cutMargin":1,"expected":"$900","returned":"$900, 20 boards","verdict":"correct","groups":[]}
+{"id":"SC-419","cutMargin":0,"expected":"$272","returned":"$272, 34 boards","verdict":"correct","groups":[]}
+{"id":"SC-419","cutMargin":0.25,"expected":"$272","returned":"$272, 34 boards","verdict":"correct","groups":[]}
+{"id":"SC-419","cutMargin":1,"expected":"$288","returned":"$400, 50 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-420","cutMargin":0,"expected":"$70","returned":"$70, 14 boards","verdict":"correct","groups":[]}
+{"id":"SC-420","cutMargin":0.25,"expected":"$70","returned":"$70, 14 boards","verdict":"correct","groups":[]}
+{"id":"SC-420","cutMargin":1,"expected":"$0, 40 not made","returned":"$0, 0 boards, 40 not made","verdict":"correct","groups":[]}
+{"id":"SC-421","cutMargin":0,"expected":"$306","returned":"$306, 31 boards","verdict":"correct","groups":[]}
+{"id":"SC-421","cutMargin":0.25,"expected":"$306","returned":"$306, 31 boards","verdict":"correct","groups":[]}
+{"id":"SC-421","cutMargin":1,"expected":"$0, 61 not made","returned":"$0, 0 boards, 61 not made","verdict":"correct","groups":[]}
+{"id":"SC-422","cutMargin":0,"expected":"$4.8","returned":"$4.8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-422","cutMargin":0.25,"expected":"$7.9","returned":"$7.9, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-422","cutMargin":1,"expected":"$8","returned":"$8, 2 boards · $8.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-424","cutMargin":0,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-424","cutMargin":0.25,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-424","cutMargin":1,"expected":"$18","returned":"$18, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-429","cutMargin":0,"expected":"$500","returned":"$500, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-429","cutMargin":0.25,"expected":"$500","returned":"$500, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-429","cutMargin":1,"expected":"$500","returned":"$500, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-431","cutMargin":0,"expected":"$69","returned":"$69, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-431","cutMargin":0.25,"expected":"$69","returned":"$69, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-431","cutMargin":1,"expected":"$82","returned":"$138, 6 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-432","cutMargin":0,"expected":"$16","returned":"$16, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-432","cutMargin":0.25,"expected":"$16","returned":"$16, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-432","cutMargin":1,"expected":"$48","returned":"$48, 12 boards","verdict":"correct","groups":[]}
+{"id":"SC-433","cutMargin":0,"expected":"$46","returned":"$46, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-433","cutMargin":0.25,"expected":"$46","returned":"$46, 5 boards · $46, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-433","cutMargin":1,"expected":"$46","returned":"$48, 4 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-434","cutMargin":0,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-434","cutMargin":0.25,"expected":"$45","returned":"$45, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-434","cutMargin":1,"expected":"$45","returned":"$90, 2 boards","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-435","cutMargin":0,"expected":"$28","returned":"$28, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-435","cutMargin":0.25,"expected":"$28","returned":"$28, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-435","cutMargin":1,"expected":"$32","returned":"$40, 6 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-436","cutMargin":0,"expected":"$6","returned":"$6, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-436","cutMargin":0.25,"expected":"$6","returned":"$8, 1 board","verdict":"incorrect","groups":["board-size"]}
+{"id":"SC-436","cutMargin":1,"expected":"$6","returned":"$8, 1 board","verdict":"incorrect","groups":["board-size"]}
+{"id":"SC-437","cutMargin":0,"expected":"$26.67","returned":"$26.67, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-437","cutMargin":0.25,"expected":"$26.67","returned":"$26.67, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-437","cutMargin":1,"expected":"$26.67","returned":"$26.67, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-438","cutMargin":0,"expected":"$58","returned":"$58, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-438","cutMargin":0.25,"expected":"$58","returned":"$58, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-438","cutMargin":1,"expected":"$22, 5 not made","returned":"$0, 0 boards, 6 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-439","cutMargin":0,"expected":"$42","returned":"$42, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-439","cutMargin":0.25,"expected":"$42","returned":"$42, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-439","cutMargin":1,"expected":"$0, 8 not made","returned":"$0, 0 boards, 8 not made","verdict":"correct","groups":[]}
+{"id":"SC-440","cutMargin":0,"expected":"$20","returned":"$20, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-440","cutMargin":0.25,"expected":"$20","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-440","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-441","cutMargin":0,"expected":"$55","returned":"$55, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-441","cutMargin":0.25,"expected":"$55","returned":"$55, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-441","cutMargin":1,"expected":"$59","returned":"$59, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-442","cutMargin":0,"expected":"$55","returned":"$59, 5 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-442","cutMargin":0.25,"expected":"$55","returned":"$59, 5 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-442","cutMargin":1,"expected":"$59","returned":"$59, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-443","cutMargin":0,"expected":"$4","returned":"$4, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-443","cutMargin":0.25,"expected":"$4","returned":"$4, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-443","cutMargin":1,"expected":"$0, 4 not made","returned":"$0, 0 boards, 4 not made","verdict":"correct","groups":[]}
+{"id":"SC-444","cutMargin":0,"expected":"$98.67","returned":"$98.67, 2 boards · $111, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-444","cutMargin":0.25,"expected":"$98.67","returned":"$98.67, 2 boards · $111, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-444","cutMargin":1,"expected":"$148","returned":"$148, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-445","cutMargin":0,"expected":"$24","returned":"$24, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-445","cutMargin":0.25,"expected":"$24","returned":"$24, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-445","cutMargin":1,"expected":"$24","returned":"$24, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-446","cutMargin":0,"expected":"$28","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-446","cutMargin":0.25,"expected":"$28","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-446","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-447","cutMargin":0,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-447","cutMargin":0.25,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-447","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-451","cutMargin":0,"expected":"$67","returned":"$67, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-451","cutMargin":0.25,"expected":"$77","returned":"$77, 7 boards","verdict":"correct","groups":[]}
+{"id":"SC-451","cutMargin":1,"expected":"$98","returned":"$98, 7 boards","verdict":"correct","groups":[]}
+{"id":"SC-452","cutMargin":0,"expected":"$70","returned":"$70, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-452","cutMargin":0.25,"expected":"$70","returned":"$70, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-452","cutMargin":1,"expected":"$25, 20 not made","returned":"$0, 0 boards, 25 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-453","cutMargin":0,"expected":"$16","returned":"$25, 2 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-453","cutMargin":0.25,"expected":"$25","returned":"$25, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-453","cutMargin":1,"expected":"$25","returned":"$25, 2 boards · $25, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-454","cutMargin":0,"expected":"$3","returned":"$3, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-454","cutMargin":0.25,"expected":"$3","returned":"$5.5, 1 board","verdict":"incorrect","groups":["board-size"]}
+{"id":"SC-454","cutMargin":1,"expected":"$3","returned":"$5.5, 1 board","verdict":"incorrect","groups":["board-size"]}
+{"id":"SC-456","cutMargin":0,"expected":"$4","returned":"$4, 1 board · $4, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-456","cutMargin":0.25,"expected":"$4","returned":"$4, 1 board · $4, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-456","cutMargin":1,"expected":"$4","returned":"$4, 1 board · $4, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-457","cutMargin":0,"expected":"$344","returned":"$0, 0 boards, 46 not made","verdict":"incorrect","groups":["kerf-at-end"]}
+{"id":"SC-457","cutMargin":0.25,"expected":"$344","returned":"$0, 0 boards, 46 not made","verdict":"incorrect","groups":["kerf-at-end","board-size"]}
+{"id":"SC-457","cutMargin":1,"expected":"$344","returned":"$0, 0 boards, 46 not made","verdict":"incorrect","groups":["kerf-at-end","board-size"]}
+{"id":"SC-459","cutMargin":0,"expected":"$177","returned":"$177, 17 boards","verdict":"correct","groups":[]}
+{"id":"SC-459","cutMargin":0.25,"expected":"$177","returned":"$0, 0 boards, 17 not made","verdict":"incorrect","groups":["board-size"]}
+{"id":"SC-459","cutMargin":1,"expected":"$132, 5 not made","returned":"$0, 0 boards, 17 not made","verdict":"incorrect","groups":["board-size","no-partial-plan"]}
+{"id":"SC-460","cutMargin":0,"expected":"$19.5","returned":"$19.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-460","cutMargin":0.25,"expected":"$19.5","returned":"$19.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-460","cutMargin":1,"expected":"$22","returned":"$22, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-463","cutMargin":0,"expected":"$50","returned":"$50, 15 boards","verdict":"correct","groups":[]}
+{"id":"SC-463","cutMargin":0.25,"expected":"$50","returned":"$50, 15 boards","verdict":"correct","groups":[]}
+{"id":"SC-463","cutMargin":1,"expected":"$71.5, 4 not made","returned":"$0, 0 boards, 21 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-464","cutMargin":0,"expected":"$21","returned":"$21, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-464","cutMargin":0.25,"expected":"$21","returned":"$21, 6 boards","verdict":"correct","groups":[]}
+{"id":"SC-464","cutMargin":1,"expected":"$0, 24 not made","returned":"$0, 0 boards, 24 not made","verdict":"correct","groups":[]}
+{"id":"SC-466","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-466","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-466","cutMargin":1,"expected":"$22","returned":"$38, 4 boards","verdict":"incorrect","groups":["glue-offcuts"]}
+{"id":"SC-467","cutMargin":0,"expected":"$16","returned":"$500, 1 board · $500, 1 board","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-467","cutMargin":0.25,"expected":"$16","returned":"$500, 1 board · $500, 1 board","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-467","cutMargin":1,"expected":"$16","returned":"$500, 1 board · $500, 1 board","verdict":"incorrect","groups":["missed-layouts"]}
+{"id":"SC-468","cutMargin":0,"expected":"$0","returned":"$0, 2 boards · $0, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-468","cutMargin":0.25,"expected":"$0","returned":"$0, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-468","cutMargin":1,"expected":"$0","returned":"$0, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-469","cutMargin":0,"expected":"$3","returned":"$3, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-469","cutMargin":0.25,"expected":"$3","returned":"$3, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-469","cutMargin":1,"expected":"$3","returned":"$3, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-470","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-470","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-470","cutMargin":1,"expected":"$24","returned":"$24, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-471","cutMargin":0,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-471","cutMargin":0.25,"expected":"$6","returned":"$6, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-471","cutMargin":1,"expected":"$0, 1 not made","returned":"$0, 0 boards, 1 not made","verdict":"correct","groups":[]}
+{"id":"SC-472","cutMargin":0,"expected":"$0.5","returned":"$0.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-472","cutMargin":0.25,"expected":"$0.5","returned":"$0.5, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-472","cutMargin":1,"expected":"$0, 2 not made","returned":"$0, 0 boards, 2 not made","verdict":"correct","groups":[]}
+{"id":"SC-473","cutMargin":0,"expected":"$39","returned":"$39, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-473","cutMargin":0.25,"expected":"$39","returned":"$39, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-473","cutMargin":1,"expected":"$43","returned":"$43, 5 boards","verdict":"correct","groups":[]}
+{"id":"SC-474","cutMargin":0,"expected":"$32","returned":"$32, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-474","cutMargin":0.25,"expected":"$32","returned":"$32, 4 boards","verdict":"correct","groups":[]}
+{"id":"SC-474","cutMargin":1,"expected":"$8, 6 not made","returned":"$0, 0 boards, 16 not made","verdict":"incorrect","groups":["no-partial-plan"]}
+{"id":"SC-475","cutMargin":0,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-475","cutMargin":0.25,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-475","cutMargin":1,"expected":"$16","returned":"$16, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-476","cutMargin":0,"expected":"$11","returned":"$11, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-476","cutMargin":0.25,"expected":"$22","returned":"$22, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-476","cutMargin":1,"expected":"$22","returned":"$22, 2 boards","verdict":"correct","groups":[]}
+{"id":"SC-477","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-477","cutMargin":0.25,"expected":"$5.5","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["board-size"]}
+{"id":"SC-477","cutMargin":1,"expected":"$11","returned":"$0, 0 boards, 2 not made","verdict":"incorrect","groups":["board-size"]}
+{"id":"SC-478","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-478","cutMargin":0.25,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-478","cutMargin":1,"expected":"$8","returned":"$8, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-479","cutMargin":0,"expected":"$8","returned":"$12, 3 boards","verdict":"incorrect","groups":["glue-joint-kerf"]}
+{"id":"SC-479","cutMargin":0.25,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-479","cutMargin":1,"expected":"$12","returned":"$12, 3 boards","verdict":"correct","groups":[]}
+{"id":"SC-480","cutMargin":0,"expected":"$5.5","returned":"$5.5, 1 board","verdict":"correct","groups":[]}
+{"id":"SC-480","cutMargin":0.25,"expected":"$5.5","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["board-size"]}
+{"id":"SC-480","cutMargin":1,"expected":"$5.5","returned":"$0, 0 boards, 1 not made","verdict":"incorrect","groups":["board-size"]}
