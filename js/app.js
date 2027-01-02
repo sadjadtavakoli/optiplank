@@ -4,7 +4,7 @@
 // stock comes from the global pool filtered by library chips.
 
 import { createNeededPiece, createStockItem, createStock, createConstraints, createLibrary, defaultLibraryColor, DEFAULT_CONSTRAINTS } from './models.js';
-import { optimize } from './optimizer.js';
+import { calculate, cancelCalculation, isCalculating } from './calculate.js';
 import { planCost } from './cost.js';
 import { DIMENSIONAL_PRESETS, SHEET_PRESETS } from './presets.js';
 import {
@@ -315,7 +315,10 @@ async function handleAuthStateChanged(user) {
   if (savedConstraints) setConstraints(savedConstraints);
 }
 
+// Also drops a calculation that is still going: its plan would not belong here.
 function hidePlan() {
+  cancelCalculation();
+  updatePiecesEmptyState();
   resultsSection.hidden = true;
   emptyResults.hidden = false;
 }
@@ -331,7 +334,8 @@ function updatePiecesEmptyState() {
   }
   if (btnOptimize) {
     btnOptimize.disabled = count === 0;
-    btnOptimize.textContent = count === 0 ? '⌁ Calculate (add pieces first)' : '⌁ Calculate';
+    btnOptimize.textContent = isCalculating() ? 'Calculating…'
+      : count === 0 ? '⌁ Calculate (add pieces first)' : '⌁ Calculate';
   }
 }
 
@@ -1345,7 +1349,12 @@ btnOptimize.addEventListener('click', async () => {
     constraints = createConstraints(rawConstraints);
     // Cheapest first by the cost the page shows, which can differ by a cent
     // from the solver's own total.
-    results = optimize(pieces, stock, constraints).sort((a, b) => planCost(a) - planCost(b));
+    const calculation = calculate(pieces, stock, constraints);
+    updatePiecesEmptyState();
+    results = await calculation;
+    updatePiecesEmptyState();
+    if (!results) return; // left the project, or clicked again
+    results.sort((a, b) => planCost(a) - planCost(b));
   } catch (err) {
     // optimize can throw on an internal invariant; without a visible
     // error, the handler would silently reject with no plan and no
