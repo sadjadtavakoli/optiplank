@@ -7,6 +7,7 @@
 // `start` holds one column per row, with the single entry [row, 1] or [row, -1]
 // and the same sign as rhs[row]: together they are a first valid answer.
 const TINY = 1e-9;
+const SMALLEST_PIVOT = 1e-7;
 
 export class LinearProgram {
   constructor(rhs, start) {
@@ -31,9 +32,10 @@ export class LinearProgram {
     // usable column (instead of the best) cannot, so switch after many ties.
     for (let ties = 0; ;) {
       this.#updatePrices();
-      const entering = this.#chooseColumn(ties > 2 * this.size);
+      const takeFirst = ties > 2 * this.size;
+      const entering = this.#chooseColumn(takeFirst);
       if (entering < 0) return;
-      ties = this.#bringIn(entering) > TINY ? 0 : ties + 1;
+      ties = this.#bringIn(entering, takeFirst) > TINY ? 0 : ties + 1;
     }
   }
 
@@ -75,15 +77,17 @@ export class LinearProgram {
   }
 
   // Use as much of the column as possible, in place of the one that runs out first.
-  #bringIn(entering) {
+  #bringIn(entering, takeFirst) {
     const { entries } = this.columns[entering];
     const change = this.inverse.map(row => entries.reduce((sum, [r, k]) => sum + row[r] * k, 0));
     let leaving = -1;
     let amount = Infinity;
     for (let i = 0; i < this.size; i++) {
-      if (change[i] <= TINY) continue;
+      if (change[i] <= SMALLEST_PIVOT) continue;
       const ratio = Math.max(0, this.values[i]) / change[i];
-      if (ratio < amount - TINY || (ratio < amount + TINY && this.basis[i] < this.basis[leaving])) {
+      // Of equals, the largest: dividing by a small number blows up rounding noise.
+      const first = takeFirst ? this.basis[i] < this.basis[leaving] : change[i] > change[leaving];
+      if (ratio < amount - TINY || (ratio < amount + TINY && first)) {
         amount = Math.min(amount, ratio);
         leaving = i;
       }

@@ -190,6 +190,13 @@ function expectPlan(r, cost, boards, unmade = 0) {
     [board('1x8', 96, 7.25, 11), board('1x4', 96, 3.5, 5.5), board('1x10', 96, 9.25, 14)],
   ), 19.5, 2);
 
+  // Two short pieces under each other, beside a longer one that is scarce.
+  const grain = { canGlueWidth: false, grainSensitive: true };
+  expectPlan(plan(
+    [piece('a', 47, 3, { ...grain, quantity: 4 }), piece('b', 59, 7, { ...grain, quantity: 2 }), piece('c', 12, 4, { ...grain, quantity: 2 })],
+    [board('s', 117, 11, 4, { quantity: 2 })],
+  ), 8, 2);
+
   // Four cheap strips, among many boards that make the panel from two.
   const wide = [5.5, 6, 6.5, 7.25, 7.5, 8, 8.5, 9, 9.25, 10].map((w, i) => board(`b${w}`, 96, w, 20 + i));
   expectPlan(plan([piece('panel', 90, 11.5)], [board('cheap', 96, 3.5, 2), ...wide]), 8, 4);

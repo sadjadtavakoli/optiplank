@@ -42,9 +42,9 @@ function oneMore(fills, choice, capacity) {
   return next;
 }
 
-// The fills with 0 up to choice.max more of `choice`.
-function addChoice(fills, choice, capacity) {
-  let result = fills;
+// The fills with 1 up to choice.max more of `choice`.
+function withChoice(fills, choice, capacity) {
+  let result = [];
   let layer = fills;
   for (let count = 1; count <= choice.max && layer.length > 0; count++) {
     const next = oneMore(layer, choice, capacity);
@@ -53,6 +53,8 @@ function addChoice(fills, choice, capacity) {
   }
   return result;
 }
+
+const addChoice = (fills, choice, capacity) => mergeUseful(fills, withChoice(fills, choice, capacity));
 
 // Drop a fill when another one is as small and worth as much. The rest of them
 // are marked useful.
@@ -103,8 +105,9 @@ function stacksByWidth(blocks, length) {
       stack = { width: block.width, own: [] };
       stacks.push(stack);
     }
-    stack.own = mergeUseful(stack.own, oneMore(fills, choice, length));
-    fills = addChoice(fills, choice, length);
+    const withIt = withChoice(fills, choice, length);
+    stack.own = mergeUseful(stack.own, withIt);
+    fills = mergeUseful(fills, withIt);
     stack.fills = fills;
   }
   return stacks;

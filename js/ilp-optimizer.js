@@ -274,7 +274,7 @@ class Search {
   addNearlyBest({ lp, useful }, goal) {
     const state = this.start();
     const available = this.available(state);
-    const aFew = n => (this.random() < 0.5 ? n : Math.min(n, Math.ceil(this.random() * this.maxStrips)));
+    const aFew = n => (this.random() < 0.5 ? n : Math.min(n, Math.floor(this.random() * this.maxStrips)));
     for (let t = 0; t < NEARLY_BEST; t++) {
       for (const board of this.boards) {
         const column = this.layOut(board, lp.prices, useful.map(aFew), 0.5);
