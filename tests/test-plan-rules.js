@@ -1,6 +1,6 @@
 // Product rules the plan must follow: kerf, cut margin and glue joints.
 import assert from 'node:assert/strict';
-import { ilpOptimize } from '../js/ilp-optimizer.js';
+import { ilpOptimize, Search } from '../js/ilp-optimizer.js';
 import { createNeededPiece, createStockItem, createConstraints } from '../js/models.js';
 
 const piece = (name, length, width, more = {}) => createNeededPiece({ name, length, width, thickness: 0.75, ...more });
@@ -143,7 +143,7 @@ function expectPlan(r, cost, boards, unmade = 0) {
 // CW26: boards show the pieces that were asked for, each under its own name, and nothing else.
 {
   const drawn = r => r.boards.flatMap(b => b.pieces.map(p => p.piece.name)).sort();
-  const laidOut = r => r.boards.flatMap(b => b.layout.flatMap(c => c.items.map(i => i.name))).sort();
+  const laidOut = r => r.boards.flatMap(b => b.layout.map(i => i.name)).sort();
   const x6 = board('1x6', 96, 5.5, 8);
 
   const one = plan([piece('Shelf', 36, 5)], [x6]);
@@ -169,4 +169,104 @@ function expectPlan(r, cost, boards, unmade = 0) {
   const options = ilpOptimize([piece('Shelf', 36, 5)], [board('1x6', 96, 5.5, 8, { onHand: 10 })], createConstraints());
   for (const o of options) expectPlan(o, 0, 1);
 }
+// CW23: mixed layouts and glue-ups that the old list of patterns left out.
+{
+  const fixed = { canGlueWidth: false, grainSensitive: true };
+  const sheet = board('ply', 96, 48, 45);
+  // 40 + 28 + 28 in each of two columns.
+  expectPlan(plan([piece('rail', 39.5, 5, { quantity: 2 }), piece('stile', 27.25, 5, { quantity: 4 })], [board('1x12', 96, 11.25, 18)]), 18, 1);
+  // Two column widths, each twice; two sizes over many sheets.
+  expectPlan(plan([piece('deep', 90, 14, { ...fixed, quantity: 2 }), piece('shallow', 90, 8, { ...fixed, quantity: 2 })], [sheet]), 45, 1);
+  expectPlan(plan([piece('tall', 60, 23, { ...fixed, quantity: 20 }), piece('small', 34, 15, { ...fixed, quantity: 30 })], [sheet]), 450, 10);
+  // Two rows, each ripped in its own way.
+  const solid = { canGlueWidth: false };
+  expectPlan(plan(
+    [piece('a', 40, 20, solid), piece('b', 55, 12, solid), piece('c', 27, 11, { ...solid, quantity: 2 })],
+    [board('p', 96, 23, 30)], { kerfWidth: 0, cutMargin: 0 },
+  ), 30, 1);
+  // The space below a column that ran out is used: 1x10 and 1x4, not two 1x8.
+  expectPlan(plan(
+    [piece('stile', 30, 2.5, { ...solid, quantity: 8 }), piece('rail', 12, 2.5, { ...solid, quantity: 8 })],
+    [board('1x8', 96, 7.25, 11), board('1x4', 96, 3.5, 5.5), board('1x10', 96, 9.25, 14)],
+  ), 19.5, 2);
+
+  // Two short pieces under each other, beside a longer one that is scarce.
+  const grain = { canGlueWidth: false, grainSensitive: true };
+  expectPlan(plan(
+    [piece('a', 47, 3, { ...grain, quantity: 4 }), piece('b', 59, 7, { ...grain, quantity: 2 }), piece('c', 12, 4, { ...grain, quantity: 2 })],
+    [board('s', 117, 11, 4, { quantity: 2 })],
+  ), 8, 2);
+
+  // Four cheap strips, among many boards that make the panel from two.
+  const wide = [5.5, 6, 6.5, 7.25, 7.5, 8, 8.5, 9, 9.25, 10].map((w, i) => board(`b${w}`, 96, w, 20 + i));
+  expectPlan(plan([piece('panel', 90, 11.5)], [board('cheap', 96, 3.5, 2), ...wide]), 8, 4);
+  // Strips limited to what the stock can give.
+  expectPlan(plan([piece('panel', 90, 9)], [
+    board('a', 96, 3.5, 5, { quantity: 2 }), board('b', 96, 3.5025, 6, { quantity: 1 }), board('c', 96, 3.5045, 50, { quantity: 1 }),
+  ]), 16, 3);
+}
+
+// CW25: fewer boards only when the cost is really the same. Two short
+// boards cost 2.0247, one long board 2.025.
+{
+  const hard = (...size) => board(...size, { type: 'hardwood' });
+  const two = [piece('a', 30, 5, { quantity: 2, grainSensitive: true, canGlueWidth: false })];
+  expectPlan(plan(two, [hard('short', 31, 5.5, 1.14), hard('long', 64, 11.25, 0.54)]), 2.02, 2);
+}
+
+// CW23: a panel cut whole from one board and glued from others is made once.
+{
+  const job = [[21, 5.5, 1], [57, 9.5, 3]].map(([l, w, quantity]) => piece(`${l}`, l, w, { quantity, grainSensitive: true }));
+  const r = plan(job, [board('a', 96, 5.5, 8.41), board('b', 72, 5.5, 6.55), board('c', 120, 9.25, 12.09)]);
+  assert.equal(r.assignments.length, 4);
+}
+
+// CW23: small jobs that the first version of the search made dearer.
+{
+  // [quantity, length, width, may be glued, grain] and [length, width, price, quantity, owned]
+  const job = (pieces, stock) => [
+    pieces.map(([quantity, l, w, glue, grain], i) => piece(`p${i}`, l, w, { quantity, canGlueWidth: !!glue, grainSensitive: !!grain })),
+    stock.map(([l, w, price, quantity = null, onHand = 0], i) => board(`s${i}`, l, w, price, { quantity, onHand })),
+  ];
+  const cases = [
+    [87.5, [[3, 23, 19], [2, 24, 21], [1, 72, 14]], [[96, 48, 87.5]]],
+    [31.74, [[3, 66, 5.5, 1, 1]], [[96, 11.25, 15.87, 3], [48, 3.5, 2.78]]],
+    [20.06, [[2, 96, 3.5, 1, 1], [2, 30, 4.5, 1], [1, 96, 3, 1]], [[96, 11.25, 22.9, 1], [96, 11.25, 20.06, null, 1]]],
+    [26.2, [[3, 26, 5, 1], [1, 29, 4, 1], [3, 50, 6.5, 1, 1]], [[48, 3.5, 1.91, null, 1], [96, 11.25, 13.1]]],
+    // A piece and the same piece turned are one piece.
+    [8, [[1, 21, 20], [1, 24, 12], [1, 22, 48, 0, 1]].map(([q, l, w, ...m]) => [q, w, l, ...m]), [[96, 24, 8, 1]]],
+    // Two side by side and two under each other are not four.
+    [0, [[1, 43, 10, 0, 1], [2, 19, 10]], [[60, 30, 32.19, null, 1], [60, 30, 36.82, 2]]],
+  ];
+  for (const [cost, ...rows] of cases) {
+    const [pieces, stock] = job(...rows);
+    for (const r of [plan(pieces, stock), plan([...pieces].reverse(), [...stock].reverse())]) {
+      assert.deepEqual([r.totalCost, r.unassigned.length], [cost, 0]);
+    }
+  }
+  // Very large quantities.
+  expectPlan(plan([piece('a', 90, 5, { quantity: 200000 })], [board('1x6', 96, 5.5, 8)]), 1600000, 200000);
+}
+
+// The lower limit is never above a plan that exists, also where stock runs out.
+{
+  let seed = 3;
+  const random = (from, to) => from + Math.floor((seed = (seed * 48271) % 2147483647) / 2147483647 * (to - from + 1));
+  for (let n = 0; n < 300; n++) {
+    const pieces = Array.from({ length: random(2, 3) }, (_, i) => piece(`p${i}`, random(6, 96), random(3, 30), {
+      canGlueWidth: random(0, 2) === 0, grainSensitive: random(0, 1) === 1,
+    }));
+    const stock = [[96, 48, 0, 1], [96, 12, 1, 2]].map(([l, w, paid, quantity], i) => board(`s${i}`, l, w, paid * random(5, 40), { quantity }));
+    const constraints = createConstraints({ kerfWidth: 0.25 });
+    const goal = {
+      boardCost: s => s.price, glueCost: 0, glue: true, missingCost: 1000,
+      better: (a, b) => a.score < b.score, proves: () => false,
+    };
+    const search = new Search(pieces, stock, constraints);
+    const limit = search.lowerLimit(search.relax(search.start(), goal, {}), goal);
+    const { score } = search.cheapest(goal, 1000);
+    assert.ok(limit <= score + 1e-6, `limit ${limit} above a plan of ${score}`);
+  }
+}
+
 console.log('test-plan-rules: all passed');

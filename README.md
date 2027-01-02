@@ -51,7 +51,7 @@ npm test
 
 ## Tech Stack
 
-Vanilla HTML + CSS + JS. No framework, no build step. Uses [javascript-lp-solver](https://github.com/nickmccurdy/javascript-lp-solver) for the ILP engine, [Firebase](https://firebase.google.com/) for optional cloud save, and [Tesseract.js](https://tesseract.projectnaptha.com/) for the label scanner.
+Vanilla HTML + CSS + JS. No framework, no build step. Uses [Firebase](https://firebase.google.com/) for optional cloud save, and [Tesseract.js](https://tesseract.projectnaptha.com/) for the label scanner.
 
 ## Cloudflare staging
 
