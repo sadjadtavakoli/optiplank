@@ -5,7 +5,8 @@ import { bestLayout, worthLimit } from '../js/layouts.js';
 const kerf = 0.125;
 const E = 1e-6;
 const board = { width: 48, length: 96 + kerf };
-const item = (width, length, worth, max) => ({ width, length: length + kerf, worth, max });
+let row = 0;
+const item = (width, length, worth, max) => ({ row: row++, width, length: length + kerf, worth, max });
 const worthOf = cuts => cuts.reduce((sum, c) => sum + c.item.worth, 0);
 
 // Can be cut apart with straight cuts from edge to edge, one kerf each.
@@ -53,6 +54,13 @@ for (let job = 0; job < 150; job++) {
 {
   const cuts = bestLayout({ width: 11.25, length: 96 + kerf }, [item(3.5, 67.5, 5.5, 20), item(7.5, 47.5, 18, 1)], kerf);
   assert.equal(worthOf(cuts), 23.5);
+}
+
+// A piece and the same piece turned share their number.
+{
+  const upright = item(20, 30, 1, 3);
+  const cuts = bestLayout(board, [upright, { ...upright, width: 30, length: 20 + kerf }], kerf);
+  assert.equal(cuts.length, 3);
 }
 
 // Nothing to cut, or nothing that fits.

@@ -34,6 +34,9 @@ const TINY = 1e-6;
 // What is needed, and what it can be cut from
 // ──────────────────────────────────────────────
 
+// The order of the rows on the page must not change the plan, so sort them.
+const bySize = (a, b) => a.thickness - b.thickness || a.width - b.width || a.length - b.length;
+
 // Pieces of one size are one group, whatever their names.
 function groupPieces(pieces) {
   const groups = new Map();
@@ -44,7 +47,8 @@ function groupPieces(pieces) {
     groups.get(key).pieces.push(piece);
     groups.get(key).quantity += piece.quantity;
   }
-  return [...groups.values()];
+  return [...groups.values()].sort((a, b) => bySize(a.piece, b.piece)
+    || !!a.piece.canGlueWidth - !!b.piece.canGlueWidth || !!a.piece.grainSensitive - !!b.piece.grainSensitive);
 }
 
 // The strips that could make up each glued panel. Panels of one length and
@@ -58,8 +62,10 @@ function createStrips(groups, stocks, { cutMargin, minGlueStripWidth }) {
     group.glueWidth = piece.width + cutMargin;
     const length = piece.length + cutMargin;
     for (const stock of stocks) {
+      // Also where the board itself is too short: a longer one may have room for
+      // two strips of that width.
       const { width, thickness } = stock;
-      if (!sameThickness(thickness, piece.thickness) || !fits(length, stock.length)) continue;
+      if (!sameThickness(thickness, piece.thickness)) continue;
       // As wide as the panel is not a strip, it is a solid part.
       if (!fits(minGlueStripWidth, width) || fits(group.glueWidth, width)) continue;
       const key = [width.toFixed(4), length.toFixed(4), thickness.toFixed(4)].join('|');
@@ -310,20 +316,31 @@ class Search {
     return { group, strips, counts, entries: [[group.row, 1], ...[...counts].map(([row, n]) => [row, -n])] };
   }
 
-  // No plan costs less than this. The layouts found are very good but perhaps
-  // not the best possible, so scale the prices until no layout can beat its board.
+  // No plan costs less than this. The layouts and glue-ups found are very good but
+  // perhaps not the best possible, so lower the prices until none can beat its
+  // board or its panel. What is needed, at those prices, is the limit; a board
+  // that runs out has a negative price, which stays as it is.
   lowerLimit({ lp, useful }, goal) {
+    const state = this.start();
+    const prices = [...lp.prices];
+    if (goal.glue) {
+      for (const { row, strips, glueWidth } of this.groups) {
+        const glueUp = cheapestGlueUp(strips, prices, this.available(state), glueWidth, this.maxStrips);
+        if (glueUp) prices[row] = Math.min(prices[row], glueUp.cost + goal.glueCost);
+      }
+    }
     let scale = 1;
     for (const board of this.boards) {
-      const limit = worthLimit(board.size, this.worthCutting(board, lp.prices, useful), this.kerf);
-      const price = goal.boardCost(board.stock) - lp.prices[board.limitRow];
+      const limit = worthLimit(board.size, this.worthCutting(board, prices, useful), this.kerf);
+      const price = goal.boardCost(board.stock) - prices[board.limitRow];
       if (limit > price) scale = Math.min(scale, price / limit);
     }
-    return lp.cost * scale;
+    return this.groups.reduce((sum, g) => sum + g.quantity * prices[g.row] * scale, 0)
+      + this.boards.reduce((sum, b, i) => sum + state.left[i] * prices[b.limitRow], 0);
   }
 
   choose(state, column, times) {
-    state.chosen.push(...Array(times).fill(column));
+    for (let n = 0; n < times; n++) state.chosen.push(column);
     if (column.board) {
       state.left[this.boards.indexOf(column.board)] -= times;
       for (const [row, n] of column.counts) {
@@ -497,10 +514,11 @@ class Search {
     const unassigned = [];
     for (const group of this.groups) {
       const pieces = group.pieces.map(piece => ({ piece, count: piece.quantity }));
+      let next = 0;
       const take = () => {
-        while (pieces[0].count === 0) pieces.shift();
-        pieces[0].count -= 1;
-        return pieces[0].piece;
+        while (pieces[next].count === 0) next += 1;
+        pieces[next].count -= 1;
+        return pieces[next].piece;
       };
       const claim = glueUp => {
         const assignment = { neededPiece: take(), sourceStock: null, rotated: false, glueUp };
@@ -517,10 +535,11 @@ class Search {
       for (let i = 0; i < plan.missing[group.row]; i++) unassigned.push({ ...take(), quantity: 1 });
     }
 
+    claims.forEach(list => list.reverse());
     const boards = plan.boards.map(({ board: { stock }, cuts }) => {
       const board = { stock, pieces: [], layout: [] };
       for (const { item: { row, width, length: withKerf, rotated }, x, y } of cuts) {
-        const assignment = claims[row].shift();
+        const assignment = claims[row].pop();
         if (!assignment) continue;
         const { neededPiece: piece, glueUp } = assignment;
         const length = withKerf - this.kerf;
@@ -579,7 +598,8 @@ function priceStep(stocks) {
 }
 
 export function ilpOptimize(neededPieces, availableStock, constraints) {
-  const stocks = expandInventory(availableStock);
+  const stocks = expandInventory(availableStock).sort((a, b) => bySize(a, b)
+    || stockCost(a) - stockCost(b) || (a.quantity ?? Infinity) - (b.quantity ?? Infinity) || 0);
   const search = new Search(neededPieces, stocks, constraints);
 
   // At equal cost: fewer boards, then fewer glue-ups. For the linear program they

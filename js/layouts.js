@@ -1,23 +1,28 @@
 import { fits, countFit } from './geometry.js';
 
+const MAX_HEIGHTS = 300;
+
 // Finds the most valuable way to cut one board.
 //
 // All cuts are straight and go from edge to edge: the board is crosscut into
 // rows, each row is ripped into columns, each column is crosscut into blocks.
 // A block is one item, or several of the same item side by side.
 //
-// item: { width, length, worth, max, ... }. `length` includes the saw cut after
+// item: { row, width, length, worth, max, ... }. Items with the same `row` are one
+// piece, upright and turned, and share `max`. `length` includes the saw cut after
 // it, and so does the `length` given for the board. `max` is how many are useful.
 
 // Every item, and every number of it that fits side by side. Narrowest first.
 function blocksOf(items, boardWidth, kerf) {
   const blocks = [];
+  const supplies = new Map();
   for (const item of items) {
-    const stock = { item, left: item.max };
+    if (!supplies.has(item.row)) supplies.set(item.row, { left: item.max, worth: item.worth });
+    const supply = supplies.get(item.row);
     const most = Math.min(item.max, countFit(boardWidth + kerf, item.width + kerf));
     for (let across = 1; across <= most; across++) {
       blocks.push({
-        stock, across, length: item.length, worth: item.worth * across,
+        item, supply, across, length: item.length, worth: item.worth * across,
         width: item.width * across + kerf * (across - 1),
       });
     }
@@ -97,7 +102,7 @@ function stacksByWidth(blocks, length) {
   const stacks = [];
   let fills = EMPTY;
   for (const block of blocks) { // narrowest first
-    const max = Math.min(Math.floor(block.stock.left / block.across), countFit(length, block.length));
+    const max = Math.min(Math.floor(block.supply.left / block.across), countFit(length, block.length));
     if (max < 1) continue;
     const choice = { size: block.length, worth: block.worth, max, block };
     let stack = stacks[stacks.length - 1];
@@ -115,7 +120,7 @@ function stacksByWidth(blocks, length) {
 
 // How many of each item a column takes, and a row of columns.
 function countStack(stack, times = 1, counts = new Map()) {
-  for (const [{ block: { stock, across } }, n] of choicesOf(stack)) counts.set(stock, (counts.get(stock) || 0) + across * n * times);
+  for (const [{ block: { supply, across } }, n] of choicesOf(stack)) counts.set(supply, (counts.get(supply) || 0) + across * n * times);
   return counts;
 }
 
@@ -125,7 +130,7 @@ function countRow(row, times = 1, counts = new Map()) {
 }
 
 // How many times there are enough items left for that.
-const enoughFor = counts => Math.min(...[...counts].map(([stock, n]) => Math.floor(stock.left / n)));
+const enoughFor = counts => Math.min(...[...counts].map(([supply, n]) => Math.floor(supply.left / n)));
 
 // The best columns for a row of this height.
 function bestRow(stacks, height, width, kerf, relaxed) {
@@ -147,6 +152,28 @@ function bestRow(stacks, height, width, kerf, relaxed) {
   return fills[fills.length - 1];
 }
 
+// Heights a row can have: lengths stacked on each other, lowest first. All of
+// them, or only those of one length repeated up to `times`.
+function rowHeights(blocks, room, times) {
+  const lengths = [...new Set(blocks.filter(b => b.supply.left > 0).map(b => b.length))];
+  const heights = new Map();
+  const add = height => {
+    const key = Math.round(height * 1000);
+    if (!fits(height, room) || heights.has(key)) return false;
+    heights.set(key, height);
+    return true;
+  };
+  if (times < Infinity) {
+    for (const length of lengths) for (let n = 1; n <= times; n++) add(n * length);
+  } else {
+    for (const open = [0]; open.length > 0 && heights.size <= MAX_HEIGHTS;) {
+      const height = open.pop();
+      for (const length of lengths) if (add(height + length)) open.push(height + length);
+    }
+  }
+  return [...heights.values()].sort((a, b) => a - b);
+}
+
 // The best way to split the board into rows: { worth, rows: [height, ...] }.
 function bestRows(blocks, board, kerf, relaxed) {
   const stacks = stacksByWidth(blocks, board.length);
@@ -159,13 +186,9 @@ function bestRows(blocks, board, kerf, relaxed) {
   const sideBySide = stacks.length > 0 && fits(2 * stacks[0].width + kerf, board.width);
   if (!sideBySide) return { worth: row(board.length).worth, rows: [board.length] };
 
-  const heights = new Map();
-  for (const { length, stock } of blocks) {
-    if (stock.left <= 0) continue;
-    for (let h = length, n = 0; n < 2 && fits(h, board.length); h += length, n++) heights.set(Math.round(h * 1000), h);
-  }
+  const heights = rowHeights(blocks, board.length, relaxed ? Infinity : 2);
   let fills = EMPTY;
-  for (const height of [...heights.values()].sort((a, b) => a - b)) {
+  for (const height of heights) {
     const columns = row(height);
     const { worth } = columns;
     if (worth <= bestFill(fills, height).worth + 1e-9) continue; // lower rows do as well
@@ -178,7 +201,7 @@ function bestRows(blocks, board, kerf, relaxed) {
     if (relaxed) return fill.worth + rest.worth;
     const counts = countRow(rest);
     for (const [{ columns }, n] of choicesOf(fill)) countRow(columns, n, counts);
-    return [...counts].reduce((sum, [stock, n]) => sum + stock.item.worth * Math.min(n, stock.left), 0);
+    return [...counts].reduce((sum, [supply, n]) => sum + supply.worth * Math.min(n, supply.left), 0);
   };
   let best = { worth: worthOf(EMPTY[0], row(board.length)), rows: [board.length] };
   for (const fill of fills) {
@@ -192,20 +215,31 @@ function bestRows(blocks, board, kerf, relaxed) {
   return best;
 }
 
-// No layout of this board can be worth more than this.
+// No layout of this board can be worth more than this. Infinity when there are
+// too many possible rows to look at.
 export function worthLimit(board, items, kerf) {
-  return bestRows(blocksOf(items, board.width, kerf), board, kerf, true).worth;
+  const blocks = blocksOf(items, board.width, kerf);
+  if (rowHeights(blocks, board.length, Infinity).length > MAX_HEIGHTS) return Infinity;
+  return bestRows(blocks, board, kerf, true).worth;
 }
 
 // A very good layout: [{ item, x, y }, ...], x across the board and y along it.
+// Cuts it twice, once with the best rows and once starting with the whole board
+// as one row, and returns the better one.
+export function bestLayout(board, items, kerf) {
+  const worthOf = cuts => cuts.reduce((sum, { item }) => sum + item.worth, 0);
+  const [inRows, asOne] = [false, true].map(asOneRow => cutBoard(board, items, kerf, asOneRow));
+  return worthOf(asOne) > worthOf(inRows) + 1e-9 ? asOne : inRows;
+}
+
 // Rows and columns are chosen together, then cut one by one; what is then left
 // of the row, and of the board, is planned again.
-export function bestLayout(board, items, kerf) {
+function cutBoard(board, items, kerf, asOneRow) {
   const blocks = blocksOf(items, board.width, kerf);
   const cuts = [];
-  for (let y = 0; ;) {
-    const rest = { width: board.width, length: board.length - y };
-    const plan = bestRows(blocks, rest, kerf, false);
+  let y = asOneRow ? cutRow(blocks, board.length, board.width, kerf, 0, cuts) : 0;
+  for (; ;) {
+    const plan = bestRows(blocks, { width: board.width, length: board.length - y }, kerf, false);
     if (plan.worth <= 1e-9) return cuts;
     y += cutRow(blocks, plan.rows[0], board.width, kerf, y, cuts);
   }
@@ -230,10 +264,10 @@ function cutRow(blocks, height, width, kerf, y, cuts) {
 // Cuts one column and returns the length it used.
 function cutColumn(stack, x, y, kerf, cuts) {
   let length = 0;
-  for (const [{ block: { stock, across, length: size } }, times] of choicesOf(stack)) {
-    for (let t = 0; t < times && stock.left >= across; t++) {
-      for (let a = 0; a < across; a++) cuts.push({ item: stock.item, x: x + a * (stock.item.width + kerf), y: y + length });
-      stock.left -= across;
+  for (const [{ block: { item, supply, across, length: size } }, times] of choicesOf(stack)) {
+    for (let t = 0; t < times && supply.left >= across; t++) {
+      for (let a = 0; a < across; a++) cuts.push({ item, x: x + a * (item.width + kerf), y: y + length });
+      supply.left -= across;
       length += size;
     }
   }
