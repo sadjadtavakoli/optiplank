@@ -1,7 +1,7 @@
 // CW28: numbers are read as typed or refused by name, never changed.
 import assert from 'node:assert/strict';
 import { makeDoc } from './_mockdom.js';
-import { createNeededPiece, createStockItem, createConstraints, MAX_PIECE_QUANTITY } from '../js/models.js';
+import { createNeededPiece, createStockItem, createConstraints, MAX_QUANTITY } from '../js/models.js';
 import { buildPieceRow, readPiecesFromTable, checkPiecesTable, readConstraints, setConstraints, checkSettings, parsePastedPieces } from '../js/ui.js';
 
 const PIECE = { name: 'Shelf', length: 30, width: 5, thickness: 0.75, quantity: 1 };
@@ -22,7 +22,7 @@ for (const [bad, message] of [
   [{ quantity: 2.7 }, /quantity must be a whole number/],
   [{ quantity: 1e9 }, /quantity must be 1,000,000 or less/],
 ]) assert.throws(() => createNeededPiece({ ...PIECE, ...bad }), message, JSON.stringify(bad));
-assert.equal(createNeededPiece({ ...PIECE, quantity: MAX_PIECE_QUANTITY }).quantity, 1000000);
+assert.equal(createNeededPiece({ ...PIECE, quantity: MAX_QUANTITY }).quantity, 1000000);
 
 for (const [bad, message] of [
   [{ width: 0 }, /width must be above 0/],
@@ -32,6 +32,7 @@ for (const [bad, message] of [
   [{ quantity: 1.5 }, /quantity must be a whole number/],
   [{ quantity: -1 }, /quantity must be 0 or more/],
   [{ onHand: 1.5 }, /on hand must be a whole number/],
+  [{ onHand: 1e8 }, /on hand must be 1,000,000 or less/],
   [{ onHand: -1 }, /on hand must be 0 or more/],
 ]) assert.throws(() => createStockItem({ ...BOARD, ...bad }), message, JSON.stringify(bad));
 assert.equal(createStockItem({ ...BOARD, quantity: 0 }).quantity, 0, 'sold-out stock is valid');
@@ -104,6 +105,11 @@ assert.equal(checkPiecesTable(table({ name: 'Top' })).length, 3);
   assert.deepEqual(checkPiecesTable(tbody).map(m => m.slice(0, 13)), ['Piece 3 (Bad)', 'Piece 3 (Bad)']);
 }
 
+{
+  const [piece] = parsePastedPieces('Shelf\t24\t5\t0.75\t\tno');
+  assert.match(checkPiecesTable(table(piece))[0], /quantity is required/, 'an empty quantity cell is refused, as when typed');
+}
+
 // --- Shop settings
 {
   const inputs = {};
@@ -117,6 +123,7 @@ assert.equal(checkPiecesTable(table({ name: 'Top' })).length, 3);
   assert.ok(inputs['cut-margin'].getAttribute('aria-invalid'));
   assert.ok(!inputs['kerf-width'].getAttribute('aria-invalid'));
   setConstraints({ cutMargin: 0.25 });
+  assert.ok(!inputs['cut-margin'].getAttribute('aria-invalid'), 'replacing the settings clears their marks');
   assert.deepEqual(checkSettings(), []);
   assert.deepEqual(readConstraints(), { kerfWidth: 0.125, minGlueStripWidth: 2, maxGlueJoints: 4, cutMargin: 0.25 }, 'blank settings use the defaults');
 }

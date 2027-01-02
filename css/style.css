@@ -241,8 +241,8 @@ textarea:focus {
   border-color: var(--rust);
   box-shadow: 0 0 0 2px rgba(181, 101, 29, 0.18);
 }
-input[aria-invalid="true"],
-.inline-table input[aria-invalid="true"] { border-color: var(--red); background: #fdecec; }
+/* !important: a refused value stays marked over every table, form and focus style. */
+input[aria-invalid="true"] { border-color: var(--red) !important; background: #fdecec !important; }
 input[type="checkbox"] { accent-color: var(--rust); }
 
 /* ---------- top bar ---------- */

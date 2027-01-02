@@ -5,8 +5,8 @@ export const DEFAULT_CONSTRAINTS = Object.freeze({
   cutMargin: 0.5,
 });
 
-// The largest quantity one piece row may ask for.
-export const MAX_PIECE_QUANTITY = 1000000;
+// The largest number of pieces or owned boards one row may have.
+export const MAX_QUANTITY = 1000000;
 
 const size = label => ({ label, above: 0 });
 
@@ -16,7 +16,7 @@ export const PIECE_NUMBERS = {
   length: size('length'),
   width: size('width'),
   thickness: size('thickness'),
-  quantity: { label: 'quantity', whole: true, min: 1, max: MAX_PIECE_QUANTITY },
+  quantity: { label: 'quantity', whole: true, min: 1, max: MAX_QUANTITY },
 };
 export const STOCK_NUMBERS = {
   length: size('length'),
@@ -24,7 +24,7 @@ export const STOCK_NUMBERS = {
   thickness: size('thickness'),
   price: { label: 'price', min: 0 },
   quantity: { label: 'quantity', whole: true, min: 0, optional: true }, // null = unlimited
-  onHand: { label: 'on hand', whole: true, min: 0 },
+  onHand: { label: 'on hand', whole: true, min: 0, max: MAX_QUANTITY },
 };
 export const CONSTRAINT_NUMBERS = {
   kerfWidth: { label: 'kerf', min: 0 },

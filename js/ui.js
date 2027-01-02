@@ -168,7 +168,10 @@ export function readConstraints() {
 }
 
 export function setConstraints(c) {
-  for (const [field, el] of Object.entries(settingInputs())) el.value = c[field] ?? '';
+  for (const [field, el] of Object.entries(settingInputs())) {
+    el.value = c[field] ?? '';
+    el.removeAttribute('aria-invalid');
+  }
 }
 
 export function checkSettings() {
@@ -435,7 +438,7 @@ export function parsePastedPieces(text) {
       length: cols[1],
       width: cols[2],
       thickness: cols[3],
-      quantity: cols[4] || 1,
+      quantity: cols[4] ?? 1,
       canGlueWidth: cols[5] !== 'false' && cols[5] !== 'no' && cols[5] !== '0',
       grainSensitive: cols[6] === 'true' || cols[6] === 'yes' || cols[6] === '1',
     };

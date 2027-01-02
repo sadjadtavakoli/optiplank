@@ -1475,7 +1475,7 @@ importFile.addEventListener('change', async () => {
               thickness: stock.thickness,
               price: stock.price,
               quantity: stock.quantity ?? null,
-              onHand: stock.onHand || 0,
+              onHand: stock.onHand ?? 0,
               libraries: Array.isArray(stock.libraries) ? stock.libraries : [],
             });
             await storage.saveStock(safe);
