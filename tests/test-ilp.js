@@ -33,7 +33,8 @@ const constraints = createConstraints();
 }
 
 // Test 3: Glue-up + leftover reuse (the bug scenario)
-// Base needs glue-up from 3 boards, legs should come from leftover — total 3 boards not 7
+// Base is glued from four 3.375 strips; beside them is room for 2.0 strips that make
+// two of the legs — total 2 boards, where whole-width strips need 3.
 {
   const pieces = [
     createNeededPiece({ name: 'Base', length: 30, width: 12, thickness: 0.75, canGlueWidth: true }),
@@ -43,8 +44,8 @@ const constraints = createConstraints();
 
   const results = ilpOptimize(pieces, stock, constraints);
   console.log(`Test 3: cost=$${results[0].totalCost}, boards=${results[0].purchases[0]?.quantity}`);
-  assert.equal(results[0].totalCost, 24.00); // 3 boards × $8
-  assert.equal(results[0].purchases[0].quantity, 3);
+  assert.equal(results[0].totalCost, 16.00); // 2 boards × $8
+  assert.equal(results[0].purchases[0].quantity, 2);
   console.log('Test 3 passed: glue-up boards reuse leftover for legs');
 }
 

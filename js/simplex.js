@@ -6,6 +6,8 @@
 // column: { cost, entries: [[row, coefficient], ...] }
 // `start` holds one column per row, with the single entry [row, 1] or [row, -1]
 // and the same sign as rhs[row]: together they are a first valid answer.
+import { effort } from './effort.js';
+
 const TINY = 1e-9;
 const SMALLEST_PIVOT = 1e-7;
 const REFRESH_EVERY = 50;
@@ -48,6 +50,7 @@ export class LinearProgram {
   // Work the inverse out again from the columns in use, to get rid of the
   // rounding noise that builds up.
   #refresh() {
+    effort.spent += this.size ** 3 / 8;
     const rows = this.inverse.map((_, i) => {
       const row = new Float64Array(2 * this.size);
       row[this.size + i] = 1;
@@ -93,6 +96,7 @@ export class LinearProgram {
   }
 
   #chooseColumn(takeFirst) {
+    effort.spent += this.columns.length;
     let best = -1;
     // Large prices carry larger rounding noise.
     let bestGain = TINY + 1e-12 * this.prices.reduce((most, price) => Math.max(most, Math.abs(price)), 0);
@@ -111,6 +115,7 @@ export class LinearProgram {
 
   // Use as much of the column as possible, in place of the one that runs out first.
   #bringIn(entering, takeFirst) {
+    effort.spent += this.size * this.size / 8;
     const { entries } = this.columns[entering];
     const change = this.inverse.map(row => entries.reduce((sum, [r, k]) => sum + row[r] * k, 0));
     let leaving = -1;
