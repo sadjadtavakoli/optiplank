@@ -110,4 +110,33 @@ function expectPlan(r, cost, boards, unmade = 0) {
     [board('1x12', 96, 11.25, 18, { quantity: 1 }), board('1x6', 96, 5.5, 8)], createConstraints());
   assert.ok(options.every(o => o.unassigned.length === 1 && o.unassigned[0].name === 'huge'));
 }
+
+// CW24: every stock row has its own limit and its own shopping line, whatever its name.
+{
+  const row = (id, name, length, width, price, more) => board(name, length, width, price, { ...more, id });
+  const lines = r => r.purchases.map(p => [p.stock.id, p.stock.isOwned ? 'own' : 'buy', p.quantity]).sort();
+  const shelves = n => [piece('Shelf', 90, 5, { quantity: n })];
+
+  // Same name, two lengths.
+  const oak = plan([piece('Long', 90, 5), piece('Short', 40, 5, { quantity: 4 })],
+    [row('a', 'Oak', 96, 5.5, 8, { quantity: 1 }), row('b', 'Oak', 48, 5.5, 5, { quantity: 5 })]);
+  expectPlan(oak, 28, 5);
+  assert.deepEqual(lines(oak), [['a', 'buy', 1], ['b', 'buy', 4]]);
+
+  // Names that differ only in punctuation, or are not in Latin letters.
+  expectPlan(plan(shelves(4), [row('a', '1x6 A', 96, 5.5, 5, { quantity: 1 }), row('b', '1x6-A', 96, 5.5, 8, { quantity: 3 })]), 29, 4);
+  expectPlan(plan(shelves(3), [row('a', 'بلوط', 96, 5.5, 5, { quantity: 1 }), row('b', 'گردو', 96, 5.5, 9, { quantity: 2 })]), 23, 3);
+
+  // Same name and price, different sizes: two shopping lines.
+  const pine = plan([piece('Long', 90, 5, { canGlueWidth: false }), piece('Square', 40, 10, { canGlueWidth: false })],
+    [row('a', 'Pine', 96, 5.5, 8), row('b', 'Pine', 48, 11.25, 8)]);
+  assert.deepEqual(lines(pine), [['a', 'buy', 1], ['b', 'buy', 1]]);
+
+  // Owned and bought boards of one row stay two lines, each with its own limit.
+  const own = plan(shelves(3), [row('a', 'Oak', 96, 5.5, 8, { quantity: 3, onHand: 1 })]);
+  assert.deepEqual(lines(own), [['a', 'buy', 2], ['a', 'own', 1]]);
+
+  // Rows without an id are still told apart.
+  expectPlan(plan(shelves(2), [row(null, 'Oak', 96, 5.5, 5, { quantity: 1 }), row(null, 'Oak', 96, 5.5, 5, { quantity: 1 })]), 10, 2);
+}
 console.log('test-plan-rules: all passed');

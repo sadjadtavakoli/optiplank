@@ -460,23 +460,15 @@ function solveILP(itemTypes, allPatterns, piecesMeta, unmade) {
     }
   }
 
-  // Stock quantity constraints. Owned and paid variants of one stock share
-  // a name but have independent quantity caps, so the key includes the
-  // isOwned flag to keep them separate.
-  const stockQty = new Map();
-  for (let i = 0; i < allPatterns.length; i++) {
-    const pat = allPatterns[i];
-    if (pat.stock.quantity !== null) {
-      const key = `${pat.stock.name}::${pat.stock.isOwned ? 'own' : 'buy'}`;
-      if (!stockQty.has(key)) stockQty.set(key, { max: pat.stock.quantity, indices: [] });
-      stockQty.get(key).indices.push(i);
-    }
-  }
-  for (const [key, entry] of stockQty) {
-    const safeKey = key.replace(/[^A-Za-z0-9_]/g, '_');
-    model.constraints[`sq_${safeKey}`] = { max: entry.max };
-    for (const i of entry.indices) model.variables[`pat_${i}`][`sq_${safeKey}`] = 1;
-  }
+  // Stock limits. Each row of effective stock is its own object (owned and
+  // bought boards of one stock are two rows), so the object is the key.
+  [...new Set(allPatterns.map(p => p.stock))].forEach((stock, k) => {
+    if (stock.quantity === null) return;
+    model.constraints[`stock_${k}`] = { max: stock.quantity };
+    allPatterns.forEach((p, i) => {
+      if (p.stock === stock) model.variables[`pat_${i}`][`stock_${k}`] = 1;
+    });
+  });
 
   const result = solver.Solve(model);
   if (!result.feasible) return null;
@@ -507,9 +499,8 @@ function formatSolution(solution, itemTypes, piecesMeta, strategyName) {
 
   // Patterns → boards + purchase list.
   for (const pat of solution.patterns) {
-    const key = `${pat.stock.name}::${pat.stock.price}`;
-    if (purchaseMap.has(key)) purchaseMap.get(key).quantity += 1;
-    else purchaseMap.set(key, { stock: pat.stock, quantity: 1 });
+    if (purchaseMap.has(pat.stock)) purchaseMap.get(pat.stock).quantity += 1;
+    else purchaseMap.set(pat.stock, { stock: pat.stock, quantity: 1 });
 
     const boardEntry = { stock: pat.stock, pieces: [], layout: pat.layout || [] };
     for (const col of pat.layout) {
@@ -568,15 +559,11 @@ function formatSolution(solution, itemTypes, piecesMeta, strategyName) {
 // Main entry point
 // ──────────────────────────────────────────────
 
-// Signature for dedupe: round cost to the cent, sort purchases by name.
-// Two solutions that would show the user the same card merge into one.
-function solutionKey(r) {
-  const cents = Math.round(r.totalCost * 100);
-  const pur = [...r.purchases]
-    .map(p => `${p.quantity}x${p.stock.name}`)
-    .sort()
+// Signature for dedupe: how many boards of each stock row a solution uses.
+function solutionKey(r, effectiveStock) {
+  return effectiveStock
+    .map(s => r.purchases.find(p => p.stock === s)?.quantity || 0)
     .join('|');
-  return `${cents}::${pur}`;
 }
 
 // Split each stock with on-hand inventory into two "effective stocks":
@@ -658,7 +645,7 @@ export function ilpOptimize(neededPieces, availableStock, constraints) {
   const seen = new Set();
   const results = [];
   for (const r of candidates.sort((a, b) => a.totalCost - b.totalCost)) {
-    const k = solutionKey(r);
+    const k = solutionKey(r, effectiveStock);
     if (seen.has(k)) continue;
     seen.add(k);
     results.push(r);
