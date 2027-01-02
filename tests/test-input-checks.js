@@ -112,16 +112,19 @@ assert.equal(checkPiecesTable(table({ name: 'Top' })).length, 3);
 
 // Yes/no cells in any case, as spreadsheets copy them; an unknown one is reported.
 {
-  const read = (glue, grain) => parsePastedPieces(`a\t24\t5\t0.75\t1\t${glue}\t${grain}`)[0];
+  const row = (glue, grain) => `a\t24\t5\t0.75\t1\t${glue}\t${grain}`;
+  const read = (glue, grain) => parsePastedPieces(row(glue, grain))[0];
   for (const [glue, grain, want] of [['TRUE', 'FALSE', [true, false]], ['FALSE', 'TRUE', [false, true]], [' No ', ' Yes ', [false, true]], ['0', '1', [false, true]], ['', '', [true, false]]]) {
     const p = read(glue, grain);
     assert.deepEqual([p.canGlueWidth, p.grainSensitive], want, `${glue}/${grain}`);
     assert.deepEqual(checkPastedYesNo([p]), []);
   }
-  const messages = checkPastedYesNo([read('yes', 'no'), read('maybe', 'x')]);
+  const messages = checkPastedYesNo(parsePastedPieces(`${row('yes', 'no')}\n${row('maybe', 'x')}`));
   assert.equal(messages.length, 2);
-  assert.match(messages[0], /^Row 2 \(a\): can glue "maybe"/);
-  assert.match(messages[1], /^Row 2 \(a\): grain "x"/);
+  assert.match(messages[0], /^Line 2 \(a\): can glue "maybe"/);
+  assert.match(messages[1], /^Line 2 \(a\): grain "x"/);
+  const [afterBlank] = checkPastedYesNo(parsePastedPieces('ok\t1\t1\t1\n\nbad\t1\t1\t1\t1\tmaybe'));
+  assert.match(afterBlank, /^Line 3 \(bad\)/, 'blank lines count, so the number matches the box');
 }
 
 // --- Shop settings

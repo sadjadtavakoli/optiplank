@@ -1343,7 +1343,9 @@ btnOptimize.addEventListener('click', async () => {
   try {
     pieces = piecesSnapshot.map(p => createNeededPiece(p));
     constraints = createConstraints(rawConstraints);
-    results = optimize(pieces, stock, constraints);
+    // Cheapest first by the cost the page shows, which can differ by a cent
+    // from the solver's own total.
+    results = optimize(pieces, stock, constraints).sort((a, b) => planCost(a) - planCost(b));
   } catch (err) {
     // optimize can throw on an internal invariant; without a visible
     // error, the handler would silently reject with no plan and no
@@ -1407,7 +1409,7 @@ btnOptimize.addEventListener('click', async () => {
       await withProjectLock(activeName, async () => {
         const existing = await storage.loadProject(activeName);
         if (!existing) return;
-        const best = results.reduce((a, b) => (a.totalCost <= b.totalCost ? a : b));
+        const best = results[0];
         const entry = createCalcEntry({
           cost: planCost(best),
           strategyName: best.strategyName || best.name || 'Optimal',

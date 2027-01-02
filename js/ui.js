@@ -416,9 +416,11 @@ function parseYesNo(cell, whenBlank) {
 // like typed ones, and checkPastedYesNo refuses unclear yes/no cells. Only
 // the empty lines are left out.
 export function parsePastedPieces(text) {
-  return text.split(/\r?\n/).filter(row => row.trim() !== '').map(row => {
+  return text.split(/\r?\n/).flatMap((row, i) => {
+    if (row.trim() === '') return [];
     const cols = row.split('\t');
     return {
+      line: i + 1, // where it is in the pasted text, for messages
       name: cols[0],
       length: cols[1],
       width: cols[2],
@@ -433,7 +435,7 @@ export function parsePastedPieces(text) {
 // A checkbox cannot hold an unclear value, so these must be fixed before the
 // rows are added.
 export function checkPastedYesNo(pieces) {
-  return pieces.flatMap((p, i) => [['can glue', p.canGlueWidth], ['grain', p.grainSensitive]]
+  return pieces.flatMap(p => [['can glue', p.canGlueWidth], ['grain', p.grainSensitive]]
     .filter(([, value]) => typeof value !== 'boolean')
-    .map(([label, value]) => `Row ${i + 1}${p.name ? ` (${p.name})` : ''}: ${label} "${value}" is not yes or no`));
+    .map(([label, value]) => `Line ${p.line}${p.name ? ` (${p.name})` : ''}: ${label} "${value}" is not yes or no`));
 }
