@@ -2,8 +2,9 @@
 // work it has done. Stopping after the same work gives the same plan for the same
 // job, however busy the computer is. Stopping on the clock does not.
 const PER_MS = 20000;
-// Except where that takes this many times longer: then the clock counts.
-const SLOWEST = 3;
+// On a very slow device the clock ends the search after all, after this many
+// milliseconds.
+const HARD_STOP = 20000;
 
 // One unit is roughly one pass of an inner loop.
 export const effort = { spent: 0 };
@@ -15,5 +16,5 @@ export function startTimer() {
 }
 
 export function timer() {
-  return Math.max(effort.spent / PER_MS, (performance.now() - started) / SLOWEST);
+  return performance.now() - started > HARD_STOP ? Number.MAX_SAFE_INTEGER : effort.spent / PER_MS;
 }

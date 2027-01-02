@@ -251,6 +251,63 @@ function expectPlan(r, cost, boards, unmade = 0) {
   expectStrips([piece('top', 30, 60, { quantity: 2, grainSensitive: true })], [board('ply', 96, 48, 45)], 45, 1);
 }
 
+// The space beside a block, and a second column of a width with other pieces.
+{
+  const noGlue = { canGlueWidth: false };
+  const grain = { ...noGlue, grainSensitive: true };
+  expectPlan(plan([piece('a', 46, 3.5, { ...grain, quantity: 3 }), piece('b', 40, 3.5, noGlue)], [board('1x12', 96, 11.25, 13)], { cutMargin: 0.25 }), 13, 1);
+  expectPlan(plan([piece('a', 40, 16, { ...grain, quantity: 3 }), piece('b', 40, 16, noGlue)], [board('ply', 96, 48, 61.5)]), 61.5, 1);
+  expectPlan(plan(
+    [piece('a', 64, 8, { ...grain, quantity: 2 }), piece('b', 29, 15, { ...grain, quantity: 2 }), piece('c', 38, 15, { ...grain, quantity: 2 })],
+    [board('ply', 96, 48, 41.5), board('half', 48, 48, 37.5)]), 41.5, 1);
+  expectPlan(plan([piece('a', 20, 14, { ...noGlue, quantity: 3 }), piece('b', 42, 14, grain)], [board('half', 60, 30, 34.53, { quantity: 3 })]), 34.53, 1);
+}
+
+// More stock to choose from should not make a plan dearer, not even a sheet.
+{
+  const sheet = price => board('ply', 96, 48, price);
+  const x6 = board('1x6', 30, 5.5, 5);
+  const panels = [piece('panel', 24, 7.6875, { quantity: 2 })];
+  expectPlan(plan(panels, [x6]), 15, 3);
+  expectPlan(plan(panels, [x6, sheet(45)]), 15, 3);
+  const boards = [[3.5, 5], [5.5, 8], [7.25, 11], [9.25, 15], [11.25, 20]].map(([w, price]) => board(`w${w}`, 96, w, price));
+  const pieces = [piece('panel', 35, 15.875), piece('part', 10, 1.625, { canGlueWidth: false, grainSensitive: true })];
+  expectPlan(plan(pieces, [...boards, sheet(55)]), 13, 2);
+}
+
+// Strips that fit beside two different ones, and beside a part.
+{
+  const panels = [piece('panel', 30, 9.375, { quantity: 2, grainSensitive: true })];
+  expectPlan(plan(panels, [board('1x4', 31, 3.5, 5), board('1x6', 31, 5.5, 8)]), 29, 4);
+  const pieces = [piece('panel', 24, 14), piece('part', 24, 7, { canGlueWidth: false })];
+  const stock = [board('long', 50, 11.25, 15), board('short', 30, 11.25, 8)];
+  expectPlan(plan(pieces, stock, { cutMargin: 0.25 }), 15, 1);
+}
+
+// 'Fewer boards' is the cheapest plan with that many boards.
+{
+  const stock = [[1.5, 3], [2.5, 4.5], [3.5, 5.5], [5.5, 8], [7.25, 11], [9.25, 14], [11.25, 18]].map(([w, price]) => board(`w${w}`, 96, w, price));
+  const fewer = pieces => ilpOptimize(pieces, stock, createConstraints({})).find(o => o.strategyName === 'Fewer boards');
+  expectPlan(fewer([piece('a', 28, 5.5, { quantity: 2 }), piece('b', 75, 5, { quantity: 4 })]), 44, 3);
+  expectPlan(fewer([piece('a', 55, 2.5, { quantity: 2 }), piece('b', 56, 5, { grainSensitive: true }), piece('c', 26, 2.5, { quantity: 3 })]), 18.5, 2);
+}
+
+// A pause does not change the plan. A device so slow that the clock runs out
+// still gets a whole plan.
+{
+  const pieces = [piece('a', 40, 5, { quantity: 4 }), piece('b', 20, 8, { quantity: 3 })];
+  const stock = [[2.5, 4.5], [3.5, 5.5], [5.5, 8]].map(([w, price]) => board(`w${w}`, 96, w, price));
+  const normal = plan(pieces, stock);
+  const { now } = performance;
+  let clock = -5000;
+  performance.now = () => (clock = Math.min(5000, clock + 5000)); // stands still for five seconds
+  assert.deepEqual(plan(pieces, stock), normal);
+  performance.now = () => (clock += 30000);
+  const slow = plan(pieces, stock);
+  performance.now = now;
+  assert.equal(slow.unassigned.length, 0);
+}
+
 // The search stops after the same work, not at the same time: twice the same plan.
 {
   const pieces = [piece('a', 40, 5, { quantity: 4 }), piece('b', 20, 8, { quantity: 3 })];
