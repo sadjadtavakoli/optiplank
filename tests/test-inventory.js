@@ -95,14 +95,13 @@ const K = createConstraints({ cutMargin: 0, kerfWidth: 0 });
   assert.equal(paid, 1, 'paid cap applied');
 }
 
-// --- Over-demand under quantity cap: solver reports infeasible (all unassigned,
-//     cost 0). Documents current behaviour; future work could soften this.
+// --- Over-demand under quantity cap: both boards are used, the rest is unassigned.
 {
   const pieces = [createNeededPiece({ name: 'P', length: 24, width: 3, thickness: 0.75, quantity: 5 })];
   const stock = [createStockItem({ name: 'S', type: 'dimensional', length: 24, width: 3.5, thickness: 0.75, price: 7, quantity: 2, onHand: 1 })];
   const best = optimize(pieces, stock, K)[0];
-  assert.equal(best.unassigned.length, 5, 'infeasible: all unassigned');
-  assert.equal(best.totalCost, 0);
+  assert.equal(best.unassigned.length, 3, 'one per board, three left out');
+  assert.equal(best.totalCost, 7, 'one free, one paid');
 }
 
 // --- onHand defaults to 0 after a round-trip through JSON (persistence safety).

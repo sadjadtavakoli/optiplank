@@ -75,4 +75,39 @@ function expectPlan(r, cost, boards, unmade = 0) {
   // Five strips, four joints, exactly enough.
   expectPlan(plan([piece('panel', 90, 12)], [board('1x3', 96, 2.5, 3)]), 15, 5);
 }
+
+// CW18: what cannot be made does not stop the rest. Most pieces, then lowest cost.
+{
+  const names = list => list.map(p => p.name).sort();
+  const made = r => names(r.assignments.map(a => a.neededPiece));
+  const solid = { canGlueWidth: false };
+
+  // One impossible piece beside a good one.
+  const r = plan([piece('ok', 30, 5), piece('huge', 200, 5)], [board('1x6', 96, 5.5, 8)]);
+  expectPlan(r, 8, 1, 1);
+  assert.deepEqual([made(r), names(r.unassigned)], [['ok'], ['huge']]);
+
+  // Same name and same size, no matching thickness for one of them.
+  const thick = plan([piece('rail', 40, 5), piece('rail', 40, 5, { thickness: 1.5 })], [board('1x6', 96, 5.5, 8)]);
+  expectPlan(thick, 8, 1, 1);
+  assert.equal(thick.unassigned[0].thickness, 1.5);
+
+  // Too few boards: two small pieces beat one big one.
+  const short = plan([piece('big', 40, 5, solid), piece('small', 20, 5, { ...solid, quantity: 2 })], [board('1x6', 48, 5.5, 6, { quantity: 1 })]);
+  expectPlan(short, 6, 1, 1);
+  assert.deepEqual(made(short), ['small', 'small']);
+
+  // No board is bought for a panel that cannot be finished.
+  expectPlan(plan([piece('panel', 24, 10.5, { quantity: 3 })], [board('1x6', 30, 5.5, 4, { quantity: 5 })]), 16, 4, 1);
+
+  // Nothing can be made: one empty answer, and no free boards used for nothing.
+  const none = ilpOptimize([piece('panel', 90, 30)], [board('1x6', 96, 5.5, 8, { quantity: 2, onHand: 2 })], createConstraints());
+  assert.equal(none.length, 1);
+  expectPlan(none[0], 0, 0, 1);
+
+  // Every option makes as many pieces as the first one: solid wood makes only one here.
+  const options = ilpOptimize([piece('p', 90, 10, { quantity: 2 }), piece('huge', 200, 5)],
+    [board('1x12', 96, 11.25, 18, { quantity: 1 }), board('1x6', 96, 5.5, 8)], createConstraints());
+  assert.ok(options.every(o => o.unassigned.length === 1 && o.unassigned[0].name === 'huge'));
+}
 console.log('test-plan-rules: all passed');
